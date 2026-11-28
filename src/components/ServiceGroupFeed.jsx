@@ -2,16 +2,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Layers, Plus, Trash2, Users, Clock, MessageCircle, Copy, Check, X } from 'lucide-react';
 
-export const DEFAULT_SERVICE_GROUPS = [
-  { group_name: 'خدمة حضانة وطفولة', icon: '🧸', gender_target: 'عام', service_day: 'الجمعة', start_time: '09:00', end_time: '11:30', stages: ['حضانة'], sort_order: 1 },
-  { group_name: 'خدمة ابتدائي', icon: '🎒', gender_target: 'عام', service_day: 'الجمعة', start_time: '09:00', end_time: '12:00', stages: ['أولى ابتدائي', 'ثانية ابتدائي', 'ثالثة ابتدائي', 'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي'], sort_order: 2 },
-  { group_name: 'خدمة إعدادي بنين', icon: '📘', gender_target: 'بنين', service_day: 'الجمعة', start_time: '16:00', end_time: '18:00', stages: ['أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي'], sort_order: 3 },
-  { group_name: 'خدمة إعدادي بنات', icon: '📗', gender_target: 'بنات', service_day: 'الجمعة', start_time: '16:00', end_time: '18:00', stages: ['أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي'], sort_order: 4 },
-  { group_name: 'خدمة ثانوي بنين', icon: '🎓', gender_target: 'بنين', service_day: 'الجمعة', start_time: '18:00', end_time: '20:00', stages: ['أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي'], sort_order: 5 },
-  { group_name: 'خدمة ثانوي بنات', icon: '🎓', gender_target: 'بنات', service_day: 'الجمعة', start_time: '18:00', end_time: '20:00', stages: ['أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي'], sort_order: 6 },
-  { group_name: 'خدمة جامعة', icon: '🏛️', gender_target: 'عام', service_day: 'الخميس', start_time: '19:00', end_time: '21:00', stages: ['جامعة'], sort_order: 7 },
-  { group_name: 'خدمة خريجين', icon: '💼', gender_target: 'عام', service_day: 'الخميس', start_time: '19:30', end_time: '21:30', stages: ['خريجين'], sort_order: 8 }
-];
+// لا توجد خدمات افتراضية: كل الخدمات بتتضاف من الأدمن وتتخزن في الداتابيز فقط
+export const DEFAULT_SERVICE_GROUPS = [];
 
 export const normalizeGroupStages = (raw) => {
   if (Array.isArray(raw)) return raw.map(s => String(s).trim()).filter(Boolean);
