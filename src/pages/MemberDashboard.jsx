@@ -763,7 +763,9 @@ export default function MemberDashboard({
         ? 'كل شهرين (60 يوم)'
         : `كل ${confessionIntervalDays} يوم`;
 
-  const visibleTripsList = tripSubTab === 'general' ? generalTrips : myServiceTrips;
+  const hasServiceTripsTab = myServiceCards.length > 0 || myServiceTrips.length > 0;
+  const effectiveTripTab = hasServiceTripsTab ? tripSubTab : 'general';
+  const visibleTripsList = effectiveTripTab === 'general' ? generalTrips : myServiceTrips;
 
   const renderTripCards = (list, isGeneralSection) => {
     if (list.length === 0) {
@@ -1396,32 +1398,34 @@ export default function MemberDashboard({
                 <Bus size={17} /> الرحلات المتاحة لك
               </h3>
               <div className="flex items-center gap-1.5 bg-[#fbfaf7] p-1 rounded-2xl border">
+                {hasServiceTripsTab && (
                 <button
                   type="button"
                   onClick={() => setTripSubTab('my_service')}
                   className={`px-3.5 py-1.5 rounded-xl font-black text-xs cursor-pointer transition ${
-                    tripSubTab === 'my_service'
+                    effectiveTripTab === 'my_service'
                       ? 'bg-[#7a1c24] text-white'
                       : 'text-gray-700 hover:bg-gray-100'
                   }`}
                 >
                   رحلات خدمتي ({myServiceTrips.length})
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setTripSubTab('general')}
                   className={`px-3.5 py-1.5 rounded-xl font-black text-xs cursor-pointer transition ${
-                    tripSubTab === 'general'
+                    effectiveTripTab === 'general'
                       ? 'bg-[#7a1c24] text-white'
                       : 'text-gray-700 hover:bg-gray-100'
                   }`}
                 >
-                  رحلات عام ({generalTrips.length})
+                  رحلات الكنيسة ({generalTrips.length})
                 </button>
               </div>
             </div>
 
-            {renderTripCards(visibleTripsList, tripSubTab === 'general')}
+            {renderTripCards(visibleTripsList, effectiveTripTab === 'general')}
           </div>
         )}
 

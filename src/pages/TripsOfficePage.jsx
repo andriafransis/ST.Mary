@@ -81,6 +81,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   const [form, setForm] = useState(emptyForm);
   const [tripSearch, setTripSearch] = useState('');
   const [tripFilter, setTripFilter] = useState('upcoming');
+  const [tripSource, setTripSource] = useState('all'); // all | office | service
 
   // زر الرجوع في الموبايل: من داخل كارت يرجع لقائمة الكروت
   useEffect(() => {
@@ -472,6 +473,12 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
           );
         })()}
 
+        <div className="flex gap-2 overflow-x-auto">
+          {[['all', 'كل الرحلات'], ['office', '🏢 رحلات مكتب الرحلات'], ['service', '⛪ رحلات الخدمات']].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setTripSource(id)} className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-black border cursor-pointer ${tripSource === id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 hover:bg-gray-100'}`}>{label}</button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4">
           {canAddTrips && (
             <button
@@ -491,7 +498,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
           )}
 
           {TRIP_CATEGORIES.map(cat => {
-            const count = trips.filter(t => (t.trip_category || 'منتظمة') === cat.id).length;
+            const count = trips.filter(t => (t.trip_category || 'منتظمة') === cat.id && (tripSource === 'all' || (tripSource === 'office') === getTripSourceInfo(t).isGeneral)).length;
             return (
               <button
                 key={cat.id}
@@ -691,6 +698,9 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     .filter(t => {
       if (tripFilter === 'upcoming' && !(t.trip_date && t.trip_date >= todayISO)) return false;
       if (tripFilter === 'past' && !(t.trip_date && t.trip_date < todayISO)) return false;
+      const isOffice = getTripSourceInfo(t).isGeneral;
+      if (tripSource === 'office' && !isOffice) return false;
+      if (tripSource === 'service' && isOffice) return false;
       const q = tripSearch.trim();
       if (q && ![t.title, t.supervisors, t.monasteries].join(' ').includes(q)) return false;
       return true;
@@ -705,6 +715,10 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
         <div className="bg-white p-3 rounded-2xl border shadow-2xs space-y-2">
           <input type="search" placeholder="🔍 ابحث باسم الرحلة أو المشرف أو المكان..." className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={tripSearch} onChange={e => setTripSearch(e.target.value)} />
           <div className="flex gap-2 overflow-x-auto">
+            {[['all', 'كل المصادر'], ['office', '🏢 مكتب الرحلات'], ['service', '⛪ رحلات الخدمات']].map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setTripSource(id)} className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-black border cursor-pointer ${tripSource === id ? 'bg-amber-400 text-[#4a0e13] border-amber-400' : 'bg-white text-gray-700 hover:bg-gray-100'}`}>{label}</button>
+            ))}
+            <span className="shrink-0 w-px bg-gray-200" />
             {[['upcoming', 'القادمة'], ['past', 'السابقة'], ['all', 'الكل']].map(([id, label]) => (
               <button key={id} type="button" onClick={() => setTripFilter(id)} className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-black border cursor-pointer ${tripFilter === id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 text-gray-700 hover:bg-gray-100'}`}>{label}</button>
             ))}

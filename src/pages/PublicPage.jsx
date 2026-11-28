@@ -323,7 +323,14 @@ export default function PublicPage({
       setItems(pc.data || []);
       if (ev.data) setEvents(ev.data);
       if (ms.data) setMasses(ms.data);
-      if (tr.data) setPublicTrips(tr.data);
+      if (tr.data) {
+        // الصفحة العامة: رحلات مكتب الرحلات العام فقط (مش رحلات الخدمات)
+        const isOfficeTrip = (t) => {
+          const svc = String(t.target_service || '').trim();
+          return t.source_type === 'general_office' || !svc || svc === 'مكتب الرحلات العام';
+        };
+        setPublicTrips(tr.data.filter(isOfficeTrip));
+      }
       if (pps.data) setPriestPublicTrips(pps.data.filter(x => x.event_type === 'رحلة كنسية 🚌' || x.event_type === 'مؤتمر روحي 🏕️'));
       if (st.data?.virgin_mary_image_url) setMarySettingsUrl(st.data.virgin_mary_image_url);
     } catch (err) {
