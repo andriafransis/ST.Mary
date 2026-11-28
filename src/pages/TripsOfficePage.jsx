@@ -79,6 +79,17 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     rooms: []
   };
   const [form, setForm] = useState(emptyForm);
+  const [tripSearch, setTripSearch] = useState('');
+  const [tripFilter, setTripFilter] = useState('upcoming');
+
+  // زر الرجوع في الموبايل: من داخل كارت يرجع لقائمة الكروت
+  useEffect(() => {
+    const onBack = (e) => {
+      if (activeCard !== 'hub') { e.preventDefault(); setActiveCard('hub'); }
+    };
+    window.addEventListener('app-back', onBack);
+    return () => window.removeEventListener('app-back', onBack);
+  }, [activeCard]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadTrips = async () => {
     const [tr, reg] = await Promise.all([
@@ -342,8 +353,10 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   const deleteTrip = async (t) => {
     if (!canDeleteTrips) return alert('🔒 غير مصرح لك بحذف الرحلات.');
     if (!confirm(`حذف رحلة "${t.title}" نهائياً؟`)) return;
-    const { error } = await supabase.from('church_trips').delete().eq('id', t.id);
-    if (!error) {
+    const { data: gone, error } = await supabase.from('church_trips').delete().eq('id', t.id).select('id');
+    if (error) return alert('تعذر الحذف: ' + error.message);
+    if (!gone || gone.length === 0) return alert('ماتحذفتش الرحلة: مفيش صلاحية حذف على جدول church_trips في Supabase.');
+    {
       setTrips(trips.filter(x => x.id !== t.id));
       logActivity({
         user: currentUser,
@@ -358,8 +371,10 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   const deleteRegistration = async (regId) => {
     if (!canEditTrips && !canDeleteTrips) return alert('🔒 غير مصرح لك بإدارة الاشتراكات.');
     if (!confirm('حذف طلب الاشتراك؟')) return;
-    const { error } = await supabase.from('trip_registrations').delete().eq('id', regId);
-    if (!error) setRegistrations(registrations.filter(r => r.id !== regId));
+    const { data: gone, error } = await supabase.from('trip_registrations').delete().eq('id', regId).select('id');
+    if (error) return alert('تعذر الحذف: ' + error.message);
+    if (!gone || gone.length === 0) return alert('ماتحذفش الطلب: مفيش صلاحية حذف على جدول trip_registrations.');
+    setRegistrations(registrations.filter(r => r.id !== regId));
   };
 
   const openAddScreen = (defaultCategory = 'منتظمة') => {
@@ -402,20 +417,20 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   };
 
   const renderTopBack = (title) => (
-    <div className="bg-white p-4 rounded-2xl border shadow-2xs flex flex-wrap justify-between items-center gap-2">
-      <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" onClick={() => setActiveCard('hub')} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
-          <ArrowRight size={15} /> رجوع لكروت الرحلات
+    <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-3.5 md:p-4 rounded-2xl shadow flex flex-wrap justify-between items-center gap-2">
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <button type="button" onClick={() => setActiveCard('hub')} className="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
+          <ArrowRight size={15} /> رجوع
         </button>
-        <h2 className="text-base md:text-lg font-black text-[#7a1c24]">{title}</h2>
+        <h2 className="text-sm md:text-lg font-black text-amber-200">{title}</h2>
       </div>
       {canAddTrips && (
         <button
           type="button"
           onClick={() => openAddScreen(activeCard === 'add' ? 'منتظمة' : activeCard)}
-          className="px-4 py-2 bg-[#7a1c24] text-white rounded-xl text-xs font-black cursor-pointer flex items-center gap-1"
+          className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black cursor-pointer flex items-center gap-1"
         >
-          <Plus size={14} /> إضافة رحلة جديدة
+          <Plus size={14} /> إضافة رحلة
         </button>
       )}
     </div>
@@ -443,6 +458,19 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             <span className="px-4 py-2 bg-amber-400 text-[#4a0e13] rounded-2xl text-xs font-black">طلبات الاشتراك: {registrations.length}</span>
           </div>
         </div>
+
+        {(() => {
+          const upcoming = trips.filter(t => t.trip_date && t.trip_date >= todayISO).sort((a, b) => String(a.trip_date).localeCompare(String(b.trip_date)));
+          const next = upcoming[0];
+          const daysTo = next ? Math.round((new Date(next.trip_date) - new Date(todayISO)) / 86400000) : null;
+          return (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-white border border-emerald-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-emerald-700">{upcoming.length}</div><div className="text-[11px] text-gray-500 font-bold">رحلات قادمة</div></div>
+              <div className="bg-white border border-amber-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-amber-700">{registrations.length}</div><div className="text-[11px] text-gray-500 font-bold">طلبات اشتراك</div></div>
+              <div className="bg-white border border-red-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-[#7a1c24]">{daysTo === null ? '—' : daysTo === 0 ? 'النهارده' : `${daysTo} يوم`}</div><div className="text-[11px] text-gray-500 font-bold truncate">{next ? `الجاية: ${next.title}` : 'مفيش رحلة جاية'}</div></div>
+            </div>
+          );
+        })()}
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4">
           {canAddTrips && (
@@ -519,11 +547,12 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             </button>
           </div>
 
+          <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">١ — بيانات الرحلة الأساسية</div>
           <div className="grid md:grid-cols-4 gap-2.5">
             <div>
               <label className="block text-xs text-gray-600 mb-1">تصنيف الرحلة *</label>
               <select
-                className="w-full p-2.5 border rounded-xl bg-amber-50"
+                className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 bg-amber-50"
                 value={form.trip_category}
                 onChange={e => {
                   const val = e.target.value;
@@ -536,45 +565,47 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs text-gray-600 mb-1">اسم الرحلة / الوجهة *</label>
-              <input required placeholder="مثال: رحلة وادي النطرون (يوم واحد) أو مصيف..." className="w-full p-2.5 border rounded-xl" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+              <input required placeholder="مثال: رحلة وادي النطرون (يوم واحد) أو مصيف..." className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">تاريخ الرحلة *</label>
-              <input required type="date" className="w-full p-2.5 border rounded-xl" value={form.trip_date || ''} onChange={e => setForm({ ...form, trip_date: e.target.value })} />
+              <input required type="date" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.trip_date || ''} onChange={e => setForm({ ...form, trip_date: e.target.value })} />
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+          <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">٢ — المواعيد والتكلفة</div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
             <div>
               <label className="block text-xs text-gray-600 mb-1">{isOvernight ? 'عدد الأيام' : 'المدة'}</label>
               {isOvernight ? (
-                <input type="number" min="2" className="w-full p-2.5 border rounded-xl" value={form.days_count} onChange={e => setForm({ ...form, days_count: e.target.value })} />
+                <input type="number" min="2" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.days_count} onChange={e => setForm({ ...form, days_count: e.target.value })} />
               ) : (
-                <div className="p-2.5 border rounded-xl bg-amber-50 text-amber-950 text-xs font-black text-center">☀️ يوم واحد (داي يوز)</div>
+                <div className="p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 bg-amber-50 text-amber-950 text-xs font-black text-center">☀️ يوم واحد (داي يوز)</div>
               )}
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">التكلفة للفرد (ج.م)</label>
-              <input type="number" min="0" className="w-full p-2.5 border rounded-xl" value={form.cost_per_person || ''} onChange={e => setForm({ ...form, cost_per_person: e.target.value })} />
+              <input type="number" min="0" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.cost_per_person || ''} onChange={e => setForm({ ...form, cost_per_person: e.target.value })} />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">ميعاد التجمع</label>
-              <input placeholder="5:30 ص أمام الكنيسة" className="w-full p-2.5 border rounded-xl" value={form.gathering_time} onChange={e => setForm({ ...form, gathering_time: e.target.value })} />
+              <input placeholder="5:30 ص أمام الكنيسة" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.gathering_time} onChange={e => setForm({ ...form, gathering_time: e.target.value })} />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">ميعاد التحرك</label>
-              <input placeholder="6:00 ص" className="w-full p-2.5 border rounded-xl" value={form.departure_time} onChange={e => setForm({ ...form, departure_time: e.target.value })} />
+              <input placeholder="6:00 ص" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.departure_time} onChange={e => setForm({ ...form, departure_time: e.target.value })} />
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">ميعاد العودة المتوقع</label>
-              <input placeholder="8:00 م" className="w-full p-2.5 border rounded-xl" value={form.return_time} onChange={e => setForm({ ...form, return_time: e.target.value })} />
+              <input placeholder="8:00 م" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.return_time} onChange={e => setForm({ ...form, return_time: e.target.value })} />
             </div>
           </div>
 
+          <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">٣ — الأماكن والبرنامج</div>
           <div className="grid md:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="block text-xs text-gray-700">⛪ هنزور إيه؟ (الأديرة / الأماكن / الشاطئ):</label>
-              <textarea rows="4" placeholder="اكتب كل الأماكن اللي هنزورها في الرحلة..." className="w-full p-2.5 border rounded-xl font-normal" value={form.monasteries} onChange={e => setForm({ ...form, monasteries: e.target.value })} />
+              <textarea rows="4" placeholder="اكتب كل الأماكن اللي هنزورها في الرحلة..." className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 font-normal" value={form.monasteries} onChange={e => setForm({ ...form, monasteries: e.target.value })} />
             </div>
             <div className="space-y-1">
               <div className="flex justify-between items-center">
@@ -583,13 +614,14 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                   ✨ توليد قالب برنامج {isOvernight ? `(${form.days_count} يوم)` : 'اليوم الواحد'}
                 </button>
               </div>
-              <textarea rows="4" placeholder="اكتب جدول الرحلة بالتفصيل..." className="w-full p-2.5 border rounded-xl font-normal" value={form.daily_program} onChange={e => setForm({ ...form, daily_program: e.target.value })} />
+              <textarea rows="4" placeholder="اكتب جدول الرحلة بالتفصيل..." className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 font-normal" value={form.daily_program} onChange={e => setForm({ ...form, daily_program: e.target.value })} />
             </div>
           </div>
 
+          <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">٤ — المشرفين والملاحظات</div>
           <div className="grid md:grid-cols-2 gap-2.5">
-            <input placeholder="أسماء المشرفين على الرحلة" className="p-2.5 border rounded-xl" value={form.supervisors} onChange={e => setForm({ ...form, supervisors: e.target.value })} />
-            <input placeholder="ملاحظات إضافية (ما يشمله الاشتراك / وجبات / شروط)..." className="p-2.5 border rounded-xl font-normal" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+            <input placeholder="أسماء المشرفين على الرحلة" className="p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.supervisors} onChange={e => setForm({ ...form, supervisors: e.target.value })} />
+            <input placeholder="ملاحظات إضافية (ما يشمله الاشتراك / وجبات / شروط)..." className="p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 font-normal" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
           </div>
 
           {isOvernight && (
@@ -624,6 +656,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             </div>
           )}
 
+          <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">٥ — الأتوبيسات والمقاعد</div>
           <BusVisualizerSection
             rawBusesData={form.bus_seats}
             tripCost={form.cost_per_person}
@@ -643,7 +676,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
               <input type="checkbox" checked={form.is_public} onChange={e => setForm({ ...form, is_public: e.target.checked })} />
               <span>{form.is_public ? '📢 ظاهرة في صفحة الكنيسة وشاشة المخدوم' : '🔒 مخفية عن العامة'}</span>
             </label>
-            <button type="submit" className="px-6 py-3 bg-[#7a1c24] text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer">
+            <button type="submit" className="w-full sm:w-auto px-6 py-3.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer">
               <Plus size={16} /> {editingId ? 'حفظ تعديل الرحلة' : 'نشر وحفظ الرحلة'}
             </button>
           </div>
@@ -653,16 +686,34 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   }
 
   const catMeta = TRIP_CATEGORIES.find(c => c.id === activeCard);
-  const catTrips = trips.filter(t => (t.trip_category || 'منتظمة') === activeCard);
+  const catTripsAll = trips.filter(t => (t.trip_category || 'منتظمة') === activeCard);
+  const catTrips = catTripsAll
+    .filter(t => {
+      if (tripFilter === 'upcoming' && !(t.trip_date && t.trip_date >= todayISO)) return false;
+      if (tripFilter === 'past' && !(t.trip_date && t.trip_date < todayISO)) return false;
+      const q = tripSearch.trim();
+      if (q && ![t.title, t.supervisors, t.monasteries].join(' ').includes(q)) return false;
+      return true;
+    })
+    .sort((a, b) => tripFilter === 'past' ? String(b.trip_date || '').localeCompare(String(a.trip_date || '')) : String(a.trip_date || '9999').localeCompare(String(b.trip_date || '9999')));
 
   return (
     <div className="space-y-4 text-xs md:text-sm" dir="rtl">
       <div className={printBusState ? 'print:hidden space-y-4' : 'space-y-4'}>
-        {renderTopBack(`${catMeta?.icon || '🚌'} ${catMeta?.title || activeCard} (${catTrips.length})`)}
+        {renderTopBack(`${catMeta?.icon || '🚌'} ${catMeta?.title || activeCard} (${catTripsAll.length})`)}
+
+        <div className="bg-white p-3 rounded-2xl border shadow-2xs space-y-2">
+          <input type="search" placeholder="🔍 ابحث باسم الرحلة أو المشرف أو المكان..." className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={tripSearch} onChange={e => setTripSearch(e.target.value)} />
+          <div className="flex gap-2 overflow-x-auto">
+            {[['upcoming', 'القادمة'], ['past', 'السابقة'], ['all', 'الكل']].map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setTripFilter(id)} className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-black border cursor-pointer ${tripFilter === id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 text-gray-700 hover:bg-gray-100'}`}>{label}</button>
+            ))}
+          </div>
+        </div>
 
         {catTrips.length === 0 ? (
           <div className="bg-white p-10 rounded-3xl border text-center text-gray-500">
-            لا توجد رحلات مضافة في قسم "{catMeta?.title}" حتى الآن.
+            {catTripsAll.length === 0 ? `لا توجد رحلات مضافة في قسم "${catMeta?.title}" حتى الآن.` : 'مفيش رحلات بالفلتر ده.'}
           </div>
         ) : (
           <div className="grid gap-3">
@@ -690,6 +741,9 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                         <span className={`px-2.5 py-0.5 rounded text-xs font-black ${isOvernight ? 'bg-indigo-100 text-indigo-950' : 'bg-amber-100 text-amber-950'}`}>
                           {isOvernight ? `🌙 مبيت (${t.days_count} أيام)` : '☀️ يوم واحد (داي يوز)'}
                         </span>
+                        {t.trip_date === todayISO && <span className="px-2.5 py-0.5 bg-[#7a1c24] text-white rounded text-xs font-black">النهارده</span>}
+                        {t.trip_date && t.trip_date < todayISO && <span className="px-2.5 py-0.5 bg-gray-200 text-gray-700 rounded text-xs font-black">انتهت</span>}
+                        {!t.is_public && <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 rounded text-xs font-black">🔒 مخفية</span>}
                         <strong className="text-base md:text-lg text-gray-900">{t.title}</strong>
                         <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-900 rounded text-xs font-black">💰 {t.cost_per_person || 0} ج.م</span>
                       </div>
@@ -711,6 +765,12 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                         </div>
                       )}
 
+                      {totalSeats > 0 && (
+                        <div className="pt-1">
+                          <div className="flex justify-between text-[11px] font-bold text-gray-600 mb-1"><span>🚌 المقاعد المحجوزة</span><span>{bookedSeats} / {totalSeats}</span></div>
+                          <div className="h-2 bg-gray-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${bookedSeats / totalSeats >= 0.9 ? 'bg-red-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, Math.round((bookedSeats / totalSeats) * 100))}%` }} /></div>
+                        </div>
+                      )}
                       <div className="flex flex-wrap gap-2 pt-1">
                         <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-black text-emerald-800">محصل: {collectedSum} ج.م</span>
                         {remainingSum > 0 && <span className="px-2.5 py-1 bg-red-50 border border-red-200 rounded-lg text-xs font-black text-red-700">متبقي: {remainingSum} ج.م</span>}
