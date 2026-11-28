@@ -736,6 +736,54 @@ function AppInner() {
     }
   }, [activeScreen, extraScreen, currentUser?.id]);
 
+  // زر الرجوع في الموبايل: سجل تنقل حقيقي، الرجوع يرجّع للصفحة اللي قبلها ومايقفلش التطبيق
+  const backStateRef = useRef({});
+  backStateRef.current = { activeScreen, extraScreen, mobileMenuOpen };
+  const skipPushRef = useRef(false);
+  const lastRootHitRef = useRef(0);
+
+  useEffect(() => {
+    if (!currentUser?.id) return undefined;
+    try { window.history.replaceState({ churchApp: true, root: true }, ''); } catch { /* ignore */ }
+    const onPop = (e) => {
+      const st = e.state;
+      const cur = backStateRef.current;
+      const curKey = `${cur.activeScreen}|${cur.extraScreen}`;
+      const restoreCurrent = () => {
+        try { window.history.pushState({ churchApp: true, key: curKey, scr: cur.activeScreen, extra: cur.extraScreen }, ''); } catch { /* ignore */ }
+      };
+      // لو فيه شاشة داخلية (كارت/نافذة) تعالج الرجوع بنفسها
+      const handledInside = !window.dispatchEvent(new CustomEvent('app-back', { cancelable: true }));
+      if (handledInside) { restoreCurrent(); return; }
+      if (cur.mobileMenuOpen) { setMobileMenuOpen(false); restoreCurrent(); return; }
+      if (st && st.churchApp && !st.root) {
+        skipPushRef.current = true;
+        setExtraScreen(st.extra || '');
+        setActiveScreen(st.scr || '');
+        return;
+      }
+      // وصلنا لأول صفحة: ضغطتين رجوع سريعتين للخروج
+      const now = Date.now();
+      if (now - lastRootHitRef.current < 1800) {
+        lastRootHitRef.current = 0;
+        window.history.back();
+        return;
+      }
+      lastRootHitRef.current = now;
+      restoreCurrent();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    if (!currentUser?.id || !activeScreen) return;
+    if (skipPushRef.current) { skipPushRef.current = false; return; }
+    const key = `${activeScreen}|${extraScreen}`;
+    if (window.history.state?.key === key) return;
+    try { window.history.pushState({ churchApp: true, key, scr: activeScreen, extra: extraScreen }, ''); } catch { /* ignore */ }
+  }, [activeScreen, extraScreen, currentUser?.id]);
+
   useEffect(() => {
     if (currentUser?.id && notifPermission === 'granted') ensurePushSubscription(currentUser);
   }, [currentUser?.id, notifPermission]); // eslint-disable-line react-hooks/exhaustive-deps

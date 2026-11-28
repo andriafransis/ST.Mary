@@ -576,9 +576,24 @@ export default function AdminServicesSection({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">يوم الخدمة</label>
-                  <input placeholder="الجمعة" className="w-full p-2 border rounded-xl bg-white" value={grpForm.service_day || ''} onChange={e => setGrpForm({ ...grpForm, service_day: e.target.value })} />
+                <div className="col-span-2 sm:col-span-2">
+                  <label className="block text-[10px] text-gray-600 mb-0.5">أيام الخدمة (اختر يوم أو أكتر)</label>
+                  <div className="flex flex-wrap gap-1">
+                    {['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'].map(d => {
+                      const cur = String(grpForm.service_day || '').split(/[،,]/).map(x => x.trim()).filter(Boolean);
+                      const on = cur.includes(d);
+                      return (
+                        <button key={d} type="button"
+                          onClick={() => {
+                            const next = on ? cur.filter(x => x !== d) : [...cur, d];
+                            setGrpForm({ ...grpForm, service_day: next.join('، ') });
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700'}`}>
+                          {d}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[10px] text-gray-600 mb-0.5">من الساعة</label>

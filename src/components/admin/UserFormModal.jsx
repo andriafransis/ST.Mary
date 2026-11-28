@@ -238,6 +238,37 @@ export default function UserFormModal({
   const [dobMonth, setDobMonth] = useState(initialDob.month);
   const [dobYear, setDobYear] = useState(initialDob.year);
 
+  // استرجاع اسم الشارع/المنطقة عند فتح بيانات محفوظة (كانت بتختفي بعد الحفظ)
+  const hydratedRef = useRef('');
+  useEffect(() => {
+    const key = String(formData?.id || formData?.street_id || '');
+    if (!isEditing || hydratedRef.current === key) return;
+    hydratedRef.current = key;
+    const perms = formData?.permissions || {};
+    const patch = {};
+    if (!formData.street_name && perms.street_name) patch.street_name = perms.street_name;
+    if (!formData.sector && perms.area_name) patch.sector = perms.area_name;
+    const sid = formData.street_id || perms.street_id;
+    const apply = (extra) => {
+      const merged = { ...patch, ...extra };
+      if (Object.keys(merged).length) setFormData(prev => ({ ...prev, ...merged }));
+    };
+    if ((!formData.street_name && !patch.street_name) && sid && supabase?.from) {
+      supabase.from('visitation_streets').select('street_name, area_name').eq('id', sid).maybeSingle()
+        .then(({ data }) => {
+          const extra = {};
+          if (data?.street_name) extra.street_name = data.street_name;
+          if (data?.area_name && !formData.sector && !patch.sector) extra.sector = data.area_name;
+          if (!formData.street_id && sid) extra.street_id = sid;
+          apply(extra);
+        })
+        .catch(() => apply({}));
+    } else {
+      apply({});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, formData?.id, formData?.street_id]);
+
   useEffect(() => {
     setVisitorStatus({ type: '', msg: '' });
     setNameError('');
