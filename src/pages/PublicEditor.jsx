@@ -752,6 +752,24 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
             <p className="text-[10px] text-gray-500">لتغيير الصورة نفسها: من تبويب "المحتوى" اختر النوع "صورة السيدة العذراء" وارفع الصورة.</p>
           </div>
 
+          <div className="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-3">
+            <div className="text-xs font-black text-[#7a1c24]">📢 الشريط الإخباري المتحرك</div>
+            <label className="block">
+              <span className="block text-[11px] font-black text-gray-700 mb-1">السرعة: {themeDraft.ticker_speed ?? 5} (١ بطيء ← ١٠ سريع جداً)</span>
+              <input type="range" min="1" max="10" step="1" value={themeDraft.ticker_speed ?? 5} onChange={e => setThemeDraft({ ...themeDraft, ticker_speed: Number(e.target.value) })} className="w-full" />
+            </label>
+            <label className="block">
+              <span className="block text-[11px] font-black text-gray-700 mb-1">رسائلك الخاصة (كل سطر رسالة، بتظهر الأول)</span>
+              <textarea rows="3" value={themeDraft.ticker_custom ?? ''} onChange={e => setThemeDraft({ ...themeDraft, ticker_custom: e.target.value })} placeholder="مثال: اجتماع الخدام الجمعة ٧ مساءً" className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" />
+            </label>
+            <div className="grid sm:grid-cols-3 gap-2">
+              <Toggle checked={themeDraft.ticker_hanna !== false} onChange={v => setThemeDraft({ ...themeDraft, ticker_hanna: v })} label="كلمة أبونا" />
+              <Toggle checked={themeDraft.ticker_news !== false} onChange={v => setThemeDraft({ ...themeDraft, ticker_news: v })} label="الأخبار" />
+              <Toggle checked={themeDraft.ticker_events !== false} onChange={v => setThemeDraft({ ...themeDraft, ticker_events: v })} label="القداسات والمناسبات" />
+            </div>
+            <p className="text-[10px] text-gray-500">الأخبار والقداسات بتتحدث تلقائي من تبويب "المحتوى". اضغط حفظ المظهر بعد التعديل.</p>
+          </div>
+
           <div className="grid sm:grid-cols-2 gap-2.5">
             <Toggle checked={themeDraft.show_ticker !== false} onChange={v => setThemeDraft({ ...themeDraft, show_ticker: v })} label="شريط الأخبار المتحرك" hint="أعلى الواجهة" />
             <Toggle checked={themeDraft.show_mary !== false} onChange={v => setThemeDraft({ ...themeDraft, show_mary: v })} label="صورة السيدة العذراء" hint="تظهر أعلى اسم الكنيسة" />

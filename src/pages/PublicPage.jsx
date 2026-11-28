@@ -526,10 +526,13 @@ export default function PublicPage({
   }, [images, videos, mediaFilter]);
 
   const tickerItems = [
-    ...hannaWords.map(hw => `✝ ${hw.title}`),
-    ...newsItems.map(n => `📰 ${n.title}`),
-    ...events.map(e => `✨ ${e.title}${e.event_time ? ` — ${e.event_time}` : ''}`)
+    ...String(theme.ticker_custom || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => `📢 ${t}`),
+    ...(theme.ticker_hanna !== false ? hannaWords.map(hw => `✝ ${hw.title}`) : []),
+    ...(theme.ticker_news !== false ? newsItems.map(n => `📰 ${n.title}`) : []),
+    ...(theme.ticker_events !== false ? events.map(e => `✨ ${e.title}${e.event_time ? ` — ${e.event_time}` : ''}`) : [])
   ];
+  const tickerSpeed = Math.min(10, Math.max(1, Number(theme.ticker_speed) || 5));
+  const tickerDuration = Math.max(6, Math.round(tickerItems.length * (12.5 / tickerSpeed)));
 
   const sectionVisible = (key) => {
     const s = sections.find(x => x.key === key);
@@ -1218,7 +1221,7 @@ export default function PublicPage({
         <div aria-hidden className="absolute -bottom-32 right-10 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
         {theme.show_ticker !== false && tickerItems.length > 0 && (
           <div className="relative bg-black/40 border-b border-white/10 py-2 overflow-hidden text-xs md:text-sm font-bold text-amber-200" aria-label="شريط الأخبار">
-            <div className="pp-marquee">
+            <div className="pp-marquee" style={{ animationDuration: `${tickerDuration}s` }}>
               {[0, 1].map(copy => (
                 <div key={copy} className="flex items-center shrink-0" aria-hidden={copy === 1}>
                   {tickerItems.map((t, i) => (

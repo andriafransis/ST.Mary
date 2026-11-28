@@ -287,6 +287,11 @@ export const DEFAULT_THEME = {
   headerBg: 'from-[#5c1319] via-[#7a1c24] to-[#32060a]',
   pageBg: '#f6f4ef',
   show_ticker: true,
+  ticker_speed: 5,          // 1 (بطيء) → 10 (سريع)
+  ticker_custom: '',        // رسائل خاصة، كل سطر رسالة
+  ticker_hanna: true,       // كلمة أبونا
+  ticker_news: true,        // الأخبار
+  ticker_events: true,      // القداسات والمناسبات
   show_mary: true,
   show_edu_btn: true,
   show_joseph_btn: true,
