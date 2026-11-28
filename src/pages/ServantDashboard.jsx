@@ -32,14 +32,7 @@ const STAGE_OPTIONS = [
   'اجتماع الصدى'
 ];
 
-const CORE_SERVICE_GROUPS = [
-  'خدمة حضانة وطفولة',
-  'خدمة ابتدائي',
-  'خدمة إعدادي',
-  'خدمة ثانوي',
-  'خدمة جامعة وخريجين',
-  'خدمات واجتماعات خاصة'
-];
+const CORE_SERVICE_GROUPS = []; // الخدمات من الداتابيز فقط
 
 const GENDER_SCOPES = ['الكل', 'بنين', 'بنات'];
 
@@ -649,7 +642,7 @@ export default function ServantDashboard({
   const mainServiceNames = effectiveGroups.map(g => g.group_name).filter(Boolean);
 
   const resolveParentGroupName = (targetName) => {
-    if (!targetName) return mainServiceNames[0] || 'خدمة حضانة وطفولة';
+    if (!targetName) return mainServiceNames[0] || '';
     const directGroup = effectiveGroups.find(g => g.group_name === targetName);
     if (directGroup) return directGroup.group_name;
 
@@ -678,11 +671,11 @@ export default function ServantDashboard({
 
   const availableServicesList = mainServiceNames.length > 0
     ? mainServiceNames
-    : ['خدمة حضانة وطفولة', 'خدمة ابتدائي', 'خدمة إعدادي', 'خدمة ثانوي', 'خدمة جامعة وخريجين', 'خدمات واجتماعات خاصة'];
+    : [];
 
   const initialDefaultScope = isAdminUser
-    ? (availableServicesList[0] || 'خدمة حضانة وطفولة')
-    : (servantBoundMainGroups[0] || availableServicesList[0] || 'خدمة حضانة وطفولة');
+    ? (availableServicesList[0] || '')
+    : (servantBoundMainGroups[0] || availableServicesList[0] || '');
 
   const [selectedScope, setSelectedScope] = useState(initialDefaultScope);
   const [selectedYearFilter, setSelectedYearFilter] = useState('');
