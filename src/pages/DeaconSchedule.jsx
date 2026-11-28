@@ -130,11 +130,24 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   };
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [schedSearch, setSchedSearch] = useState('');
+  const [schedFilter, setSchedFilter] = useState('upcoming');
+  const [schedDeacon, setSchedDeacon] = useState('');
+  const [visitSearch, setVisitSearch] = useState('');
 
   const [visitForm, setVisitForm] = useState({
     target_user_id: '', target_name: '', visit_date: todayISO,
     visit_method: 'زيارة منزلية', visit_status: 'تمت الزيارة', notes: ''
   });
+
+  // زر الرجوع في الموبايل: من داخل كارت يرجع لقائمة الكروت
+  useEffect(() => {
+    const onBack = (e) => {
+      if (activeCard !== 'hub') { e.preventDefault(); setSelectedNestedParentKey(null); setActiveCard('hub'); }
+    };
+    window.addEventListener('app-back', onBack);
+    return () => window.removeEventListener('app-back', onBack);
+  }, [activeCard]);
 
   const loadDeaconData = async () => {
     const [ds, vs, kt, lb, nCardsRes, cfgData, ceRes] = await Promise.all([
@@ -646,25 +659,46 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   };
 
   const displayedSchedules = canEdit ? schedules : schedules.filter(s => s.deacon_id === currentUser?.id);
+  const schedStats = {
+    today: displayedSchedules.filter(x => x.service_date === todayISO).length,
+    upcoming: displayedSchedules.filter(x => x.service_date >= todayISO).length,
+    past: displayedSchedules.filter(x => x.service_date < todayISO).length
+  };
+  const filteredSchedules = displayedSchedules
+    .filter(x => {
+      if (schedFilter === 'upcoming' && !(x.service_date >= todayISO)) return false;
+      if (schedFilter === 'past' && !(x.service_date < todayISO)) return false;
+      if (schedFilter === 'today' && x.service_date !== todayISO) return false;
+      if (schedDeacon && x.deacon_id !== schedDeacon) return false;
+      const q = schedSearch.trim();
+      if (q) {
+        const name = deacons.find(d => d.id === x.deacon_id)?.full_name || '';
+        const hay = [name, x.event_title, x.service_role, x.prayer_hour, x.reading_reference].join(' ');
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => (schedFilter === 'past' ? String(b.service_date).localeCompare(String(a.service_date)) : String(a.service_date).localeCompare(String(b.service_date))));
+  const filteredVisitations = visitations.filter(v => !visitSearch.trim() || [v.target_name, v.notes, v.visit_method].join(' ').includes(visitSearch.trim()));
   const maxDaysInMonth = selectedCopticMonth === 'نسيء' ? 6 : 30;
   const savedDaysInSelectedMonth = new Set(
     katamerosAll.filter(k => k.coptic_month === selectedCopticMonth).map(k => Number(k.coptic_day))
   );
 
   const renderTopBar = (title) => (
-    <div className="bg-white p-4 rounded-2xl border shadow-2xs flex flex-wrap justify-between items-center gap-2">
-      <div className="flex items-center gap-3 flex-wrap">
+    <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-3.5 md:p-4 rounded-2xl shadow flex flex-wrap justify-between items-center gap-2">
+      <div className="flex items-center gap-2.5 flex-wrap">
         <button
           type="button"
           onClick={() => { setSelectedNestedParentKey(null); setActiveCard('hub'); }}
-          className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
+          className="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
         >
-          <ArrowRight size={15} /> رجوع لكروت الشماس
+          <ArrowRight size={15} /> رجوع
         </button>
-        <h2 className="text-base md:text-lg font-black text-[#7a1c24]">{title}</h2>
+        <h2 className="text-sm md:text-lg font-black text-amber-200">{title}</h2>
       </div>
       {!canEdit && (
-        <span className="px-3 py-1 bg-blue-50 text-blue-900 rounded-full text-[11px] font-bold">
+        <span className="px-3 py-1 bg-white/15 text-white rounded-full text-[11px] font-bold">
           👁️ عرض وقراءة فقط
         </span>
       )}
@@ -959,82 +993,146 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   }
 
   if (activeCard === 'schedule') {
+    const FILTERS = [
+      { id: 'upcoming', label: 'القادمة', n: schedStats.upcoming },
+      { id: 'today', label: 'اليوم', n: schedStats.today },
+      { id: 'past', label: 'السابقة', n: schedStats.past },
+      { id: 'all', label: 'الكل', n: displayedSchedules.length }
+    ];
+    const fieldCls = 'w-full p-3 border border-gray-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 focus:border-[#7a1c24]';
+    const Lbl = ({ children }) => <label className="block mb-1 text-[11px] font-black text-gray-600">{children}</label>;
     return (
       <div className="space-y-4 text-xs" dir="rtl">
         {renderTopBar('📅 جدول التوزيع والمواعيد')}
         {renderNestedCardsSection('schedule', selectedNestedParentKey)}
 
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-white border border-red-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-[#7a1c24]">{schedStats.today}</div><div className="text-[11px] text-gray-500 font-bold">النهارده</div></div>
+          <div className="bg-white border border-emerald-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-emerald-700">{schedStats.upcoming}</div><div className="text-[11px] text-gray-500 font-bold">قادمة</div></div>
+          <div className="bg-white border border-gray-200 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-gray-700">{schedStats.past}</div><div className="text-[11px] text-gray-500 font-bold">سابقة</div></div>
+        </div>
+
         {canEdit && (
-          <form onSubmit={handleSaveSchedule} className="bg-white p-4 rounded-3xl border space-y-3 font-bold shadow-sm">
+          <form onSubmit={handleSaveSchedule} className={`bg-white p-3.5 md:p-5 rounded-3xl border-2 space-y-4 shadow-sm ${editingId ? 'border-amber-400' : 'border-gray-100'}`}>
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h3 className="text-sm font-black text-[#7a1c24]">{editingId ? '✏️ تعديل توزيع الشماس' : 'توزيع الشمامسة والصلوات والقطمارس'}</h3>
-              <span className="px-3 py-1 bg-amber-50 border border-amber-200 text-amber-950 rounded-full text-[11px]">
-                التقويم القبطي لليوم المختار: <strong>{copticText(form.coptic_date) || copticText(form.service_date)}</strong>
+              <h3 className="text-sm font-black text-[#7a1c24]">{editingId ? '✏️ تعديل توزيع الشماس' : '➕ إضافة توزيع جديد'}</h3>
+              <span className="px-3 py-1 bg-amber-50 border border-amber-200 text-amber-950 rounded-full text-[11px] font-bold">
+                🗓️ <strong>{copticText(form.coptic_date) || copticText(form.service_date)}</strong>
               </span>
             </div>
 
-            <div className="grid md:grid-cols-4 gap-2">
-              <select required className="p-2.5 border rounded-xl" value={form.deacon_id} onChange={e => setForm({ ...form, deacon_id: e.target.value })}>
-                <option value="">-- اختر الشماس * --</option>
-                {deacons.map(d => (
-                  <option key={d.id} value={d.id}>
-                    {d.full_name} ({normalizeDeaconRank(d.deacon_rank)})
-                  </option>
-                ))}
-              </select>
-              <select className="p-2.5 border rounded-xl bg-blue-50/40" value={form.prayer_hour} onChange={e => setForm({ ...form, prayer_hour: e.target.value })}>
-                {PRAYER_HOURS.map((h, i) => <option key={i} value={h}>{h}</option>)}
-              </select>
-              <select className="p-2.5 border rounded-xl bg-amber-50/40" value={form.service_role} onChange={e => setForm({ ...form, service_role: e.target.value })}>
-                {LITURGICAL_ROLES.map((r, i) => <option key={i} value={r}>{r}</option>)}
-              </select>
-              <input required placeholder="المناسبة (قداس الأربعاء / أسبوع الآلام...)*" className="p-2.5 border rounded-xl" value={form.event_title} onChange={e => setForm({ ...form, event_title: e.target.value })} />
+            <div className="space-y-2">
+              <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">١ — مين وإيه الدور</div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                <div><Lbl>الشماس *</Lbl>
+                  <select required className={fieldCls} value={form.deacon_id} onChange={e => setForm({ ...form, deacon_id: e.target.value })}>
+                    <option value="">-- اختر الشماس --</option>
+                    {deacons.map(d => (<option key={d.id} value={d.id}>{d.full_name} ({normalizeDeaconRank(d.deacon_rank)})</option>))}
+                  </select></div>
+                <div><Lbl>الصلاة / الساعة</Lbl>
+                  <select className={fieldCls} value={form.prayer_hour} onChange={e => setForm({ ...form, prayer_hour: e.target.value })}>
+                    {PRAYER_HOURS.map((h, i) => <option key={i} value={h}>{h}</option>)}
+                  </select></div>
+                <div><Lbl>الدور في الخدمة</Lbl>
+                  <select className={fieldCls} value={form.service_role} onChange={e => setForm({ ...form, service_role: e.target.value })}>
+                    {LITURGICAL_ROLES.map((r, i) => <option key={i} value={r}>{r}</option>)}
+                  </select></div>
+              </div>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-2">
-              <input required type="date" className="p-2.5 border rounded-xl" value={form.service_date} onChange={e => handleDateChange(e.target.value)} />
-              <input required placeholder="الساعة (07:00 ص)*" className="p-2.5 border rounded-xl" value={form.service_time} onChange={e => setForm({ ...form, service_time: e.target.value })} />
-              <input placeholder="شاهد القراءة (مثال: يو 3: 1-16 أو 1كو 12)" className="p-2.5 border rounded-xl" value={form.reading_reference} onChange={e => setForm({ ...form, reading_reference: e.target.value })} />
+            <div className="space-y-2">
+              <div className="text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2">٢ — المناسبة والميعاد</div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                <div className="sm:col-span-3"><Lbl>المناسبة *</Lbl>
+                  <input required placeholder="قداس الأربعاء / أسبوع الآلام..." className={fieldCls} value={form.event_title} onChange={e => setForm({ ...form, event_title: e.target.value })} /></div>
+                <div><Lbl>التاريخ *</Lbl>
+                  <input required type="date" className={fieldCls} value={form.service_date} onChange={e => handleDateChange(e.target.value)} /></div>
+                <div><Lbl>الساعة *</Lbl>
+                  <input required placeholder="07:00 ص" className={fieldCls} value={form.service_time} onChange={e => setForm({ ...form, service_time: e.target.value })} /></div>
+                <div><Lbl>شاهد القراءة</Lbl>
+                  <input placeholder="يو 3: 1-16" className={fieldCls} value={form.reading_reference} onChange={e => setForm({ ...form, reading_reference: e.target.value })} /></div>
+              </div>
             </div>
 
-            <textarea placeholder="نص القراءة / القطع المطلوب تحضيرها..." className="w-full p-2.5 border rounded-xl font-normal" rows="3" value={form.reading_text} onChange={e => setForm({ ...form, reading_text: e.target.value })} />
+            <details className="group" open={!!form.reading_text}>
+              <summary className="cursor-pointer text-[11px] font-black text-[#7a1c24] border-r-4 border-[#7a1c24] pr-2 list-none">٣ — نص القراءة / القطع (اختياري) ▾</summary>
+              <textarea placeholder="نص القراءة / القطع المطلوب تحضيرها..." className={`${fieldCls} mt-2 font-normal`} rows="3" value={form.reading_text} onChange={e => setForm({ ...form, reading_text: e.target.value })} />
+            </details>
 
-            <div className="flex gap-2">
-              <button type="submit" className="px-4 py-2 bg-[#7a1c24] text-white rounded-xl flex items-center gap-1 cursor-pointer"><Plus size={14} /> {editingId ? '💾 حفظ التعديل' : 'إضافة للجدول'}</button>
-              {editingId && <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); }} className="px-3 border rounded-xl">إلغاء</button>}
+            <div className="flex gap-2 pt-1">
+              <button type="submit" className="flex-1 sm:flex-none px-6 py-3 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer"><Plus size={15} /> {editingId ? 'حفظ التعديل' : 'إضافة للجدول'}</button>
+              {editingId && <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); }} className="px-5 py-3 border border-gray-300 rounded-xl text-sm font-bold cursor-pointer">إلغاء</button>}
             </div>
           </form>
         )}
 
-        <div className="grid gap-3">
-          {displayedSchedules.length === 0 ? (
-            <div className="bg-white p-5 md:p-8 rounded-3xl border text-center text-gray-500">لا توجد مواعيد مسجلة لك حتى الآن.</div>
-          ) : displayedSchedules.map(s => {
+        <div className="bg-white p-3 rounded-2xl border shadow-2xs space-y-2">
+          <input
+            type="search"
+            placeholder="🔍 ابحث بالاسم أو المناسبة أو الدور..."
+            className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30"
+            value={schedSearch}
+            onChange={e => setSchedSearch(e.target.value)}
+          />
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
+            {FILTERS.map(f => (
+              <button key={f.id} type="button" onClick={() => setSchedFilter(f.id)}
+                className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-black border cursor-pointer ${schedFilter === f.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 text-gray-700 hover:bg-gray-100'}`}>
+                {f.label} <span className="opacity-70">({f.n})</span>
+              </button>
+            ))}
+            {canEdit && (
+              <select className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border bg-gray-50" value={schedDeacon} onChange={e => setSchedDeacon(e.target.value)}>
+                <option value="">كل الشمامسة</option>
+                {deacons.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+              </select>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          {filteredSchedules.length === 0 ? (
+            <div className="md:col-span-2 bg-white p-6 md:p-8 rounded-3xl border text-center text-gray-500 font-bold">
+              {displayedSchedules.length === 0 ? 'لا توجد مواعيد مسجلة حتى الآن.' : 'مفيش نتائج بالفلتر ده.'}
+            </div>
+          ) : filteredSchedules.map(s => {
             const deacon = deacons.find(d => d.id === s.deacon_id);
+            const isToday = s.service_date === todayISO;
+            const isPast = s.service_date < todayISO;
+            const dParts = String(s.service_date || '').split('-');
             return (
-              <div key={s.id} className="bg-white p-4 rounded-2xl border shadow-2xs space-y-2">
-                <div className="flex justify-between items-start gap-2">
-                  <div>
-                    <strong className="text-sm text-gray-900">{deacon?.full_name || 'شماس'}</strong>
-                    <span className="mr-2 px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-bold text-[10px]">{s.prayer_hour || 'القداس'}</span>
-                    <span className="mr-2 px-2 py-0.5 bg-purple-100 text-purple-900 rounded font-bold text-[10px]">{s.service_role}</span>
-                    <p className="text-gray-500 mt-1">
-                      ⛪ {s.event_title} • 📅 {s.service_date} (<strong className="text-amber-800">{copticText(s.coptic_date) || copticText(s.service_date)}</strong>) • ⏰ {s.service_time}
-                    </p>
+              <div key={s.id} className={`bg-white rounded-2xl border shadow-2xs overflow-hidden flex ${isToday ? 'border-[#7a1c24] ring-1 ring-[#7a1c24]/30' : ''} ${isPast ? 'opacity-80' : ''}`}>
+                <div className={`w-16 shrink-0 flex flex-col items-center justify-center text-center py-3 ${isToday ? 'bg-[#7a1c24] text-white' : isPast ? 'bg-gray-100 text-gray-600' : 'bg-[#f9ecee] text-[#7a1c24]'}`}>
+                  <div className="text-xl font-black leading-none">{dParts[2] || '—'}</div>
+                  <div className="text-[10px] font-bold mt-1">{dParts[1] ? `${dParts[1]}/${(dParts[0] || '').slice(2)}` : ''}</div>
+                </div>
+                <div className="flex-1 min-w-0 p-3 space-y-1.5">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="min-w-0">
+                      <strong className="text-sm text-gray-900 block truncate">{deacon?.full_name || 'شماس'}</strong>
+                      <p className="text-gray-600 font-bold truncate">⛪ {s.event_title}</p>
+                    </div>
+                    {canEdit && (
+                      <div className="flex gap-1.5 shrink-0">
+                        <button type="button" aria-label="تعديل" onClick={() => { setEditingId(s.id); setForm({ ...emptyForm, ...s }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer"><Edit3 size={15} /></button>
+                        <button type="button" aria-label="حذف" onClick={() => { if (window.confirm('تأكيد حذف هذا التوزيع؟')) handleDeleteSchedule(s.id); }} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
+                      </div>
+                    )}
                   </div>
-                  {canEdit && (
-                    <div className="flex gap-1.5">
-                      <button type="button" onClick={() => { setEditingId(s.id); setForm({ ...emptyForm, ...s }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-2 bg-gray-100 rounded-xl cursor-pointer"><Edit3 size={14} /></button>
-                      <button type="button" onClick={() => handleDeleteSchedule(s.id)} className="p-2 bg-red-50 text-red-700 rounded-xl cursor-pointer"><Trash2 size={14} /></button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {isToday && <span className="px-2 py-0.5 bg-[#7a1c24] text-white rounded-full font-black text-[10px]">النهارده</span>}
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-900 rounded-full font-bold text-[10px]">{s.prayer_hour || 'القداس'}</span>
+                    {s.service_role && <span className="px-2 py-0.5 bg-purple-100 text-purple-900 rounded-full font-bold text-[10px]">{s.service_role}</span>}
+                    {s.service_time && <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full font-bold text-[10px]">⏰ {s.service_time}</span>}
+                    <span className="px-2 py-0.5 bg-amber-50 text-amber-900 rounded-full font-bold text-[10px]">{copticText(s.coptic_date) || copticText(s.service_date)}</span>
+                  </div>
+                  {(s.reading_reference || s.reading_text) && (
+                    <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1">
+                      <div className="font-bold text-amber-950 flex items-center gap-1"><BookOpen size={13} /> {s.reading_reference || 'القراءة'}</div>
+                      {s.reading_text && <p className="text-gray-700 whitespace-pre-line line-clamp-4">{s.reading_text}</p>}
                     </div>
                   )}
                 </div>
-                {(s.reading_reference || s.reading_text) && (
-                  <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1">
-                    <div className="font-bold text-amber-950 flex items-center gap-1"><BookOpen size={13} /> قراءة القطمارس: {s.reading_reference}</div>
-                    {s.reading_text && <p className="text-gray-700 whitespace-pre-line">{s.reading_text}</p>}
-                  </div>
-                )}
               </div>
             );
           })}
@@ -1046,33 +1144,51 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   }
 
   if (activeCard === 'visitations' && canEdit) {
+    const vCls = 'w-full p-3 border border-gray-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30 focus:border-[#7a1c24]';
+    const methodBadge = (m) => m === 'رسالة واتساب' ? 'bg-emerald-100 text-emerald-900' : m === 'اتصال هاتفي' ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-900';
     return (
       <div className="space-y-4 text-xs" dir="rtl">
         {renderTopBar('🕊️ افتقاد الشمامسة')}
         {renderNestedCardsSection('visitations', selectedNestedParentKey)}
-        <form onSubmit={handleAddVisitation} className="bg-white p-4 rounded-3xl border space-y-3 font-bold">
-          <div className="grid md:grid-cols-4 gap-2">
-            <select className="p-2 border rounded-xl" value={visitForm.target_user_id} onChange={e => { const d = deacons.find(x => x.id === e.target.value); setVisitForm({ ...visitForm, target_user_id: e.target.value, target_name: d?.full_name || '' }); }}>
-              <option value="">-- اختر الشماس --</option>
-              {deacons.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
-            </select>
-            <input required placeholder="الاسم *" className="p-2 border rounded-xl" value={visitForm.target_name} onChange={e => setVisitForm({ ...visitForm, target_name: e.target.value })} />
-            <select className="p-2 border rounded-xl" value={visitForm.visit_method} onChange={e => setVisitForm({ ...visitForm, visit_method: e.target.value })}>
-              <option value="زيارة منزلية">زيارة منزلية 🏠</option>
-              <option value="رسالة واتساب">رسالة واتساب 💬</option>
-              <option value="اتصال هاتفي">اتصال هاتفي 📞</option>
-            </select>
-            <input type="date" className="p-2 border rounded-xl" value={visitForm.visit_date} onChange={e => setVisitForm({ ...visitForm, visit_date: e.target.value })} />
+        <form onSubmit={handleAddVisitation} className="bg-white p-3.5 md:p-5 rounded-3xl border-2 border-gray-100 space-y-3 shadow-sm">
+          <h3 className="text-sm font-black text-[#7a1c24]">➕ تسجيل افتقاد</h3>
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            <div><label className="block mb-1 text-[11px] font-black text-gray-600">اختر شماس (اختياري)</label>
+              <select className={vCls} value={visitForm.target_user_id} onChange={e => { const d = deacons.find(x => x.id === e.target.value); setVisitForm({ ...visitForm, target_user_id: e.target.value, target_name: d?.full_name || '' }); }}>
+                <option value="">-- اختر الشماس --</option>
+                {deacons.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+              </select></div>
+            <div><label className="block mb-1 text-[11px] font-black text-gray-600">الاسم *</label>
+              <input required placeholder="اسم الشماس" className={vCls} value={visitForm.target_name} onChange={e => setVisitForm({ ...visitForm, target_name: e.target.value })} /></div>
+            <div><label className="block mb-1 text-[11px] font-black text-gray-600">طريقة الافتقاد</label>
+              <select className={vCls} value={visitForm.visit_method} onChange={e => setVisitForm({ ...visitForm, visit_method: e.target.value })}>
+                <option value="زيارة منزلية">زيارة منزلية 🏠</option>
+                <option value="رسالة واتساب">رسالة واتساب 💬</option>
+                <option value="اتصال هاتفي">اتصال هاتفي 📞</option>
+              </select></div>
+            <div><label className="block mb-1 text-[11px] font-black text-gray-600">التاريخ</label>
+              <input type="date" className={vCls} value={visitForm.visit_date} onChange={e => setVisitForm({ ...visitForm, visit_date: e.target.value })} /></div>
           </div>
-          <input placeholder="ملاحظات الافتقاد..." className="w-full p-2 border rounded-xl" value={visitForm.notes} onChange={e => setVisitForm({ ...visitForm, notes: e.target.value })} />
-          <button type="submit" className="px-4 py-2 bg-[#7a1c24] text-white rounded-xl cursor-pointer">+ حفظ افتقاد الشماس</button>
+          <div><label className="block mb-1 text-[11px] font-black text-gray-600">ملاحظات</label>
+            <textarea rows="2" placeholder="ملاحظات الافتقاد..." className={vCls} value={visitForm.notes} onChange={e => setVisitForm({ ...visitForm, notes: e.target.value })} /></div>
+          <button type="submit" className="w-full sm:w-auto px-6 py-3 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl text-sm font-black cursor-pointer">+ حفظ افتقاد الشماس</button>
         </form>
 
-        <div className="grid gap-2">
-          {visitations.map(v => (
-            <div key={v.id} className="bg-white p-3.5 rounded-2xl border flex justify-between items-center">
-              <div><strong>{v.target_name}</strong> <span className="px-2 py-0.5 bg-blue-50 text-blue-800 rounded text-[10px] font-bold">{v.visit_method || 'زيارة'}</span> <span className="text-gray-500">• 📅 {v.visit_date} {v.notes && `• ${v.notes}`}</span></div>
-              <button type="button" onClick={() => handleDeleteVisitation(v.id)} className="p-2 bg-red-50 text-red-700 rounded-xl cursor-pointer"><Trash2 size={14} /></button>
+        <input type="search" placeholder="🔍 ابحث في الافتقاد..." className="w-full p-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={visitSearch} onChange={e => setVisitSearch(e.target.value)} />
+
+        <div className="grid gap-2 md:grid-cols-2">
+          {filteredVisitations.length === 0 && <div className="md:col-span-2 bg-white p-6 rounded-2xl border text-center text-gray-500 font-bold">لا يوجد افتقاد مسجل.</div>}
+          {filteredVisitations.map(v => (
+            <div key={v.id} className="bg-white p-3.5 rounded-2xl border shadow-2xs flex justify-between items-start gap-2">
+              <div className="min-w-0 space-y-1">
+                <strong className="text-sm block truncate">{v.target_name}</strong>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${methodBadge(v.visit_method)}`}>{v.visit_method || 'زيارة'}</span>
+                  <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full text-[10px] font-bold">📅 {v.visit_date}</span>
+                </div>
+                {v.notes && <p className="text-gray-600">{v.notes}</p>}
+              </div>
+              <button type="button" aria-label="حذف" onClick={() => { if (window.confirm('تأكيد حذف الافتقاد؟')) handleDeleteVisitation(v.id); }} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer shrink-0"><Trash2 size={15} /></button>
             </div>
           ))}
         </div>
