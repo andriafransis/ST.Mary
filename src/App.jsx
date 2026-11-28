@@ -1177,8 +1177,10 @@ function AppInner() {
     if (data) setChurchServices(churchServices.map(s => (s.id === id ? data : s)));
   };
   const handleDeleteService = async (id) => {
-    const { error } = await supabase.from('church_services').delete().eq('id', id);
-    if (!error) setChurchServices(churchServices.filter(s => s.id !== id));
+    const { data: gone, error } = await supabase.from('church_services').delete().eq('id', id).select('id');
+    if (error) return alert('تعذر الحذف: ' + error.message);
+    if (!gone || gone.length === 0) return alert('ماتحذفش: مفيش صلاحية حذف على جدول church_services. شغّل fix_church_services_rls.sql');
+    setChurchServices(churchServices.filter(s => s.id !== id));
   };
 
   const handleAddCategory = async (cat) => {

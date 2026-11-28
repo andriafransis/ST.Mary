@@ -167,7 +167,7 @@ export default function AdminDashboard({
       await onUpdateService(updatedServicePayload);
     } else {
       const { id, created_at, ...clean } = updatedServicePayload;
-      const { error } = await supabase.from('services').update(clean).eq('id', id);
+      const { error } = await supabase.from('church_services').update(clean).eq('id', id);
       if (error) throw new Error(error.message);
       if (onRefresh) await onRefresh();
     }

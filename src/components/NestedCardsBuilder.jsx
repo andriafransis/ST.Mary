@@ -899,7 +899,7 @@ export default function NestedCardsBuilder({
           meeting_time: (liveForm.extra2 || '').trim(),
           room_name: (liveForm.badge || '').trim()
         };
-        const { error } = await supabase.from('services').update(payload).eq('id', targetId);
+        const { error } = await supabase.from('church_services').update(payload).eq('id', targetId);
         if (error) throw new Error(error.message);
       } else if (liveForm.sourceType === 'case_category') {
         const { error } = await supabase
@@ -1005,13 +1005,14 @@ export default function NestedCardsBuilder({
       if (!confirm(`هل أنت متأكد من حذف "${item.title}"؟`)) return;
       const tableMap = {
         service_group: 'service_groups',
-        service_class: 'services',
+        service_class: 'church_services',
         case_category: 'case_categories'
       };
       const tbl = tableMap[item.sourceType];
       if (!tbl) return;
-      const { error } = await supabase.from(tbl).delete().eq('id', item.id);
+      const { data: deletedRows, error } = await supabase.from(tbl).delete().eq('id', item.id).select('id');
       if (error) return alert('تعذر الحذف: ' + error.message);
+      if (!deletedRows || deletedRows.length === 0) return alert('ماتحذفش: مفيش صلاحية حذف على الجدول (' + tbl + ') أو الصف مش موجود. شغّل سياسات الجدول في Supabase.');
       await fetchAll();
       await triggerInstantSync();
     }
