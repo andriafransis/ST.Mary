@@ -13,12 +13,16 @@ export const ADMIN_SECTIONS = [
 export const hasSectionsConfig = (user) =>
   Boolean(user?.permissions?.admin_sections && typeof user.permissions.admin_sections === 'object');
 
+// view = يفتح القسم | add = يضيف | edit = يعدّل الموجود | delete = يمسح
+// (توافق مع القديم: edit لوحدها كانت بتعني إضافة وتعديل)
 export function sectionAccess(user, key) {
-  if (user?.role === 'admin') return { view: true, edit: true };
-  if (!hasSectionsConfig(user)) return { view: false, edit: false };
+  if (user?.role === 'admin') return { view: true, add: true, edit: true, delete: true };
+  if (!hasSectionsConfig(user)) return { view: false, add: false, edit: false, delete: false };
   const row = user.permissions.admin_sections[key] || {};
+  const add = row.add !== undefined ? Boolean(row.add) : Boolean(row.edit);
   const edit = Boolean(row.edit);
-  return { view: Boolean(row.view) || edit, edit };
+  const del = Boolean(row.delete);
+  return { view: Boolean(row.view || add || edit || del), add, edit, delete: del };
 }
 
 const sectionOfCard = (cardId) => ADMIN_SECTIONS.find((s) => s.cards.includes(cardId))?.key || null;

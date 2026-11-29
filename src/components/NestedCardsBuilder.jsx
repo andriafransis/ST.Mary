@@ -240,6 +240,8 @@ const parseEntryPayload = (row) => {
 export default function NestedCardsBuilder({
   currentUser = null,
   isAdmin = false,
+  canEditCards = true,
+  canDeleteCards = true,
   rootParentId = null,
   title = 'إدارة الكروت المتداخلة وصلاحيات الظهور',
   onExit,
@@ -682,7 +684,7 @@ export default function NestedCardsBuilder({
 
   const openEditCard = (item, e) => {
     if (e) e.stopPropagation();
-    if (!isAdmin) return alert('🔒 تعديل الكروت متاح للسوبر أدمن فقط.');
+    if (!isAdmin || !canEditCards) return alert('🔒 تعديل الكروت متاح للسوبر أدمن أو لمن لديه صلاحية التعديل.');
 
     if (item.kind === 'nested') {
       setEditingNestedId(item.id);
@@ -974,6 +976,7 @@ export default function NestedCardsBuilder({
   const handleDeleteCard = async (item, e) => {
     if (e) e.stopPropagation();
     if (!isAdmin) return;
+    if (!canDeleteCards) return alert('🔒 مسح الكروت متاح للسوبر أدمن أو لمن لديه صلاحية المسح.');
 
     if (item.kind === 'nested') {
       const keysToDelete = collectDescendantKeys(item.key);
@@ -1376,13 +1379,13 @@ export default function NestedCardsBuilder({
                     {(item.kind === 'nested' || item.kind === 'builtin') && (
                       <button type="button" onClick={(e) => { setMenuKey(null); handleToggleActive(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><Power size={13} /> {item.isActive !== false ? 'إيقاف الكارت' : 'تشغيل الكارت'}</button>
                     )}
-                    {item.editable && (
+                    {item.editable && canEditCards && (
                       <button type="button" onClick={(e) => { setMenuKey(null); openEditCard(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><Edit3 size={13} /> تعديل / نقل</button>
                     )}
                     {item.hasOverride && (
                       <button type="button" onClick={(e) => { setMenuKey(null); handleResetBuiltinOverride(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><RotateCcw size={13} /> استعادة الوضع الافتراضي</button>
                     )}
-                    {item.deletable && (
+                    {item.deletable && canDeleteCards && (
                       <button type="button" onClick={(e) => { setMenuKey(null); handleDeleteCard(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-red-50 text-red-700 flex items-center gap-2 cursor-pointer"><Trash2 size={13} /> حذف</button>
                     )}
                   </div>
