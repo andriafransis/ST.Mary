@@ -786,8 +786,6 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
             <Toggle checked={themeDraft.show_services !== false} onChange={v => setThemeDraft({ ...themeDraft, show_services: v })} label="قسم الخدمات الإلكترونية" hint="كروت المركز التعليمي ويوسف الرامي والدخول" />
             <Toggle checked={themeDraft.show_edu_btn !== false} onChange={v => setThemeDraft({ ...themeDraft, show_edu_btn: v })} label="زر المركز التعليمي" />
             <Toggle checked={themeDraft.show_joseph_btn !== false} onChange={v => setThemeDraft({ ...themeDraft, show_joseph_btn: v })} label="زر خدمة يوسف الرامي" />
-            <Toggle checked={themeDraft.show_register_card !== false} onChange={v => setThemeDraft({ ...themeDraft, show_register_card: v })} label="كارت تسجيل جديد" />
-            <Toggle checked={themeDraft.show_login_card !== false} onChange={v => setThemeDraft({ ...themeDraft, show_login_card: v })} label="كارت تسجيل الدخول" />
             <Toggle checked={themeDraft.show_section_cards !== false} onChange={v => setThemeDraft({ ...themeDraft, show_section_cards: v })} label="كروت الأقسام داخل الخدمات" hint="كلمة أبونا، الأخبار، القداسات، الرحلات…" />
             <Toggle checked={themeDraft.show_nav === true} onChange={v => setThemeDraft({ ...themeDraft, show_nav: v })} label="شريط أزرار الأقسام (ديسكتوب)" />
             <Toggle checked={themeDraft.sticky_header !== false} onChange={v => setThemeDraft({ ...themeDraft, sticky_header: v })} label="تثبيت الشريط العلوي أثناء التمرير" />

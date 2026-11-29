@@ -1165,8 +1165,6 @@ export default function PublicPage({
   const heroMedia = featuredLive || featuredVideo;
   const heroEmbed = heroMedia ? toEmbedUrl(heroMedia.url) : '';
   const heroDirect = heroMedia ? isDirectVideo(heroMedia.url) : false;
-  // كارت الدخول ظاهر في الخدمات؟ لو أيوه نشيل زر «دخول» المكرر من الشريط العلوي على الموبايل
-  const loginCardShown = !isLoggedIn && theme.show_services !== false && theme.show_login_card !== false && !(cardsCfg.hidden || []).includes('login');
   const maryShape = MARY_SHAPES.find(x => x.id === theme.mary_shape) || MARY_SHAPES[0];
 
   return (
@@ -1219,7 +1217,7 @@ export default function PublicPage({
                 <button type="button" onClick={openRegister} className="hidden sm:inline-flex px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/30 rounded-xl text-xs font-bold items-center gap-1.5 cursor-pointer transition">
                   <UserPlus size={14} /> تسجيل حساب جديد
                 </button>
-                <button type="button" onClick={onOpenLogin} className={`${loginCardShown ? 'hidden md:inline-flex' : 'inline-flex'} px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black items-center gap-1.5 cursor-pointer shadow transition`}>
+                <button type="button" onClick={onOpenLogin} className={`hidden md:inline-flex px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black items-center gap-1.5 cursor-pointer shadow transition`}>
                   <LogIn size={14} /> <span className="hidden sm:inline">تسجيل الدخول</span><span className="sm:hidden">دخول</span>
                 </button>
               </>
@@ -1312,17 +1310,23 @@ export default function PublicPage({
                   <Church size={17} /> مواعيد القداسات
                 </button>
               ) : null}
-              {!isLoggedIn && (
-                <button type="button" onClick={openRegister} className="sm:hidden px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-sm inline-flex items-center gap-2 cursor-pointer">
-                  <UserPlus size={16} /> تسجيل حساب
-                </button>
-              )}
               {tripRows.length > 0 && (
                 <button type="button" onClick={() => goTo('sec-trips')} className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-sm inline-flex items-center gap-2 cursor-pointer transition">
                   <Bus size={16} /> الرحلات القادمة
                 </button>
               )}
             </div>
+
+            {!isLoggedIn && (
+              <div className="md:hidden flex flex-col gap-2.5 w-full max-w-xs mx-auto">
+                <button type="button" onClick={openRegister} className="w-full px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer">
+                  <UserPlus size={16} /> تسجيل حساب
+                </button>
+                <button type="button" onClick={onOpenLogin} className="w-full px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#4a0e13] font-black text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                  <LogIn size={16} /> تسجيل الدخول
+                </button>
+              </div>
+            )}
 
             {nextMass && (
               <div className="inline-flex items-center gap-3 rounded-2xl bg-black/25 border border-white/15 backdrop-blur px-4 py-3 max-w-full">
@@ -1387,10 +1391,10 @@ export default function PublicPage({
       )}
 
       {/* ───── المحتوى ───── */}
-      <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-10 md:py-14 ${openSection ? 'mt-0' : '-mt-8'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
+      <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : '-mt-8'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
         <style>{openSection
           ? `@media (max-width: 767px){ header#top, #sec-services{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`
-          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} }`}</style>
+          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} .pp-root{background-color:#2a0609 !important} }`}</style>
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">تعذر تحميل بيانات الصفحة: {loadError}</span>
@@ -1407,15 +1411,13 @@ export default function PublicPage({
         {(() => {
           const sectionCards = theme.show_section_cards === false ? [] : navItems.map(n => ({
             key: n.anchor, icon: n.icon || '📌', title: n.full || n.label, hint: 'اضغط للانتقال للقسم',
-            onClick: () => goTo(n.anchor),
+            onClick: () => goTo(n.anchor), gold: n.tone === 'gold',
             cls: n.tone === 'gold' ? 'from-amber-500 to-amber-700' : 'from-[#7a1c24] to-[#5c1319]'
           }));
           const services = [
             ...sectionCards,
             onOpenEdu && theme.show_edu_btn !== false && { key: 'edu', icon: '🎓', title: theme.label_edu || 'المركز التعليمي', hint: 'الدروس والمراحل والمواد والتسجيل', onClick: onOpenEdu, cls: 'from-indigo-600 to-indigo-800' },
             onOpenJoseph && theme.show_joseph_btn !== false && { key: 'joseph', icon: '🕊️', title: theme.label_joseph || 'خدمة يوسف الرامي', hint: 'خدمة الراقدين والجنازات', onClick: onOpenJoseph, cls: 'from-slate-700 to-slate-900' },
-            !isLoggedIn && theme.show_register_card !== false && { key: 'register', icon: '📝', title: theme.label_register || 'تسجيل جديد', hint: 'سجّل بياناتك كمخدوم أو ولي أمر', onClick: openRegister, cls: 'from-sky-600 to-sky-800' },
-            !isLoggedIn && theme.show_login_card !== false && { key: 'login', icon: '👤', title: theme.label_login || 'تسجيل الدخول', hint: 'للخدام والمخدومين وأولياء الأمور', onClick: onOpenLogin, cls: 'from-emerald-600 to-emerald-800' },
             isLoggedIn && onBackToApp && { key: 'app', icon: '🏠', title: 'العودة لحسابي', hint: 'لوحتك الشخصية والخدمات', onClick: onBackToApp, cls: 'from-emerald-600 to-emerald-800' }
           ].filter(Boolean);
           // تطبيق إعدادات الأدمن: كروت مخصصة، إخفاء، أسماء، ترتيب
@@ -1433,9 +1435,13 @@ export default function PublicPage({
           services.sort((a, b) => orderPos(a.key) - orderPos(b.key));
           if (theme.show_services === false || services.length === 0) return null;
           return (
-            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[2rem] p-4 md:p-6 border border-[#7a1c24]/10 shadow-sm bg-linear-to-br from-[#fff7e8] via-[#fbeef0] to-[#f2dde0]">
+            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[2rem] p-4 md:p-6 border border-amber-300/30 shadow-xl bg-linear-to-b from-[#6e1a22] to-[#45101a]">
               <Reveal>
-                <SectionHeader icon="🧭" title="الخدمات الإلكترونية" count={services.length} />
+                <div className="flex items-center gap-2.5 mb-4 text-amber-200">
+                  <span className="h-px w-8 bg-amber-300/70" /><span aria-hidden>🧭</span>
+                  <h2 className="text-xl md:text-2xl font-black text-white">الخدمات الإلكترونية</h2>
+                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200">{services.length}</span>
+                </div>
                 {(() => {
                   const top = services.filter(sv => ['register', 'login', 'app'].includes(sv.key));
                   const rest = services.filter(sv => !['register', 'login', 'app'].includes(sv.key));
@@ -1444,7 +1450,7 @@ export default function PublicPage({
                       {top.length > 0 && (
                         <div className={`grid gap-2 md:gap-3 ${top.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                           {top.map(sv => (
-                            <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-3 py-3 rounded-2xl text-white bg-linear-to-br ${sv.cls} shadow-md hover:shadow-lg active:scale-[.98] transition cursor-pointer flex items-center justify-center gap-2 font-black text-sm`}>
+                            <button key={sv.key} type="button" onClick={sv.onClick} className="group px-3 py-3 rounded-2xl text-[#4a0e13] bg-amber-400 hover:bg-amber-300 shadow-md active:scale-[.98] transition cursor-pointer flex items-center justify-center gap-2 font-black text-sm">
                               <span className="text-xl" aria-hidden>{sv.icon}</span>{sv.title}
                             </button>
                           ))}
@@ -1452,9 +1458,9 @@ export default function PublicPage({
                       )}
                       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                         {rest.map(sv => (
-                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-2.5 rounded-2xl text-white bg-linear-to-br ${sv.cls} ${openSection === sv.key ? 'ring-4 ring-amber-300 scale-[1.03]' : ''} shadow hover:shadow-md hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1 text-center min-h-[4.5rem]`}>
-                            <span className="text-xl leading-none" aria-hidden>{sv.icon}</span>
-                            <strong className="block text-[10.5px] sm:text-xs font-black leading-tight">{sv.title}</strong>
+                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
+                            <span className="text-2xl leading-none" aria-hidden>{sv.icon}</span>
+                            <strong className={`block text-[10.5px] sm:text-xs font-black leading-tight ${sv.gold ? 'text-amber-100' : ''}`}>{sv.title}</strong>
                           </button>
                         ))}
                       </div>

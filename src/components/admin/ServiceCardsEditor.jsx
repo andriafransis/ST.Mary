@@ -17,8 +17,6 @@ export function baseCards(items, theme) {
   });
   list.push({ key: 'edu', icon: '🎓', title: theme?.label_edu || 'المركز التعليمي' });
   list.push({ key: 'joseph', icon: '🕊️', title: theme?.label_joseph || 'خدمة يوسف الرامي' });
-  list.push({ key: 'register', icon: '📝', title: theme?.label_register || 'تسجيل جديد' });
-  list.push({ key: 'login', icon: '👤', title: theme?.label_login || 'تسجيل الدخول' });
   return list;
 }
 
@@ -70,7 +68,7 @@ export default function ServiceCardsEditor({ items = [], theme = {} }) {
       <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-3">
         <div>
           <h3 className="text-sm font-black text-[#7a1c24]">كروت الخدمات الإلكترونية</h3>
-          <p className="text-[11px] text-gray-500 mt-0.5">رتّب الكروت بالأسهم، غيّر اسم أي كارت، اخفِ اللي مش عايزه، أو أضف كارت برابط خاص بيك. كارتا «تسجيل جديد» و«تسجيل الدخول» بيفضلوا فوق دايمًا، والترتيب بينهم هنا.</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">رتّب الكروت بالأسهم، غيّر اسم أي كارت، اخفِ اللي مش عايزه، أو أضف كارت برابط خاص بيك.</p>
         </div>
         <div className="space-y-2">
           {all.map((c, idx) => {
