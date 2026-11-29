@@ -1,3 +1,4 @@
+import { useOccasionTypes } from '../../lib/occasionTypes';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/activityLogger';
@@ -7,16 +8,7 @@ import {
   CheckCircle2, XCircle, Hourglass, X, Lock, Armchair
 } from 'lucide-react';
 
-const INVITATION_EVENT_TYPES = [
-  'معمودية ✝',
-  'صلاة طشت 💧',
-  'إكليل (فرح) 👑',
-  'خطوبة 💍',
-  'صلاة تبريك منزل 🏠',
-  'افتقاد / مناولة منزلية 🕊️',
-  'صلاة أربعين / ذكرى سنوية 🕯️',
-  'مناسبة خاصة أخرى 📅'
-];
+
 
 const QUICK_SEATS = [
   'الصف الأول - كرسي 1',
@@ -36,6 +28,7 @@ export default function PriestInvitationModal({
   onClose = null,
   inline = false
 }) {
+  const INVITATION_EVENT_TYPES = useOccasionTypes();
   const todayISO = new Date().toLocaleDateString('en-CA');
   const [priestsPool, setPriestsPool] = useState(priests);
   const [myInvitations, setMyInvitations] = useState([]);
@@ -48,7 +41,7 @@ export default function PriestInvitationModal({
 
   const [form, setForm] = useState({
     priest_id: currentUser?.confession_father_id || '',
-    event_type: INVITATION_EVENT_TYPES[0],
+    event_type: '',
     title: '',
     event_date: todayISO,
     event_time: '',
@@ -57,6 +50,10 @@ export default function PriestInvitationModal({
     sender_phone: currentUser?.phone || '',
     notes: ''
   });
+
+  useEffect(() => {
+    if (!form.event_type && INVITATION_EVENT_TYPES.length) setForm(f => ({ ...f, event_type: INVITATION_EVENT_TYPES[0] }));
+  }, [INVITATION_EVENT_TYPES, form.event_type]);
 
   useEffect(() => {
     if (Array.isArray(priests) && priests.length > 0) {
@@ -256,7 +253,7 @@ export default function PriestInvitationModal({
                 value={form.event_type}
                 onChange={e => setForm({ ...form, event_type: e.target.value })}
               >
-                {INVITATION_EVENT_TYPES.map((t, idx) => (
+                {(INVITATION_EVENT_TYPES.includes(form.event_type) || !form.event_type ? INVITATION_EVENT_TYPES : [form.event_type, ...INVITATION_EVENT_TYPES]).map((t, idx) => (
                   <option key={t} value={t}>
                     {idx + 1}. {t}
                   </option>

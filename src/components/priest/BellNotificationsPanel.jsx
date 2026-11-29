@@ -75,6 +75,35 @@ function cleanNotifMessage(raw) {
     .replace(/"password"\s*:\s*"[^"]*"/g, '"password":"••••"');
 }
 
+
+// ===== تصنيفات إشعارات الكاهن (الكاهن يقدر يفتح/يقفل كل نوع) =====
+const PRIEST_ALERT_CATS = [
+  { id: 'confession', label: '🙏 حجوزات الاعتراف', def: true },
+  { id: 'invited_me', label: '🕯️ دعوات ليّ (صلاة قنديل، طشت، معمودية، إكليل…)', def: true },
+  { id: 'direct', label: '✉️ رسائل موجّهة لي', def: true },
+  { id: 'schedule', label: '📅 جدولي الخاص ومناسباتي', def: true },
+  { id: 'masses', label: '⛪ جدول قداساتي', def: true },
+  { id: 'trips_ops', label: '🚌 رحلاتي', def: false },
+  { id: 'birthdays', label: '🎂 أعياد ميلاد المعترفين', def: false },
+  { id: 'invites_sent', label: '🎟️ دعوات أنا أرسلتها وحضورها', def: false },
+  { id: 'attendance', label: '✅ حضور وانصراف QR', def: false },
+  { id: 'system', label: '⚙️ إشعارات النظام (قبول حسابات، طلبات ربط، تنبيهات عامة)', def: false }
+];
+const defaultCatState = () => Object.fromEntries(PRIEST_ALERT_CATS.map(c => [c.id, c.def]));
+
+function categoryOfAlert(al) {
+  if (al.cat) return al.cat;
+  const id = String(al.id || '');
+  if (id.startsWith('book_')) return 'confession';
+  if (id.startsWith('pers_')) return 'schedule';
+  if (id.startsWith('mass_')) return 'masses';
+  if (id.startsWith('bday_')) return 'birthdays';
+  if (id.startsWith('att_live_')) return 'attendance';
+  if (id.startsWith('inv_live_')) return 'invites_sent';
+  if (id.startsWith('trip_')) return 'trips_ops';
+  return 'system';
+}
+
 export default function BellNotificationsPanel({
   role = 'priest', // 'priest' | 'servant' | 'member' | 'parent'
   readerId = null, // معرّف المستخدم لتسجيل (اتقرت) في الداتابيز
@@ -122,6 +151,23 @@ export default function BellNotificationsPanel({
 
   const [open, setOpen] = useState(false);
   const [showReadAlerts, setShowReadAlerts] = useState(false);
+  const [showPrefs, setShowPrefs] = useState(false);
+  const CATS_KEY = `priest_alert_cats_${storageScope}`;
+  const [catState, setCatState] = useState(() => {
+    try {
+      const raw = localStorage.getItem(CATS_KEY);
+      return { ...defaultCatState(), ...(raw ? JSON.parse(raw) : {}) };
+    } catch {
+      return defaultCatState();
+    }
+  });
+  const toggleCat = (id) => {
+    setCatState((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try { localStorage.setItem(CATS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
   const [liveBookings, setLiveBookings] = useState([]);
   const [liveInvitations, setLiveInvitations] = useState([]);
   const [liveAttendanceLogs, setLiveAttendanceLogs] = useState([]);
@@ -626,7 +672,12 @@ export default function BellNotificationsPanel({
     const roleMatches = !sp.target_role || sp.target_role === 'all' || sp.target_role === role;
     if (!targetMatches || !roleMatches) return;
 
+    const spMine = sp.target_user_id && effectiveActorId && String(sp.target_user_id) === String(effectiveActorId);
+    const spCat = sp.type === 'priest_invitation' ? 'invited_me'
+      : ['account_approved', 'child_link_request', 'hidden_family_edit_request', 'broadcast'].includes(sp.type) ? 'system'
+        : spMine ? 'direct' : 'system';
     pushAlert({
+      cat: isPriest ? spCat : undefined,
       id: `special_db_${sp.id}`,
       urgency: sp.is_urgent ? 'urgent' : 'special',
       badge: sp.category || 'تنبيه خاص ✨',
@@ -649,7 +700,9 @@ export default function BellNotificationsPanel({
   // 6. مستجدات الدعوات وحضور وانصراف QR اللحظية مع تفاصيلها الكاملة
   liveInvitations.slice(0, 6).forEach((inv) => {
     const isChecked = inv.status === 'checked_in';
+    const invToMe = isPriest && effectiveActorId && String(inv.recipient_user_id || '') === String(effectiveActorId);
     pushAlert({
+      cat: isPriest ? (invToMe ? 'invited_me' : 'invites_sent') : undefined,
       id: `inv_live_${inv.id}_${inv.status}`,
       urgency: isChecked ? 'special' : isPriest ? 'week' : 'urgent',
       badge: isChecked
@@ -844,7 +897,7 @@ export default function BellNotificationsPanel({
   }
 
   const markAllAsRead = () => {
-    const unread = alerts.filter((a) => !isAlertRead(a.id));
+    const unread = (isPriest ? alerts.filter((a) => catState[categoryOfAlert(a)] !== false) : alerts).filter((a) => !isAlertRead(a.id));
     unread.forEach((a) => a.onRead?.());
     const dbOnes = dbReaderId ? unread.filter((a) => isDbAlertId(a.id)) : [];
     const localOnes = unread.filter((a) => !dbOnes.includes(a));
@@ -852,8 +905,10 @@ export default function BellNotificationsPanel({
     dbOnes.forEach((a) => setDbRead(a.id, true));
   };
 
-  const unreadAlerts = alerts.filter((a) => !isAlertRead(a.id));
-  const readAlertsList = alerts.filter((a) => isAlertRead(a.id));
+  const visibleAlerts = isPriest ? alerts.filter((a) => catState[categoryOfAlert(a)] !== false) : alerts;
+  const hiddenByPrefs = alerts.length - visibleAlerts.length;
+  const unreadAlerts = visibleAlerts.filter((a) => !isAlertRead(a.id));
+  const readAlertsList = visibleAlerts.filter((a) => isAlertRead(a.id));
 
   // ===== إرسال تنبيه لباقي الأدوار =====
   const targetOptions =
@@ -1054,6 +1109,15 @@ export default function BellNotificationsPanel({
                     {showReadAlerts ? 'إخفاء المقروءة' : `المقروءة (${readAlertsList.length})`}
                   </button>
                 )}
+                {isPriest && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPrefs(!showPrefs)}
+                    className="px-2.5 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-950 rounded-xl text-xs font-black cursor-pointer"
+                  >
+                    ⚙️ تخصيص الإشعارات{hiddenByPrefs > 0 ? ` (${hiddenByPrefs} مخفي)` : ''}
+                  </button>
+                )}
                 {canSend && (
                   <button
                     type="button"
@@ -1079,6 +1143,21 @@ export default function BellNotificationsPanel({
                 </button>
               </div>
             </div>
+
+            {isPriest && showPrefs && (
+              <div className="mb-3 p-3 rounded-2xl border border-purple-200 bg-purple-50/60 space-y-2">
+                <strong className="text-xs text-purple-950 block">اختر الإشعارات اللي عايز توصلك (الباقي بيتخفي):</strong>
+                <div className="grid sm:grid-cols-2 gap-1.5">
+                  {PRIEST_ALERT_CATS.map((c) => (
+                    <label key={c.id} className="flex items-center gap-2 p-2 bg-white rounded-xl border text-[11.5px] font-bold text-gray-800 cursor-pointer">
+                      <input type="checkbox" checked={catState[c.id] !== false} onChange={() => toggleCat(c.id)} />
+                      {c.label}
+                    </label>
+                  ))}
+                </div>
+                <button type="button" onClick={() => { const d = defaultCatState(); setCatState(d); try { localStorage.setItem(CATS_KEY, JSON.stringify(d)); } catch { /* ignore */ } }} className="text-[11px] font-black text-purple-900 underline cursor-pointer">رجوع للوضع المقترح (حاجتي بس)</button>
+              </div>
+            )}
 
             {unreadAlerts.length === 0 ? (
               <div className="p-6 text-center text-sm text-gray-500 space-y-1">
