@@ -112,6 +112,7 @@ export const emptyGroup = {
   service_day: 'الجمعة',
   start_time: '09:00',
   end_time: '12:00',
+  service_type: '',
   stagesText: '',
   sort_order: 1
 };
