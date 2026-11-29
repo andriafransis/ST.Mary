@@ -100,8 +100,11 @@ export default function AdminServicesSection({
       icon: grpForm.icon.trim() || (grpForm.has_classes ? '🏫' : '🕊️'),
       gender_target: grpForm.gender_target || 'عام (الكل: ذكور وإناث)',
       has_classes: Boolean(grpForm.has_classes),
-      head_servant_name: grpForm.head_servant_name.trim(),
-      servants_names: grpForm.servants_names.trim(),
+      // الخدمة المقسّمة: أمين وخدام كل دفعة جوه cohort_schedules، وهنا الأمين الأساسي + كل الخدام (عشان صلاحيات الخدمة تفضل شغالة)
+      head_servant_name: (cohortSched ? (cohortSched.boys?.head_servant_name || cohortSched.girls?.head_servant_name || '') : grpForm.head_servant_name || '').trim(),
+      servants_names: (cohortSched
+        ? [...new Set(['boys', 'girls'].flatMap((k) => [cohortSched[k]?.head_servant_name, cohortSched[k]?.vice_head_name, ...splitList(cohortSched[k]?.servants_names)]).map((x) => String(x || '').trim()).filter(Boolean))].join(', ')
+        : grpForm.servants_names || '').trim(),
       // الخدمة المقسّمة: ملخص المواعيد (بنين/بنات) بيتخزن كنص في service_day عشان أي شاشة تعرضه
       service_day: (cohortSched ? cohortScheduleSummary(cohortSched) : grpForm.service_day).trim(),
       start_time: cohortSched ? '' : (grpForm.start_time || ''),

@@ -180,6 +180,47 @@ function ScheduleFields({ value, onChange }) {
   );
 }
 
+// المسؤولين: أمين + مساعد (اختياري) + خدام — بيتكرر لكل دفعة لو الخدمة مقسّمة
+function ResponsibleFields({ value, onChange, servantsList = [], showVice = false }) {
+  const servants = splitList(value.servants_names);
+  return (
+    <div className="space-y-2.5">
+      <div>
+        <label className={labelCls}>⭐ أمين الخدمة</label>
+        <div className="flex gap-1.5">
+          <select value="" onChange={(e) => { if (e.target.value) onChange({ ...value, head_servant_name: e.target.value }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
+            <option value="">اختر…</option>
+            {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
+          </select>
+          <input value={value.head_servant_name || ''} onChange={(e) => onChange({ ...value, head_servant_name: e.target.value })} placeholder="اسم الأمين" className={inputCls} />
+        </div>
+      </div>
+      {showVice && (
+        <div>
+          <label className={labelCls}>🤝 مساعد الأمين</label>
+          <div className="flex gap-1.5">
+            <select value="" onChange={(e) => { if (e.target.value) onChange({ ...value, vice_head_name: e.target.value }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
+              <option value="">اختر…</option>
+              {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
+            </select>
+            <input value={value.vice_head_name || ''} onChange={(e) => onChange({ ...value, vice_head_name: e.target.value })} placeholder="اسم المساعد" className={inputCls} />
+          </div>
+        </div>
+      )}
+      <div>
+        <label className={labelCls}>👥 الخدام</label>
+        <div className="flex gap-1.5">
+          <select value="" onChange={(e) => { const v = e.target.value; if (v && !servants.includes(v)) onChange({ ...value, servants_names: [...servants, v].join(', ') }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
+            <option value="">+ خادم…</option>
+            {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
+          </select>
+          <div className="flex-1"><TagInput items={servants} onChange={(arr) => onChange({ ...value, servants_names: arr.join(', ') })} placeholder="اكتب اسم خادم واضغط +" tone="amber" /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // نص مختصر للميعاد (بيتخزن في service_day عشان أي شاشة قديمة تعرضه)
 export const scheduleText = (s = {}) => [s.service_day, s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.start_time].filter(Boolean).join(' ');
 export const cohortScheduleSummary = (cs = {}) => [
@@ -189,8 +230,9 @@ export const cohortScheduleSummary = (cs = {}) => [
 
 // ───────── ① فورم الخدمة / الاجتماع ─────────
 export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, servantsList = [], saving }) {
+  const [cohortTab, setCohortTab] = useState('boys');
+  const isSplit = Boolean(form.has_classes) && form.gender_target === SPLIT_GENDER;
   const stages = normalizeGroupStages(form.stagesText);
-  const servants = splitList(form.servants_names);
   const set = (patch) => setForm({ ...form, ...patch });
 
   return (
@@ -235,31 +277,54 @@ export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, s
         </div>
       </Section>
 
-      {form.has_classes && form.gender_target === SPLIT_GENDER && (() => {
+      {isSplit && (() => {
         const co = splitStages(stages);
         const setCo = (patch) => set({ stagesText: joinStages({ ...co, ...patch }).join(', ') });
+        const cs = form.cohort_schedules || {};
+        const cur = cohortTab;
+        const dat = cs[cur] || {};
+        const setDat = (v) => set({ cohort_schedules: { ...cs, [cur]: v } });
+        const other = cur === 'boys' ? 'girls' : 'boys';
+        const isBoys = cur === 'boys';
         return (
-          <Section icon={<Layers size={14} />} title="دفعات الخدمة: بنين وبنات" hint="كل دفعة ليها سنواتها لوحدها. اكتب السنة واضغط Enter (أو اكتب كذا سنة بفاصلة: أولى, ثانية, ثالثة)">
-            <div className="space-y-3">
-              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-2.5 space-y-1.5">
-                <label className={labelCls}>♂️ دفعة البنين — سنواتها</label>
-                <TagInput items={co.boys} onChange={(arr) => setCo({ boys: arr })} placeholder="مثال: أولى إعدادي" tone="wine" />
-              </div>
-              <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-2.5 space-y-1.5">
+          <Section icon={<Layers size={14} />} title="دفعات الخدمة: بنين وبنات" hint="كل دفعة ليها سنواتها وميعادها وأمينها وخدامها لوحدها — اختار الدفعة من التابات">
+            <div className="grid grid-cols-2 rounded-xl border border-gray-200 overflow-hidden text-[13px] font-black" role="tablist">
+              {[{ k: 'boys', l: '♂️ دفعة البنين' }, { k: 'girls', l: '♀️ دفعة البنات' }].map((t) => (
+                <button key={t.k} type="button" role="tab" aria-selected={cur === t.k} onClick={() => setCohortTab(t.k)} className={`py-3 cursor-pointer ${cur === t.k ? (t.k === 'boys' ? 'bg-sky-700 text-white' : 'bg-pink-700 text-white') : 'bg-white text-gray-700'}`}>{t.l}</button>
+              ))}
+            </div>
+            <div className={`rounded-2xl border p-3 space-y-4 ${isBoys ? 'border-sky-200 bg-sky-50/40' : 'border-pink-200 bg-pink-50/40'}`}>
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className={`${labelCls} mb-0`}>♀️ دفعة البنات — سنواتها</label>
-                  {co.boys.length > 0 && (
-                    <button type="button" onClick={() => setCo({ girls: [...new Set([...co.girls, ...co.boys])] })} className="px-2.5 py-1 rounded-lg bg-white border border-pink-300 text-pink-900 text-[11px] font-black cursor-pointer">⧉ نفس سنوات البنين</button>
+                  <label className={`${labelCls} mb-0`}>📚 سنوات {isBoys ? 'البنين' : 'البنات'}</label>
+                  {co[other].length > 0 && co[cur].length === 0 && (
+                    <button type="button" onClick={() => setCo({ [cur]: [...co[other]] })} className="px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-gray-800 text-[11px] font-black cursor-pointer">⧉ نفس سنوات {isBoys ? 'البنات' : 'البنين'}</button>
                   )}
                 </div>
-                <TagInput items={co.girls} onChange={(arr) => setCo({ girls: arr })} placeholder="مثال: أولى إعدادي" tone="wine" />
+                <TagInput items={co[cur]} onChange={(arr) => setCo({ [cur]: arr })} placeholder="مثال: أولى إعدادي" tone="wine" />
               </div>
-              <div className="rounded-xl border border-gray-200 p-2.5 space-y-1.5">
-                <label className={labelCls}>سنوات مشتركة للدفعتين (اختياري)</label>
-                <TagInput items={co.common} onChange={(arr) => setCo({ common: arr })} placeholder="مثال: ثانوي عام" tone="amber" />
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={`${labelCls} mb-0`}>⏰ ميعاد {isBoys ? 'البنين' : 'البنات'}</label>
+                  {scheduleText(cs[other]) && !scheduleText(dat) && (
+                    <button type="button" onClick={() => setDat({ ...dat, service_day: cs[other].service_day, start_time: cs[other].start_time, end_time: cs[other].end_time })} className="px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-gray-800 text-[11px] font-black cursor-pointer">⧉ نفس ميعاد {isBoys ? 'البنات' : 'البنين'}</button>
+                  )}
+                </div>
+                <ScheduleFields value={dat} onChange={(v) => setDat({ ...dat, service_day: v.service_day, start_time: v.start_time, end_time: v.end_time })} />
               </div>
-              <p className="text-[10px] font-bold text-gray-500">هتظهر السنوات في الشاشات باسم الدفعة، مثلًا «أولى إعدادي (بنين)» و«أولى إعدادي (بنات)».</p>
+
+              <div className="space-y-1.5">
+                <label className={labelCls}>👤 مسؤولي {isBoys ? 'البنين' : 'البنات'}</label>
+                <ResponsibleFields value={dat} onChange={setDat} servantsList={servantsList} showVice />
+              </div>
             </div>
+
+            <div className="rounded-xl border border-gray-200 p-2.5 space-y-1.5">
+              <label className={labelCls}>سنوات مشتركة للدفعتين (اختياري)</label>
+              <TagInput items={co.common} onChange={(arr) => setCo({ common: arr })} placeholder="مثال: ثانوي عام" tone="amber" />
+            </div>
+            <p className="text-[10px] font-bold text-gray-500">السنوات هتظهر باسم الدفعة، مثلًا «أولى إعدادي (بنين)» و«أولى إعدادي (بنات)».</p>
           </Section>
         );
       })()}
@@ -270,56 +335,17 @@ export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, s
         </Section>
       )}
 
-      {form.has_classes && form.gender_target === SPLIT_GENDER ? (() => {
-        const cs = form.cohort_schedules || {};
-        const setCs = (k, v) => set({ cohort_schedules: { ...cs, [k]: v } });
-        return (
-          <Section icon={<Clock size={14} />} title="مواعيد الدفعتين" hint="كل دفعة ليها يومها وساعتها لوحدها">
-            <div className="space-y-3">
-              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-2.5 space-y-1.5">
-                <label className={labelCls}>♂️ ميعاد دفعة البنين</label>
-                <ScheduleFields value={cs.boys || {}} onChange={(v) => setCs('boys', v)} />
-              </div>
-              <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-2.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className={`${labelCls} mb-0`}>♀️ ميعاد دفعة البنات</label>
-                  {scheduleText(cs.boys) && (
-                    <button type="button" onClick={() => setCs('girls', { ...cs.boys })} className="px-2.5 py-1 rounded-lg bg-white border border-pink-300 text-pink-900 text-[11px] font-black cursor-pointer">⧉ نفس ميعاد البنين</button>
-                  )}
-                </div>
-                <ScheduleFields value={cs.girls || {}} onChange={(v) => setCs('girls', v)} />
-              </div>
-            </div>
-          </Section>
-        );
-      })() : (
+      {!isSplit && (
         <Section icon={<Clock size={14} />} title="المواعيد">
           <ScheduleFields value={form} onChange={(v) => set({ service_day: v.service_day, start_time: v.start_time, end_time: v.end_time })} />
         </Section>
       )}
 
-      <Section icon={<Users size={14} />} title="المسؤولين" hint="اختيار من الخدام أو كتابة اسم">
-        <div>
-          <label className={labelCls}>⭐ أمين الخدمة</label>
-          <div className="flex gap-1.5">
-            <select value="" onChange={(e) => { if (e.target.value) set({ head_servant_name: e.target.value }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
-              <option value="">اختر…</option>
-              {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
-            </select>
-            <input value={form.head_servant_name || ''} onChange={(e) => set({ head_servant_name: e.target.value })} placeholder="اسم الأمين" className={inputCls} />
-          </div>
-        </div>
-        <div>
-          <label className={labelCls}>👥 الخدام</label>
-          <div className="flex gap-1.5">
-            <select value="" onChange={(e) => { const v = e.target.value; if (v && !servants.includes(v)) set({ servants_names: [...servants, v].join(', ') }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
-              <option value="">+ خادم…</option>
-              {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
-            </select>
-            <div className="flex-1"><TagInput items={servants} onChange={(arr) => set({ servants_names: arr.join(', ') })} placeholder="اكتب اسم خادم واضغط +" tone="amber" /></div>
-          </div>
-        </div>
-      </Section>
+      {!isSplit && (
+        <Section icon={<Users size={14} />} title="المسؤولين" hint="اختيار من الخدام أو كتابة اسم">
+          <ResponsibleFields value={form} onChange={(v) => set({ head_servant_name: v.head_servant_name, servants_names: v.servants_names })} servantsList={servantsList} />
+        </Section>
+      )}
 
       <div className="sticky bottom-2 z-10 flex gap-2 bg-white/90 backdrop-blur rounded-2xl border border-gray-200 p-2 shadow-lg">
         <button type="submit" disabled={saving} className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer disabled:opacity-60">
