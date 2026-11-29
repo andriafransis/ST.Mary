@@ -1,16 +1,9 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Eye, ShieldCheck, Heart } from 'lucide-react';
-import { FONT_SCALES, getFontScale, setFontScale } from '../lib/fontScale';
 
 export default function ChurchGlobalFooter({ churchName = 'كنيسة السيدة العذراء مريم بالمطرية' }) {
   const [visitorNumber, setVisitorNumber] = useState(null);
-  const [fontScale, setScale] = useState(getFontScale());
-  const stepFont = (dir) => {
-    const i = FONT_SCALES.indexOf(fontScale);
-    const next = FONT_SCALES[Math.max(0, Math.min(FONT_SCALES.length - 1, i + dir))];
-    setScale(setFontScale(next));
-  };
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
@@ -74,14 +67,6 @@ export default function ChurchGlobalFooter({ churchName = 'كنيسة السيد
           <p className="text-[11px] text-amber-200/90 font-bold flex items-center justify-center sm:justify-start gap-1.5" dir="ltr">
             <span>Created by</span><span className="text-amber-300 font-black">Andria Fransis</span>
           </p>
-        </div>
-
-        {/* تكبير الخط (للي نظره ضعيف) */}
-        <div className="flex items-center gap-1.5 bg-white/5 border border-amber-400/30 px-3 py-1.5 rounded-2xl">
-          <span className="text-[11px] text-gray-300 ml-1">حجم الخط</span>
-          <button type="button" onClick={() => stepFont(-1)} disabled={fontScale === FONT_SCALES[0]} aria-label="تصغير الخط" className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-amber-200 text-xs font-black cursor-pointer">أ−</button>
-          <strong className="min-w-10 text-center text-xs font-black text-amber-300 font-mono">{fontScale}%</strong>
-          <button type="button" onClick={() => stepFont(1)} disabled={fontScale === FONT_SCALES[FONT_SCALES.length - 1]} aria-label="تكبير الخط" className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-amber-200 text-base font-black cursor-pointer">أ+</button>
         </div>
 
         {/* كارت عداد الزوار المهندم */}

@@ -1291,7 +1291,7 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-8 md:pt-12 pb-24 md:pb-32 flex flex-col items-center">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-8 md:pt-12 pb-10 md:pb-32 flex flex-col items-center">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-7 md:mb-9">
               <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />
@@ -1326,16 +1326,7 @@ export default function PublicPage({
                 <button type="button" onClick={() => setVideoItem(featuredLive)} className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-sm inline-flex items-center gap-2 shadow-lg cursor-pointer transition">
                   <Radio size={17} className="animate-pulse" /> شاهد البث المباشر
                 </button>
-              ) : massRows.length > 0 ? (
-                <button type="button" onClick={() => goTo('sec-masses')} className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#4a0e13] font-black text-sm inline-flex items-center gap-2 shadow-lg cursor-pointer transition">
-                  <Church size={17} /> مواعيد القداسات
-                </button>
               ) : null}
-              {tripRows.length > 0 && (
-                <button type="button" onClick={() => goTo('sec-trips')} className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-sm inline-flex items-center gap-2 cursor-pointer transition">
-                  <Bus size={16} /> الرحلات القادمة
-                </button>
-              )}
             </div>
 
             {!isLoggedIn && (
