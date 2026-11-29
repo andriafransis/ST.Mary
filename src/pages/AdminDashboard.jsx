@@ -330,7 +330,7 @@ export default function AdminDashboard({
     setShowModal(true);
   };
 
-  const handleSubmitUserForm = async (e) => {
+  const handleSubmitUserForm = async (e, builtPayload) => {
     e.preventDefault();
     if (!requireAdminGuard()) return;
 
@@ -355,8 +355,18 @@ export default function AdminDashboard({
 
     const normalizedRank = formData.is_deacon ? normalizeDeaconRank(formData.deacon_rank) : null;
 
+    // بيانات العنوان المجهّزة من الفورم (المنطقة/الشارع/العمارة/الدور/الشقة/العنوان الكامل)
+    const addressFromForm = builtPayload
+      ? Object.fromEntries(
+          ['sector', 'street_id', 'building_no', 'floor_no', 'apartment_no', 'address_notes', 'address']
+            .filter(k => builtPayload[k] !== undefined)
+            .map(k => [k, builtPayload[k]])
+        )
+      : {};
+
     const payload = {
       ...formData,
+      ...addressFromForm,
       gender: formData.gender || 'ذكر',
       full_name,
       guardian_type: normalizedGuardianType,
