@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import UserFormModal from '../components/admin/UserFormModal';
 import { useServiceCards } from '../lib/serviceCards';
+import { useDeviceLayout, useIsDesktop, bgStyle } from '../lib/deviceLayout';
 import {
   DEFAULT_CHURCH_NAME,
   SYSTEM_KINDS,
@@ -288,6 +289,10 @@ export default function PublicPage({
 }) {
   const [items, setItems] = useState([]);
   const cardsCfg = useServiceCards();
+  const deviceAll = useDeviceLayout();
+  const isDesktop = useIsDesktop();
+  const dev = deviceAll[isDesktop ? 'desktop' : 'mobile'];
+  const devBg = bgStyle(dev?.bg);
   const [events, setEvents] = useState([]);
   const [masses, setMasses] = useState([]);
   const [publicTrips, setPublicTrips] = useState([]);
@@ -1189,7 +1194,7 @@ export default function PublicPage({
   const maryShape = MARY_SHAPES.find(x => x.id === theme.mary_shape) || MARY_SHAPES[0];
 
   return (
-    <div className="pp-root min-h-screen text-gray-900 flex flex-col" style={{ backgroundColor: theme.pageBg || '#f6f4ef' }} dir="rtl">
+    <div className="pp-root min-h-screen text-gray-900 flex flex-col" style={{ backgroundColor: theme.pageBg || '#f6f4ef', ...(devBg || {}) }} dir="rtl">
       <style>{buildThemeCss(theme)}</style>
       <style>{`
         html { scroll-behavior: smooth; }
@@ -1406,7 +1411,7 @@ export default function PublicPage({
       <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : 'mt-6'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
         <style>{openSection
           ? `@media (max-width: 767px){ header#top, #sec-services{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`
-          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} .pp-root{background-color:#2a0609 !important} }`}</style>
+          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} ${devBg ? '' : '.pp-root{background-color:#2a0609 !important}'} }`}</style>
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">تعذر تحميل بيانات الصفحة: {loadError}</span>
@@ -1440,8 +1445,10 @@ export default function PublicPage({
               cls: 'from-[#7a1c24] to-[#5c1319]'
             });
           });
-          const hiddenKeys = new Set(cardsCfg.hidden || []);
-          const orderPos = (k) => { const i = (cardsCfg.order || []).indexOf(k); return i < 0 ? 999 : i; };
+          const ownDev = Boolean(dev?.order?.length || dev?.hidden?.length);
+          const hiddenKeys = new Set(ownDev ? dev.hidden : (cardsCfg.hidden || []));
+          const effOrder = dev?.order?.length ? dev.order : (cardsCfg.order || []);
+          const orderPos = (k) => { const i = effOrder.indexOf(k); return i < 0 ? 999 : i; };
           for (let i = services.length - 1; i >= 0; i -= 1) if (hiddenKeys.has(services[i].key)) services.splice(i, 1);
           services.forEach(sv => { const lb = cardsCfg.labels?.[sv.key]; if (lb) sv.title = lb; });
           services.sort((a, b) => orderPos(a.key) - orderPos(b.key));

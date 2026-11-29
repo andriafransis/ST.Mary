@@ -1,6 +1,8 @@
 import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
 import MobileNavEditor from '../components/admin/MobileNavEditor';
 import ServiceCardsEditor from '../components/admin/ServiceCardsEditor';
+import DeviceLayoutEditor from '../components/admin/DeviceLayoutEditor';
+import LiveStreamEditor from '../components/admin/LiveStreamEditor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
@@ -64,6 +66,9 @@ const TABS = [
   { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> },
   { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> },
   { id: 'cards', label: 'كروت الخدمات', icon: <Layers size={15} /> },
+  { id: 'dev_mobile', label: '📱 الموبايل', icon: null },
+  { id: 'dev_desktop', label: '🖥️ الكمبيوتر', icon: null },
+  { id: 'livestream', label: '📺 البث المباشر', icon: null },
   { id: 'mobilenav', label: 'شريط الموبايل', icon: <Smartphone size={15} /> }
 ];
 
@@ -458,6 +463,9 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       {tab === 'identity' && <ChurchIdentitySettings />}
       {tab === 'cards' && <ServiceCardsEditor items={items} theme={themeDraft} />}
       {tab === 'mobilenav' && <MobileNavEditor />}
+      {tab === 'dev_mobile' && <DeviceLayoutEditor device="mobile" items={items} theme={themeDraft} />}
+      {tab === 'dev_desktop' && <DeviceLayoutEditor device="desktop" items={items} theme={themeDraft} />}
+      {tab === 'livestream' && <LiveStreamEditor />}
 
       {/* ═════════════ تاب المحتوى ═════════════ */}
       {tab === 'content' && (
