@@ -11,6 +11,24 @@ const GENDERS = [
   { v: 'إناث / بنات فقط', l: '♀️ بنات' },
   { v: 'مقسمة (بنين / بنات)', l: '⚖️ مقسّمة' }
 ];
+const SPLIT_GENDER = 'مقسمة (بنين / بنات)';
+const SFX = { boys: ' (بنين)', girls: ' (بنات)' };
+const stripSfx = (s) => String(s).replace(/\s*\((بنين|بنات)\)\s*$/, '').trim();
+// السنوات بتتخزن بلاحقة الدفعة: "أولى إعدادي (بنين)" — فكل دفعة بتظهر وتتصنّف لوحدها في كل الشاشات
+export const splitStages = (list) => {
+  const out = { boys: [], girls: [], common: [] };
+  list.forEach((s) => {
+    if (s.endsWith(SFX.boys)) out.boys.push(stripSfx(s));
+    else if (s.endsWith(SFX.girls)) out.girls.push(stripSfx(s));
+    else out.common.push(s);
+  });
+  return out;
+};
+export const joinStages = ({ boys, girls, common }) => [
+  ...common,
+  ...[...new Set(boys.map(stripSfx))].map((s) => s + SFX.boys),
+  ...[...new Set(girls.map(stripSfx))].map((s) => s + SFX.girls)
+];
 const ICONS = ['🏫', '📖', '📚', '✝️', '⛪', '🕊️', '🎶', '🧸', '🎓', '👨‍👩‍👧', '🏕️', '🙏'];
 
 const inputCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/25 focus:border-[#7a1c24]/50';
@@ -190,8 +208,37 @@ export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, s
         </div>
       </Section>
 
-      {form.has_classes && (
-        <Section icon={<Layers size={14} />} title="السنوات / المراحل" hint="اكتب السنة واضغط Enter — تقدر تكتب كذا سنة مفصولة بفاصلة">
+      {form.has_classes && form.gender_target === SPLIT_GENDER && (() => {
+        const co = splitStages(stages);
+        const setCo = (patch) => set({ stagesText: joinStages({ ...co, ...patch }).join(', ') });
+        return (
+          <Section icon={<Layers size={14} />} title="دفعات الخدمة: بنين وبنات" hint="كل دفعة ليها سنواتها لوحدها. اكتب السنة واضغط Enter (أو اكتب كذا سنة بفاصلة: أولى, ثانية, ثالثة)">
+            <div className="space-y-3">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-2.5 space-y-1.5">
+                <label className={labelCls}>♂️ دفعة البنين — سنواتها</label>
+                <TagInput items={co.boys} onChange={(arr) => setCo({ boys: arr })} placeholder="مثال: أولى إعدادي" tone="wine" />
+              </div>
+              <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={`${labelCls} mb-0`}>♀️ دفعة البنات — سنواتها</label>
+                  {co.boys.length > 0 && (
+                    <button type="button" onClick={() => setCo({ girls: [...new Set([...co.girls, ...co.boys])] })} className="px-2.5 py-1 rounded-lg bg-white border border-pink-300 text-pink-900 text-[11px] font-black cursor-pointer">⧉ نفس سنوات البنين</button>
+                  )}
+                </div>
+                <TagInput items={co.girls} onChange={(arr) => setCo({ girls: arr })} placeholder="مثال: أولى إعدادي" tone="wine" />
+              </div>
+              <div className="rounded-xl border border-gray-200 p-2.5 space-y-1.5">
+                <label className={labelCls}>سنوات مشتركة للدفعتين (اختياري)</label>
+                <TagInput items={co.common} onChange={(arr) => setCo({ common: arr })} placeholder="مثال: ثانوي عام" tone="amber" />
+              </div>
+              <p className="text-[10px] font-bold text-gray-500">هتظهر السنوات في الشاشات باسم الدفعة، مثلًا «أولى إعدادي (بنين)» و«أولى إعدادي (بنات)».</p>
+            </div>
+          </Section>
+        );
+      })()}
+
+      {form.has_classes && form.gender_target !== SPLIT_GENDER && (
+        <Section icon={<Layers size={14} />} title="السنوات / المراحل" hint="اكتب السنة واضغط Enter — تقدر تكتب كذا سنة مفصولة بفاصلة. (لو الخدمة بنين وبنات منفصلين اختار «⚖️ مقسّمة» من فوق)">
           <TagInput items={stages} onChange={(arr) => set({ stagesText: arr.join(', ') })} placeholder="مثال: أولى ابتدائي" tone="wine" />
         </Section>
       )}
@@ -285,7 +332,11 @@ export function ClassesForm({
           </div>
           <div>
             <label className={labelCls}>السنة / المرحلة</label>
-            <select value={srvForm.academic_year || ''} onChange={(e) => set({ academic_year: e.target.value })} className={inputCls}>
+            <select value={srvForm.academic_year || ''} onChange={(e) => {
+              const y = e.target.value;
+              const g = y.endsWith(SFX.boys) ? 'بنين' : y.endsWith(SFX.girls) ? 'بنات' : null;
+              set(g ? { academic_year: y, class_gender: g } : { academic_year: y });
+            }} className={inputCls}>
               <option value="">بدون سنة محددة</option>
               {years.map((y, i) => <option key={i} value={y}>{y}</option>)}
             </select>
