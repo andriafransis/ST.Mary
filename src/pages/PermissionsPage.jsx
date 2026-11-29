@@ -1,3 +1,4 @@
+import GroupMembersPanel from '../components/admin/GroupMembersPanel';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import {
@@ -353,23 +354,41 @@ const splitCsv = (v) => String(v || '').split(/[,،]/).map(x => x.trim()).filter
 
 function ChipMultiSelect({ options, selected, onChange, emptyText }) {
   const sel = new Set(selected);
-  const all = [...new Set([...options, ...selected])];
-  if (all.length === 0) return <div className="text-[11px] text-gray-400">{emptyText || 'لا توجد خيارات'}</div>;
+  const optSet = new Set(options);
+  // قيم محفوظة على الشخص بس مش موجودة دلوقتي في الخدمات/الفصول المضافة (بقايا قديمة)
+  const stale = selected.filter(x => !optSet.has(x));
+  const all = [...new Set(options)];
+  if (all.length === 0 && stale.length === 0) return <div className="text-[11px] text-gray-400">{emptyText || 'لا توجد خيارات'}</div>;
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {all.map(name => {
-        const on = sel.has(name);
-        return (
-          <button
-            key={name}
-            type="button"
-            onClick={() => onChange(on ? selected.filter(x => x !== name) : [...selected, name])}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-black border cursor-pointer transition ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 border-gray-300 hover:border-[#7a1c24]'}`}
-          >
-            {on ? '✓ ' : ''}{name}
-          </button>
-        );
-      })}
+    <div className="space-y-1.5">
+      {all.length === 0 && <div className="text-[11px] text-gray-400">{emptyText || 'لا توجد خيارات'}</div>}
+      <div className="flex flex-wrap gap-1.5">
+        {all.map(name => {
+          const on = sel.has(name);
+          return (
+            <button
+              key={name}
+              type="button"
+              onClick={() => onChange(on ? selected.filter(x => x !== name) : [...selected, name])}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-black border cursor-pointer transition ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 border-gray-300 hover:border-[#7a1c24]'}`}
+            >
+              {on ? '✓ ' : ''}{name}
+            </button>
+          );
+        })}
+      </div>
+      {stale.length > 0 && (
+        <div className="bg-amber-50 border border-amber-300 rounded-xl p-2 space-y-1">
+          <p className="text-[10px] font-black text-amber-900">⚠️ قيم قديمة محفوظة على الشخص ومش موجودة في الخدمات الحالية — اضغط ✕ لإزالتها ثم احفظ:</p>
+          <div className="flex flex-wrap gap-1.5">
+            {stale.map(name => (
+              <button key={name} type="button" onClick={() => onChange(selected.filter(x => x !== name))} className="px-2.5 py-1 rounded-full text-[11px] font-black bg-white text-amber-900 border border-amber-400 cursor-pointer hover:bg-red-50 hover:text-red-700">
+                {name} ✕
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -977,6 +996,52 @@ export default function PermissionsPage({
     alert('تم حذف الجروب بنجاح ✅');
   };
 
+  const addUserToGroup = async (u, key) => {
+    if (!requireAdminGuard()) return;
+    setSaving(true);
+    try {
+      const prevKeys = Array.isArray(u.permissions?.policy_keys) ? u.permissions.policy_keys : [];
+      const merged = buildMergedUserFromPolicies(u, Array.from(new Set([...prevKeys, key])), roleTemplates, true);
+      const { error } = await supabase.from('church_users').update({ role: merged.role, permissions: merged.permissions }).eq('id', u.id);
+      if (error) return alert('تعذر إضافة العضو: ' + error.message);
+      if (onRefresh) await onRefresh();
+    } finally { setSaving(false); }
+  };
+
+  const removeUserFromGroup = async (u, key) => {
+    if (!requireAdminGuard()) return;
+    setSaving(true);
+    try {
+      const prevKeys = Array.isArray(u.permissions?.policy_keys) ? u.permissions.policy_keys : [];
+      const nextKeys = prevKeys.filter((k) => k !== key);
+      let permissions;
+      if (nextKeys.length > 0) {
+        permissions = buildMergedUserFromPolicies(u, nextKeys, roleTemplates, true).permissions;
+      } else {
+        // آخر جروب: نرجّع الشخص لصلاحيات دوره الأساسي الافتراضية
+        const { screen_permissions, allowed_screens, ...rest } = u.permissions || {};
+        permissions = { ...rest, policy_keys: [], template_key: '', custom_role_label: '' };
+      }
+      const { error } = await supabase.from('church_users').update({ permissions }).eq('id', u.id);
+      if (error) return alert('تعذر إزالة العضو: ' + error.message);
+      if (onRefresh) await onRefresh();
+    } finally { setSaving(false); }
+  };
+
+  const openGroupForEdit = (tpl) => {
+    setNewTplForm({
+      id: tpl.dbId || null,
+      key: tpl.key,
+      label: tpl.label,
+      base_role: tpl.base_role,
+      screens: tpl.screens || [],
+      screen_permissions: buildScreenPermissionsMap(tpl.screens || [], tpl.actions || {}, tpl.screen_permissions),
+      actions: { ...EMPTY_TPL_FORM.actions, ...(tpl.actions || {}) }
+    });
+    setTab('templates');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const toggleBulkPolicyKey = (key) => {
     setBulkPolicyKeys((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
@@ -1076,6 +1141,9 @@ export default function PermissionsPage({
         <div className="flex gap-2 overflow-x-auto pb-1">
           <button type="button" onClick={() => setTab('users')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'users' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
             <Users size={15} /> 👤 صلاحيات فرد معين
+          </button>
+          <button type="button" onClick={() => setTab('groups')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'groups' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+            <Users size={15} /> 👥 الجروبات وأعضاؤها
           </button>
           <button type="button" onClick={() => setTab('templates')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'templates' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
             <ShieldCheck size={15} /> 🧩 قوالب Group Policy
@@ -1392,6 +1460,20 @@ export default function PermissionsPage({
       )}
 
       {/* TAB 2: قوالب Group Policy */}
+      {tab === 'groups' && (
+        <GroupMembersPanel
+          groups={roleTemplates}
+          users={users}
+          roleLabels={ROLE_LABELS}
+          screenLabels={LOCAL_SCREEN_LABELS}
+          busy={saving}
+          onAddMember={addUserToGroup}
+          onRemoveMember={removeUserFromGroup}
+          onEditGroup={openGroupForEdit}
+          onNewGroup={() => { setNewTplForm(EMPTY_TPL_FORM); setTab('templates'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        />
+      )}
+
       {tab === 'templates' && (
         <div className="space-y-4">
           <form onSubmit={handleSaveRoleTemplate} className="bg-white p-5 rounded-3xl border space-y-4 font-bold">
