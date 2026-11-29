@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import UserFormModal from '../components/admin/UserFormModal';
 import { useServiceCards } from '../lib/serviceCards';
-import { useDeviceLayout, useIsDesktop, bgStyle } from '../lib/deviceLayout';
+import { useDeviceLayout, useIsDesktop, bgStyle, cardStyleFor } from '../lib/deviceLayout';
 import {
   DEFAULT_CHURCH_NAME,
   SYSTEM_KINDS,
@@ -1477,7 +1477,7 @@ export default function PublicPage({
                       )}
                       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                         {rest.map(sv => (
-                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
+                          <button key={sv.key} type="button" onClick={sv.onClick} style={cardStyleFor(dev, sv.key) || undefined} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
                             <span className="text-2xl leading-none" aria-hidden>{sv.icon}</span>
                             <strong className={`block text-[10.5px] sm:text-xs font-black leading-tight ${sv.gold ? 'text-amber-100' : ''}`}>{sv.title}</strong>
                           </button>

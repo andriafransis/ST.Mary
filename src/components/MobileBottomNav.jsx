@@ -40,8 +40,10 @@ export default function MobileBottomNav({ items: rawItems, config }) {
   const active = labelled.find(i => i.on);
   const n = items.length;
   const clamp = (v) => Math.max(0, Math.min(n - 1, v));
-  const right = primary.slice(0, 2);
-  const left = primary.slice(2, 4);
+  const dialOnly = config?.mode === 'dial';
+  const right = dialOnly ? [] : primary.slice(0, 2);
+  const left = dialOnly ? [] : primary.slice(2, 4);
+  const dialCfg = config?.dial || {};
 
   useEffect(() => { setCur((c) => clamp(c)); /* eslint-disable-next-line */ }, [n]);
 
@@ -104,16 +106,16 @@ export default function MobileBottomNav({ items: rawItems, config }) {
     );
   };
 
-  const totalBadge = items.filter(i => !primary.includes(i)).reduce((s, i) => s + (i.badge || 0), 0);
+  const totalBadge = items.filter(i => dialOnly || !primary.includes(i)).reduce((s, i) => s + (i.badge || 0), 0);
 
   return (
     <>
       {open && <button type="button" aria-label="إغلاق" onClick={() => setOpen(false)} className="lg:hidden fixed inset-0 z-40 bg-black/65 cursor-default" />}
-      <nav ref={navRef} className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.12)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="grid grid-cols-5 max-w-lg mx-auto items-end">
+      <nav ref={navRef} className={`lg:hidden fixed bottom-0 inset-x-0 z-50 ${dialOnly ? 'pointer-events-none' : 'bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.12)]'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className={dialOnly ? 'flex justify-center items-end' : 'grid grid-cols-5 max-w-lg mx-auto items-end'}>
           {right.map(it => <Tab key={it.key} it={it} />)}
 
-          <div className="relative flex flex-col items-center justify-end pb-1.5">
+          <div className={`relative flex flex-col items-center justify-end pb-1.5 ${dialOnly ? 'pointer-events-auto' : ''}`}>
             <div className="relative -mt-6 w-16 h-16">
               {open && (
                 <div className="absolute pointer-events-none" style={{ left: 32 - DISC, width: DISC * 2, bottom: `calc(50% + ${baseGap}px)`, height: DISC, overflow: 'hidden' }}>
@@ -160,13 +162,18 @@ export default function MobileBottomNav({ items: rawItems, config }) {
               )}
               <button ref={dialRef} type="button" aria-label="قائمة الصفحات"
                 onPointerDown={dialDown} onPointerMove={moveDrag} onPointerUp={dialUp} onPointerCancel={endDrag}
-                style={{ touchAction: 'none' }}
-                className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center border-4 border-white shadow-xl select-none cursor-pointer transition ${open ? 'bg-amber-500 text-[#4a0e14]' : 'bg-[#7a1c24] text-white'}`}>
+                style={{
+                  touchAction: 'none',
+                  ...(dialCfg.color && !open ? { backgroundColor: dialCfg.color } : {}),
+                  ...(dialCfg.ring ? { borderColor: dialCfg.ring } : {}),
+                  ...(dialCfg.shadow === false ? { boxShadow: 'none' } : {})
+                }}
+                className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center border-4 border-white ${dialCfg.shadow === false ? '' : 'shadow-xl'} select-none cursor-pointer transition ${open ? 'bg-amber-500 text-[#4a0e14]' : 'bg-[#7a1c24] text-white'}`}>
                 <Church size={28} />
                 {!open && totalBadge > 0 && <span className="absolute -top-1 -right-1 px-1.5 min-w-4 text-center bg-red-600 text-white rounded-full text-[10px] font-black">{totalBadge}</span>}
               </button>
             </div>
-            <span className="text-[10px] font-black text-[#7a1c24] leading-tight mt-0.5">
+            <span className={`text-[10px] font-black leading-tight mt-0.5 ${dialOnly && !open ? 'text-[#7a1c24] bg-white/90 px-1.5 rounded-full shadow-sm' : 'text-[#7a1c24]'}`}>
               {open ? (centerItem?.short || 'اختر صفحة') : (active && !primary.includes(active) ? active.short : 'الكنيسة')}
             </span>
           </div>

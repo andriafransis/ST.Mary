@@ -7,7 +7,8 @@ import { supabase } from './supabase';
 // order/hidden الفاضيين = يستخدم ترتيب/إخفاء «كروت الخدمات» العام.
 const KIND = 'device_layout_config';
 export const EMPTY_BG = { type: 'none', color: '#2a0609', color2: '#6e1a22', image: '', dim: 45 };
-const EMPTY_DEVICE = { order: [], hidden: [], bg: EMPTY_BG };
+export const EMPTY_CARD = { bg: '', border: '', shadow: 'default' };
+const EMPTY_DEVICE = { order: [], hidden: [], bg: EMPTY_BG, card: EMPTY_CARD, cardStyles: {} };
 const EMPTY = { mobile: EMPTY_DEVICE, desktop: EMPTY_DEVICE };
 let cache = null;
 const listeners = new Set();
@@ -15,15 +16,23 @@ const emit = () => listeners.forEach((fn) => fn(cache));
 
 const strs = (x) => (Array.isArray(x) ? x.filter((s) => typeof s === 'string') : []);
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
+const shadowOf = (v) => (['default', 'none', 'strong'].includes(v) ? v : 'default');
 const sanitizeDevice = (d) => {
   const b = d?.bg || {};
   const type = ['none', 'color', 'gradient', 'image'].includes(b.type) ? b.type : 'none';
   const image = /^https?:\/\//i.test(String(b.image || '').trim()) ? String(b.image).trim().slice(0, 600) : '';
   const dim = Math.min(85, Math.max(0, Number(b.dim ?? 45) || 0));
+  const cardStyles = {};
+  Object.entries(d?.cardStyles || {}).forEach(([k, v]) => {
+    const bgc = hex(v?.bg, ''); const bd = hex(v?.border, '');
+    if (bgc || bd) cardStyles[k] = { bg: bgc, border: bd };
+  });
   return {
     order: strs(d?.order),
     hidden: strs(d?.hidden),
-    bg: { type, color: hex(b.color, EMPTY_BG.color), color2: hex(b.color2, EMPTY_BG.color2), image, dim }
+    bg: { type, color: hex(b.color, EMPTY_BG.color), color2: hex(b.color2, EMPTY_BG.color2), image, dim },
+    card: { bg: hex(d?.card?.bg, ''), border: hex(d?.card?.border, ''), shadow: shadowOf(d?.card?.shadow) },
+    cardStyles
   };
 };
 export const sanitizeDeviceLayout = (c) => ({ mobile: sanitizeDevice(c?.mobile), desktop: sanitizeDevice(c?.desktop) });
@@ -49,6 +58,21 @@ export async function saveDeviceLayout(config) {
     : await supabase.from('church_public_content').insert([{ kind: KIND, title: KIND, body, location: 'hidden', sort_order: 0 }]);
   if (!res.error) { cache = next; emit(); }
   return { error: res.error || null, config: next };
+}
+
+// مسودة (من محرر الأدمن إلى إطار المعاينة) — من غير حفظ في الداتابيز
+export function applyDraftDeviceLayout(config) { cache = sanitizeDeviceLayout(config); emit(); }
+
+// ستايل كارت الخدمة حسب إعدادات الجهاز (null = الشكل الافتراضي)
+export function cardStyleFor(dev, key) {
+  const g = dev?.card || {}; const o = dev?.cardStyles?.[key] || {};
+  const bg = o.bg || g.bg; const border = o.border || g.border;
+  const style = {};
+  if (bg) { style.backgroundColor = bg; style.backgroundImage = 'none'; }
+  if (border) style.borderColor = border;
+  if (g.shadow === 'none') style.boxShadow = 'none';
+  else if (g.shadow === 'strong') style.boxShadow = '0 10px 24px rgba(0,0,0,.45)';
+  return Object.keys(style).length ? style : null;
 }
 
 export function useDeviceLayout() {

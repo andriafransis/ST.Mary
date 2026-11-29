@@ -42,6 +42,8 @@ export async function saveServiceCards(config) {
   return { error: res.error || null, config: next };
 }
 
+export function applyDraftServiceCards(config) { cache = sanitizeServiceCards(config); emit(); }
+
 export function useServiceCards() {
   const [cfg, setCfg] = useState(cache || EMPTY);
   useEffect(() => {

@@ -4,7 +4,8 @@ import { supabase } from './supabase';
 // إعدادات الشريط السفلي والعجلة على الموبايل — يديرها الأدمن من محرر الصفحة العامة.
 // الشكل: { roles: { [homeScreenId|'other']: { tabs: [ids], order: [ids], hidden: [ids] } }, labels: { [id]: 'اسم' } }
 const KIND = 'mobile_nav_config';
-const EMPTY = { roles: {}, labels: {} };
+const hexc = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : '');
+const EMPTY = { roles: {}, labels: {}, mode: 'bar', dial: { color: '', ring: '', shadow: true } };
 let cache = null;
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(cache));
@@ -17,7 +18,9 @@ const sanitize = (c) => {
   });
   const labels = {};
   Object.entries(c?.labels || {}).forEach(([k, v]) => { const t = String(v || '').trim().slice(0, 14); if (t) labels[k] = t; });
-  return { roles, labels };
+  const mode = c?.mode === 'dial' ? 'dial' : 'bar';
+  const dial = { color: hexc(c?.dial?.color), ring: hexc(c?.dial?.ring), shadow: c?.dial?.shadow !== false };
+  return { roles, labels, mode, dial };
 };
 
 export async function loadMobileNavConfig() {

@@ -120,6 +120,26 @@ export default function MobileNavEditor() {
         </div>
       </div>
 
+      <div className="bg-white rounded-3xl border shadow-sm p-5 space-y-3">
+        <h4 className="font-black text-sm">③ شكل الشريط والزر الدايري (لكل الأدوار)</h4>
+        <div className="flex flex-wrap gap-2">
+          {[{ id: 'bar', label: 'شريط سفلي + الدايرة' }, { id: 'dial', label: 'الدايرة وحدها (من غير شريط)' }].map(m => (
+            <button key={m.id} type="button" onClick={() => setCfg(c => ({ ...c, mode: m.id }))}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer border ${(cfg.mode || 'bar') === m.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700'}`}>{m.label}</button>
+          ))}
+        </div>
+        {cfg.mode === 'dial' && <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 font-bold">في وضع الدايرة وحدها، كل صفحات الدور (حسب صلاحياته) بتظهر جوه العجلة، والأربع صفحات الثابتة في ① مش بتظهر كأزرار.</p>}
+        <div className="grid sm:grid-cols-3 gap-3 items-end">
+          <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">لون الزر</span>
+            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cfg.dial?.color || '#7a1c24'} onChange={e => setCfg(c => ({ ...c, dial: { ...c.dial, color: e.target.value } }))} />
+              <button type="button" onClick={() => setCfg(c => ({ ...c, dial: { ...c.dial, color: '' } }))} className="px-2 text-[11px] border rounded-xl cursor-pointer">افتراضي</button></div></label>
+          <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">لون الإطار حوالين الزر</span>
+            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cfg.dial?.ring || '#ffffff'} onChange={e => setCfg(c => ({ ...c, dial: { ...c.dial, ring: e.target.value } }))} />
+              <button type="button" onClick={() => setCfg(c => ({ ...c, dial: { ...c.dial, ring: '' } }))} className="px-2 text-[11px] border rounded-xl cursor-pointer">افتراضي</button></div></label>
+          <label className="flex items-center gap-2 text-xs font-black cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#7a1c24]" checked={cfg.dial?.shadow !== false} onChange={e => setCfg(c => ({ ...c, dial: { ...c.dial, shadow: e.target.checked } }))} /> شادو حوالين الزر</label>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={save} disabled={busy} className="px-5 py-2.5 bg-[#7a1c24] text-white rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"><Save size={14} /> {busy ? 'جاري الحفظ…' : 'حفظ'}</button>
         <button type="button" onClick={resetRole} className="px-4 py-2.5 border rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer bg-white"><RotateCcw size={14} /> رجوع للوضع التلقائي لهذا الدور</button>
