@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import ScrollRow from './ScrollRow';
 import { supabase } from '../lib/supabase';
 import {
   FolderPlus, Edit3, Trash2, ArrowRight, FolderOpen,
@@ -1193,7 +1192,7 @@ export default function NestedCardsBuilder({
 
       <div className="bg-white p-3 rounded-2xl border space-y-2.5">
         {!currentParentKey ? (
-          <ScrollRow className="flex items-center gap-1.5 overflow-x-auto font-bold px-8 py-0.5">
+          <div className="flex items-center gap-1.5 flex-wrap font-bold">
             {[
               { key: 'all', label: 'كل الكروت' },
               { key: 'admin_hub', label: 'لوحة الإدارة' },
@@ -1219,7 +1218,7 @@ export default function NestedCardsBuilder({
                 {tab.label}
               </button>
             ))}
-          </ScrollRow>
+          </div>
         ) : (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-black text-[#7a1c24]">

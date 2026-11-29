@@ -1,4 +1,3 @@
-import ScrollRow from './components/ScrollRow';
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { supabase } from './lib/supabase';
 import { startUserSession, endUserSession } from './lib/activityLogger';
@@ -1634,11 +1633,10 @@ function AppInner() {
           </div>
 
           <div className="bg-[#5a1218]/75 border-t border-white/10 relative">
-            <ScrollRow innerRef={navRowRef} arrowTone="dark" className="max-w-6xl mx-auto px-9 sm:px-10 py-2 flex items-center gap-1.5 overflow-x-auto">
+            <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-col gap-1.5">
               {navGroupsView.map((g, gi) => (
-                <div key={g.id} className="flex items-center gap-1.5 shrink-0">
-                  {gi > 0 && <span aria-hidden className="w-px h-5 bg-white/20 mx-1" />}
-                  <span className="hidden sm:inline text-[10px] font-black text-amber-200/70 pl-1">{g.label}</span>
+                <div key={g.id} className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-black text-amber-200/80 w-14 shrink-0">{g.label}</span>
                   {g.screens.map(scr => {
                     const isActive = !extraScreen && currentScr === scr;
                     return (
@@ -1687,7 +1685,7 @@ function AppInner() {
                   )}
                 </div>
               ))}
-            </ScrollRow>
+            </div>
           </div>
 
           {mobileMenuOpen && (

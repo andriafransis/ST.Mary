@@ -1,5 +1,4 @@
 import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
-import ScrollRow from '../components/ScrollRow';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
@@ -443,14 +442,14 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       )}
 
       {/* ───── التابات ───── */}
-      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><ScrollRow className="flex gap-1.5 overflow-x-auto px-8" role="tablist">
+      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><div className="flex flex-wrap gap-1.5" role="tablist">
         {TABS.map(t => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition ${tab === t.id ? 'bg-[#7a1c24] text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>
             {t.icon} {t.label}
           </button>
         ))}
-      </ScrollRow></div>
+      </div></div>
 
       {tab === 'identity' && <ChurchIdentitySettings />}
 

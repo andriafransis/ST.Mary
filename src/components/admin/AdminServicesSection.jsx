@@ -9,7 +9,6 @@ import {
   splitList,
   buildServiceHierarchy
 } from '../../utils/churchHierarchy';
-import ScrollRow from '../ScrollRow';
 import PriestTransferPanel from './PriestTransferPanel';
 import { ServiceGroupForm, ClassesForm, ServicesQuickList } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
@@ -26,6 +25,8 @@ export default function AdminServicesSection({
   availableServantServices = [],
   effectiveUser,
   isAdmin,
+  canEdit = true,
+  canDelete = true,
   requireAdminGuard,
   persistUserUpdate,
   persistServiceUpdate,
@@ -51,7 +52,7 @@ export default function AdminServicesSection({
   const [flash, setFlash] = useState('');
 
   const handleQuickAddYearFromCard = async (grp, rawYearName) => {
-    if (requireAdminGuard && !requireAdminGuard()) return false;
+    if (requireAdminGuard && !requireAdminGuard('add')) return false;
     const cleanYear = String(rawYearName || '').trim();
     if (!cleanYear) {
       alert('اكتب اسم السنة أو المرحلة الدراسية أولاً (مثال: أولى ابتدائي)');
@@ -90,7 +91,7 @@ export default function AdminServicesSection({
 
   const handleSaveServiceGroup = async (e) => {
     e.preventDefault();
-    if (requireAdminGuard && !requireAdminGuard()) return;
+    if (requireAdminGuard && !requireAdminGuard(editingGrpId ? 'edit' : 'add')) return;
     const stagesArr = normalizeGroupStages(grpForm.stagesText);
     const payload = {
       group_name: grpForm.group_name.trim(),
@@ -159,7 +160,7 @@ export default function AdminServicesSection({
   };
 
   const handleSaveClasses = async (names) => {
-    if (requireAdminGuard && !requireAdminGuard()) return false;
+    if (requireAdminGuard && !requireAdminGuard(editingSrvId ? 'edit' : 'add')) return false;
     const chosen = srvForm.stage_name || groupsWithClasses[0]?.group_name || '';
     if (!chosen) { alert('أضف أولاً خدمة لها فصول ثم اخترها هنا'); return false; }
     if (!names.length) { alert('اكتب اسم فصل واحد على الأقل'); return false; }
@@ -176,8 +177,13 @@ export default function AdminServicesSection({
     return true;
   };
 
+  const guardedDeleteService = (...args) => {
+    if (requireAdminGuard && !requireAdminGuard('delete')) return;
+    return onDeleteService && onDeleteService(...args);
+  };
+
   const handleDeleteServiceGroup = async (grp) => {
-    if (requireAdminGuard && !requireAdminGuard()) return;
+    if (requireAdminGuard && !requireAdminGuard('delete')) return;
     if (!grp.id) return alert('قم بتشغيل كود SQL جدول service_groups أولاً حتى يتم الحفظ والحذف في الداتابيز.');
     if (!confirm(`حذف "${grp.group_name}"؟`)) return;
     const { error } = await supabase.from('service_groups').delete().eq('id', grp.id);
@@ -188,7 +194,7 @@ export default function AdminServicesSection({
   };
 
   const handleToggleUserServiceAssignment = async (targetUserId, serviceName, shouldAssign = true, groupKey = '') => {
-    if (requireAdminGuard && !requireAdminGuard()) return;
+    if (requireAdminGuard && !requireAdminGuard('edit')) return;
     const targetUser = users.find(u => u.id === targetUserId);
     if (!targetUser || !serviceName) return;
 
@@ -242,7 +248,7 @@ export default function AdminServicesSection({
 
   const handlePriestServiceTransfer = async (e) => {
     e.preventDefault();
-    if (requireAdminGuard && !requireAdminGuard()) return;
+    if (requireAdminGuard && !requireAdminGuard('edit')) return;
     if (!priestTransferForm.toPriestId) {
       alert('اختر الأب الكاهن الجديد المسؤول');
       return;
@@ -332,7 +338,7 @@ export default function AdminServicesSection({
 
   return (
     <div className="space-y-3 text-xs">
-      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><ScrollRow className="flex items-center gap-1.5 overflow-x-auto font-black px-8">
+      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><div className="flex flex-wrap items-center gap-1.5 font-black">
         {[
           { id: 'browse', label: '🗂️ تصفح الكروت (الخدمة ← السنة ← الفصل)' },
           ...(isAdmin ? [
@@ -354,7 +360,7 @@ export default function AdminServicesSection({
             {st.label}
           </button>
         ))}
-      </ScrollRow></div>
+      </div></div>
 
       {servicesSubTab === 'browse' && (
         <ServiceDrillDownCards
@@ -421,7 +427,7 @@ export default function AdminServicesSection({
             });
             setServicesSubTab('add');
           }}
-          onDeleteClass={onDeleteService}
+          onDeleteClass={guardedDeleteService}
           onTransferClassPriest={(cls) => {
             setPriestTransferForm(prev => ({
               ...prev,
@@ -475,6 +481,8 @@ export default function AdminServicesSection({
             <div className="space-y-2">
               <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">② الفصول التابعة للخدمة</h3>
               <ClassesForm
+                canDelete={canDelete}
+                canEdit={canEdit}
                 groupsWithClasses={groupsWithClasses}
                 srvForm={srvForm}
                 setSrvForm={setSrvForm}
@@ -486,11 +494,13 @@ export default function AdminServicesSection({
                 onSubmitMany={handleSaveClasses}
                 onCancelEdit={() => { setEditingSrvId(null); setSrvForm({ ...emptyService, stage_name: chosenClassServiceName, academic_year: srvForm.academic_year || '' }); }}
                 onEditClass={(c) => { setEditingSrvId(c.id); setSrvForm({ ...emptyService, ...c, stage_name: chosenClassServiceName, academic_year: srvForm.academic_year || '', class_gender: 'عام' }); }}
-                onDeleteClass={(c) => { if (onDeleteService && confirm(`مسح الفصل "${c.class_name}"؟`)) onDeleteService(c.id); }}
+                onDeleteClass={(c) => { if (confirm(`مسح الفصل "${c.class_name}"؟`)) guardedDeleteService(c.id); }}
               />
             </div>
           </div>
           <ServicesQuickList
+            canEdit={canEdit}
+            canDelete={canDelete}
             groups={effectiveGroups.filter(g => g.id)}
             services={services}
             onEdit={(grp, idx) => {

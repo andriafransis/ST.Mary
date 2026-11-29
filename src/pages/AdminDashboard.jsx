@@ -1,5 +1,4 @@
 import { sectionAccess, cardVisibleFor, hasSectionsConfig } from '../lib/adminSections';
-import ScrollRow from '../components/ScrollRow';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import AdminLogsAndWaWidget from '../components/AdminLogsAndWaWidget';
@@ -590,7 +589,7 @@ export default function AdminDashboard({
   });
 
   const renderQuickNavBar = () => (
-    <div className="bg-white px-1 py-1 rounded-2xl border shadow-2xs print:hidden"><ScrollRow className="app-tabs px-8 py-1 flex items-center gap-1.5 overflow-x-auto">
+    <div className="bg-white px-3 py-2 rounded-2xl border shadow-2xs print:hidden"><div className="app-tabs flex flex-wrap items-center gap-1.5">
       {quickNavTabs.map(tab => {
         const isCurrent = activeCard === tab.id || (tab.id === 'setup_hub' && isSetupChildCard && !['users', 'nested_cards', 'roles_permissions', 'settings'].includes(activeCard));
         return (
@@ -616,7 +615,7 @@ export default function AdminDashboard({
           <RefreshCw size={12} /> تحديث
         </button>
       )}
-    </ScrollRow></div>
+    </div></div>
   );
 
   const renderTopBack = (title) => (
