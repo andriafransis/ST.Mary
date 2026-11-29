@@ -98,9 +98,18 @@ body:has(.fixed.inset-0) { overflow: hidden; }
 }
 
 /* الطباعة */
+@page { size: A4 portrait; margin: 10mm; }
 @media print {
+  html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body:has(.fixed.inset-0) { overflow: visible !important; }
   #boot-splash { display: none; }
+  /* الجداول تتظبط على عرض ورقة A4 وما تتقصش */
+  table { width: 100% !important; max-width: 100% !important; border-collapse: collapse; font-size: 10.5px; }
+  th, td { word-break: break-word; overflow-wrap: anywhere; }
+  thead { display: table-header-group; }
+  tr, .break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+  .overflow-x-auto, .overflow-auto, .overflow-y-auto, .overflow-hidden { overflow: visible !important; max-height: none !important; }
+  .priest-skin thead th { position: static !important; }
 }
 
 

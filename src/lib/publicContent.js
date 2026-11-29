@@ -6,7 +6,7 @@
 
 export const TABLE = 'church_public_content';
 export const DEFAULT_CHURCH_NAME = 'كنيسة السيدة العذراء مريم بالمطرية';
-export const SYSTEM_KINDS = ['theme_config', 'section_config', 'category_def', 'role_template', 'priest_occasion_types', 'service_types', 'event_types', 'mobile_nav_config', 'service_cards_config', 'device_layout_config', 'church_places', 'role_labels'];
+export const SYSTEM_KINDS = ['theme_config', 'section_config', 'category_def', 'role_template', 'priest_occasion_types', 'service_types', 'event_types', 'mobile_nav_config', 'service_cards_config', 'device_layout_config', 'church_places', 'role_labels', 'priest_theme'];
 
 // ───────────── أنواع المحتوى (نفس مواصفات المحرر) ─────────────
 export const CONTENT_SPECS = [

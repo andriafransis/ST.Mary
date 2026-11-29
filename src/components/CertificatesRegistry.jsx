@@ -612,7 +612,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
               <div key={b.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(b.child_full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(b.child_full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{b.child_full_name}</strong>
@@ -697,7 +697,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
               <div key={o.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(o.deacon_full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(o.deacon_full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{o.deacon_full_name}</strong>
@@ -864,7 +864,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 <div key={c.national_id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(c.full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(c.full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{c.full_name}</strong>

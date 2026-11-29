@@ -3,7 +3,12 @@ import { escapeHtml } from './richText';
 export { escapeHtml };
 
 const BASE = `
+@page { size: A4 portrait; margin: 10mm; }
 * { box-sizing: border-box; }
+table { width: 100%; border-collapse: collapse; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+th, td { word-break: break-word; overflow-wrap: anywhere; }
 html, body { margin: 0; padding: 0; }
 body { font-family: 'Cairo', Tahoma, Arial, sans-serif; color: #111827; direction: rtl; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bar { position: sticky; top: 0; background: #111827; color: #fff; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 12px; z-index: 5; }

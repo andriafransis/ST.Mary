@@ -177,6 +177,7 @@ const toPersonObjectFromUser = (u, defaultMarital = 'متزوج', streetMap = nu
     : (u.detailed_stage || u.service_stage || ''),
   job_title: u.job_title || '',
   phone: u.phone || '',
+  gender: u.gender || '',
   address: extractUserAddress(u, streetMap),
   is_alive: true
 });
@@ -1349,7 +1350,18 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
           fam.father?.full_name ? `<b>الوالد:</b> ${escapeHtml(fam.father.full_name)}` : '',
           fam.mother?.full_name ? `<b>الوالدة:</b> ${escapeHtml(fam.mother.full_name)}` : ''
         ].filter(Boolean).join('<br>') || '—';
-        const kin = [...kids, ...rels].map(k => `• ${escapeHtml(k.kinship_role || 'الابن')}: ${escapeHtml(k.full_name || '')}`).join('<br>') || '—';
+        const skel = (t) => normalizeArabic(t || '').replace(/[اويى]/g, '');
+        const known = new Set([fam.husband, fam.wife, fam.father, fam.mother].map(x => skel(x?.full_name)).filter(Boolean));
+        const seenKid = new Set();
+        const kin = [...kids, ...rels]
+          .filter(k => /^(ال)?(ابن|ابنة|بنت|حفيد)/.test(String(k.kinship_role || 'الابن').trim()))
+          .filter(k => {
+            const key = skel(k.full_name);
+            if (!key || known.has(key) || seenKid.has(key)) return false;
+            seenKid.add(key);
+            return true;
+          })
+          .map(k => `• <b>${(() => { const g = k.gender || churchUsers.find(u => u.id === k.user_id)?.gender || ''; const r = String(k.kinship_role || ''); if (g === 'أنثى' || /(ابنة|بنت|حفيدة)/.test(r)) return /حفيد/.test(r) ? 'حفيدة' : 'ابنة'; return /حفيد/.test(r) ? 'حفيد' : 'ابن'; })()}:</b> ${escapeHtml(k.full_name || '')}`).join('<br>') || '—';
         const last = visits[0] ? `${escapeHtml(visits[0].visit_date || '')}: ${escapeHtml(visits[0].summary || '')}` : escapeHtml(fam.notes || '');
         return `<tr>
 <td>${idx + 1}</td>
@@ -1367,7 +1379,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
       return `<section class="pg">
 <div class="top"><div><h1>كشف افتقاد الأسر</h1><div class="st">${escapeHtml(sp.pageTitle || '')}</div></div>
 <div class="meta"><div>الأب الكاهن: <b>${escapeHtml(priest?.full_name || '—')}</b></div><div>التاريخ: <b>${todayISO}</b></div><div>صفحة <b>${pi + 1}</b> من <b>${streetPrintPages.length}</b> • <b>${sp.families.length}</b> أسرة</div></div></div>
-<table><thead><tr><th style="width:3%">م</th><th style="width:9%">العمارة / الدور / الشقة</th><th style="width:11%">الأسرة</th><th style="width:15%">أفراد الأسرة</th><th style="width:14%">الأبناء والصلات</th><th style="width:15%">العنوان</th><th style="width:9%">التليفون</th><th style="width:6%">الحالة</th><th style="width:12%">آخر زيارة / ملاحظات</th><th style="width:6%">الافتقاد</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th style="width:3%">م</th><th style="width:9%">العمارة / الدور / الشقة</th><th style="width:11%">الأسرة</th><th style="width:15%">أفراد الأسرة</th><th style="width:14%">الأبناء</th><th style="width:15%">العنوان</th><th style="width:9%">التليفون</th><th style="width:6%">الحالة</th><th style="width:12%">آخر زيارة / ملاحظات</th><th style="width:6%">الافتقاد</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="foot"><span>توقيع الخادم: ....................</span><span>توقيع الأب الكاهن: ....................</span></div>
 </section>`;
     }).join('');
@@ -1944,7 +1956,7 @@ tr{page-break-inside:avoid}tbody tr:nth-child(even) td{background:#f7f2f2}
                   <th className="border border-black p-1.5 text-right">الأسرة / الزوج</th>
                   <th className="border border-black p-1.5 text-right">الزوجة</th>
                   <th className="border border-black p-1.5 text-right">الوالد / الوالدة</th>
-                  <th className="border border-black p-1.5 text-right">الأبناء والصلات</th>
+                  <th className="border border-black p-1.5 text-right">الأبناء</th>
                   <th className="border border-black p-1.5 text-right">العنوان والسكن</th>
                   <th className="border border-black p-1.5 text-center">التليفون</th>
                   <th className="border border-black p-1.5 text-center">الحالة</th>

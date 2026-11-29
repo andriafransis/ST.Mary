@@ -1163,6 +1163,7 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
             <button type="button" onClick={() => window.print()} className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
               <Printer size={14} /> طباعة شيت المحاسبة
             </button>
+            <style>{`@media print { @page { size: A4 landscape; margin: 8mm; } }`}</style>
           </div>
 
           {canEditEdu && (

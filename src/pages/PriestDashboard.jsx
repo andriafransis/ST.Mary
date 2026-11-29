@@ -19,6 +19,8 @@ import EducationalCenterManager from '../components/EducationalCenterManager';
 import JosephArimatheaManager from '../components/JosephArimatheaManager';
 import MasterCongregationSheet from '../components/MasterCongregationSheet';
 import { useOccasionTypes, FIXED_SCHEDULE_TYPES } from '../lib/occasionTypes';
+import { usePriestTheme, gradFor, solidFor, iconStyleFor } from '../lib/priestTheme';
+import PriestThemeManager from '../components/priest/PriestThemeManager';
 import {
   BusVisualizerSection,
   PrintBusModal,
@@ -70,6 +72,9 @@ const parseDynamicEntry = (row) => {
 export default function PriestDashboard({ priest, users = [], onRefresh }) {
   const scrollBoxRef = useRef(null);
   const [activeCard, setActiveCard] = useState('hub');
+  const pTheme = usePriestTheme();
+  const [showThemeMgr, setShowThemeMgr] = useState(false);
+  const isCreatorAdmin = priest?.role === 'admin';
   const [activeServiceCard, setActiveServiceCard] = useState(null);
   const [localUsers, setLocalUsers] = useState(users);
 
@@ -845,9 +850,10 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               setActiveCard(t.id);
               if (t.id === 'service_hub') setActiveServiceCard(null);
             }}
+            style={activeCard === t.id ? { background: gradFor(pTheme, t.id) } : undefined}
             className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 flex items-center gap-1 cursor-pointer transition ${
               activeCard === t.id
-                ? 'bg-linear-to-l from-[#7a1c24] to-[#a02a35] text-white shadow-md'
+                ? 'text-white shadow-md'
                 : 'bg-gray-50 hover:bg-[#f9ecee] hover:text-[#7a1c24] text-gray-700'
             }`}
           >
@@ -912,14 +918,14 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     const text = parts.slice(1).join(' ') || title;
     const accent = (typeof HUB_ACCENTS !== 'undefined' && HUB_ACCENTS[activeCard]) || 'from-[#7a1c24] to-[#b23a46]';
     return (
-      <div className={`relative overflow-hidden rounded-3xl bg-linear-to-l ${accent} text-white p-4 md:p-5 shadow-lg mb-4 print:hidden`}>
+      <div style={{ background: gradFor(pTheme, activeCard) }} className="relative overflow-hidden rounded-3xl text-white p-4 md:p-5 shadow-lg mb-4 print:hidden">
         <div className="absolute -left-6 -bottom-8 text-[130px] opacity-10 leading-none select-none pointer-events-none">{icon}</div>
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-wrap">
             <button type="button" onClick={goBackToHub} className="px-3.5 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur active:scale-95 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer transition">
               <ArrowRight size={16} /> رجوع لكروت أبونا
             </button>
-            <span className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur text-2xl flex items-center justify-center shadow-inner">{icon}</span>
+            <span style={iconStyleFor(pTheme)} className="w-12 h-12 rounded-2xl text-2xl flex items-center justify-center shadow-md">{icon}</span>
             <div>
               <h2 className="text-base md:text-xl font-black leading-tight">{text}</h2>
               {TOPBAR_SUBS[activeCard] && <p className="text-xs text-white/80 font-bold mt-0.5">{TOPBAR_SUBS[activeCard]}</p>}
@@ -1876,7 +1882,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
           </div>
         )}
 
-        <div className="app-hero relative overflow-hidden bg-linear-to-l from-[#4a0e13] via-[#7a1c24] to-[#9b2a35] text-white p-5 md:p-6 rounded-3xl shadow-lg flex flex-wrap justify-between items-center gap-4">
+        <div style={{ background: gradFor(pTheme, 'hub') }} className="app-hero relative overflow-hidden text-white p-5 md:p-6 rounded-3xl shadow-lg flex flex-wrap justify-between items-center gap-4">
           <div className="absolute -left-8 -top-10 text-[190px] opacity-[0.07] leading-none select-none pointer-events-none">✝</div>
           <div className="relative">
             <p className="text-xs font-black text-amber-300/90 tracking-wide">مكتب الرعاية</p>
@@ -1889,6 +1895,9 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 relative">
+            {isCreatorAdmin && (
+              <button type="button" onClick={() => setShowThemeMgr(true)} className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer">🎨 تخصيص الألوان</button>
+            )}
             {renderBellPanel()}
             <button type="button" onClick={() => openWhatsAppComposer({ name: '', phone: '', defaultCategory: 'افتقاد' })} className="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer shadow">
               <MessageCircle size={17} /> إرسال رسالة واتساب / بحث بالاسم
@@ -1980,9 +1989,9 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                 }}
                 className="group relative overflow-hidden bg-white border border-gray-200 p-3 md:p-5 rounded-2xl md:rounded-3xl text-right shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24] transition flex flex-col justify-between gap-2 md:gap-3 cursor-pointer"
               >
-                <span className={`absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l ${accent}`} />
+                <span style={{ background: gradFor(pTheme, c.id) }} className="absolute top-0 right-0 left-0 h-1.5" />
                 <div className="flex justify-between items-start w-full gap-2 pt-1">
-                  <span className={`w-11 h-11 md:w-14 md:h-14 rounded-2xl bg-linear-to-br ${accent} flex items-center justify-center text-2xl md:text-3xl shadow-md group-hover:scale-110 transition`}>{c.icon}</span>
+                  <span style={iconStyleFor(pTheme)} className="w-11 h-11 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-md group-hover:scale-110 transition">{c.icon}</span>
                   <span className="px-2.5 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-[11px] font-black max-w-[60%] text-center leading-tight">{c.count}</span>
                 </div>
                 <div>
@@ -2012,6 +2021,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
         </div>
 
         {renderGlobalModals()}
+        {showThemeMgr && <PriestThemeManager cfg={pTheme} onClose={() => setShowThemeMgr(false)} />}
       </div>
     );
   }
@@ -2080,7 +2090,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                       <button key={card.id} type="button" onClick={() => setActiveServiceCard(tabKey)} className="group relative overflow-hidden bg-white border border-gray-200 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24] transition flex flex-col justify-between gap-4 cursor-pointer">
                         <span className="absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l from-[#7a1c24] via-[#a8404b] to-[#d4a63a]" />
                         <div className="flex justify-between items-start w-full pt-1">
-                          <span className="p-3 bg-linear-to-br from-[#7a1c24] to-[#b23a46] text-white rounded-2xl flex items-center gap-1 shadow-md group-hover:scale-105 transition">
+                          <span style={iconStyleFor(pTheme)} className="p-3 rounded-2xl flex items-center gap-1 shadow-md group-hover:scale-105 transition">
                             {card.emoji && <span className="text-lg">{card.emoji}</span>}
                             <Icon size={24} />
                           </span>
@@ -2240,7 +2250,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                     {confMenuCards.map(mc => (
                       <button key={mc.id} type="button" onClick={() => setConfSubView(mc.view)} className="group relative overflow-hidden bg-white border border-gray-200 hover:border-[#7a1c24] hover:shadow-lg hover:-translate-y-0.5 p-5 rounded-3xl text-right shadow-sm transition cursor-pointer">
                         <span className={`absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-l ${menuAccent[mc.id] || 'from-gray-400 to-gray-600'}`} />
-                        <span className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${menuAccent[mc.id] || 'from-gray-400 to-gray-600'} text-3xl flex items-center justify-center shadow-md`}>{mc.icon}</span>
+                        <span style={iconStyleFor(pTheme)} className="w-14 h-14 rounded-2xl text-3xl flex items-center justify-center shadow-md">{mc.icon}</span>
                         <h3 className="text-lg font-black text-gray-900 mt-3">{mc.title}</h3>
                         <p className="text-sm text-gray-600 font-bold mt-1 leading-relaxed">{mc.desc}</p>
                         <span className="mt-3 inline-flex items-center gap-1 text-xs font-black text-[#7a1c24] group-hover:gap-2 transition-all">فتح ←</span>
@@ -3006,6 +3016,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <button type="button" onClick={() => setCasesSubView('menu')} className="px-4 py-2 bg-white border rounded-xl font-bold text-sm">← رجوع لكروت بحث الحالة</button>
                     <button type="button" onClick={() => window.print()} className="px-4 py-2 bg-slate-800 text-white rounded-xl font-bold flex items-center gap-1.5 text-xs"><Printer size={15} /> طباعة شيت رسمي</button>
+                    <style>{`@media print { @page { size: A4 landscape; margin: 8mm; } }`}</style>
                   </div>
                   <div className="bg-white p-4 rounded-3xl border space-y-3">
                     <div className="flex flex-wrap gap-1.5">

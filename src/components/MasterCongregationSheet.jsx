@@ -392,6 +392,7 @@ export default function MasterCongregationSheet({
             >
               <Printer size={15} /> طباعة الكشف الرسمي
             </button>
+            <style>{`@media print { @page { size: A4 landscape; margin: 8mm; } }`}</style>
           </div>
         </div>
 
