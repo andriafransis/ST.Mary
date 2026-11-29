@@ -835,7 +835,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     ];
 
     return (
-      <div className="app-tabs bg-white px-3 py-2 rounded-2xl border shadow-2xs flex items-center gap-1.5 overflow-x-auto print:hidden mb-3">
+      <div className="app-tabs bg-white/90 backdrop-blur px-2.5 py-2 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-1.5 overflow-x-auto print:hidden mb-3">
         {tabs.map(t => (
           <button
             key={t.id}
@@ -845,10 +845,10 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               setActiveCard(t.id);
               if (t.id === 'service_hub') setActiveServiceCard(null);
             }}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-black shrink-0 flex items-center gap-1 cursor-pointer transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 flex items-center gap-1 cursor-pointer transition ${
               activeCard === t.id
-                ? 'bg-[#7a1c24] text-white shadow-2xs'
-                : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
+                ? 'bg-linear-to-l from-[#7a1c24] to-[#a02a35] text-white shadow-md'
+                : 'bg-gray-50 hover:bg-[#f9ecee] hover:text-[#7a1c24] text-gray-700'
             }`}
           >
             <span>{t.label}</span>
@@ -895,12 +895,13 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
   );
 
   const renderTopBar = (title) => (
-    <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border shadow-2xs mb-4 print:hidden">
-      <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" onClick={goBackToHub} className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 active:scale-95 rounded-xl text-sm font-bold flex items-center gap-1.5 cursor-pointer transition">
+    <div className="relative overflow-hidden flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm mb-4 print:hidden">
+      <span className="absolute top-0 right-0 left-0 h-1 bg-linear-to-l from-[#7a1c24] via-[#b23a46] to-amber-400" />
+      <div className="flex items-center gap-3 flex-wrap pt-1">
+        <button type="button" onClick={goBackToHub} className="px-4 py-2.5 bg-gray-100 hover:bg-[#f9ecee] hover:text-[#7a1c24] active:scale-95 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer transition">
           <ArrowRight size={16} /> رجوع لكروت أبونا
         </button>
-        <h2 className="text-base md:text-lg font-black text-[#7a1c24]">{title}</h2>
+        <h2 className="text-base md:text-xl font-black text-[#7a1c24]">{title}</h2>
       </div>
       {renderBellPanel()}
     </div>
@@ -1789,6 +1790,19 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     );
   };
 
+  const HUB_ACCENTS = {
+    service_hub: 'from-sky-500 to-blue-700',
+    confessions: 'from-[#7a1c24] to-[#b23a46]',
+    family_visitation: 'from-pink-500 to-rose-700',
+    event_invitations: 'from-fuchsia-500 to-purple-700',
+    certificates: 'from-amber-500 to-orange-600',
+    masses: 'from-indigo-500 to-indigo-800',
+    personal: 'from-teal-500 to-emerald-700',
+    cases: 'from-slate-500 to-slate-800',
+    edu_center: 'from-cyan-500 to-blue-800',
+    joseph_arimathea: 'from-gray-600 to-gray-900'
+  };
+
   if (activeCard === 'hub') {
     const rawHubCards = [
       { id: 'service_hub', icon: '🏫', title: 'الخدمة ومدارس الأحد', desc: '3 كروت مستقلة: شيت التسلسل والافتقاد والترحيم • الالتزام والكفاءة والعروض والرحلات • جدول الخدمة', count: `${stagesMap.length} خدمة • ${localUsers.length} مسجل`, color: 'border-teal-300 bg-teal-50/40' },
@@ -1838,15 +1852,19 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
           </div>
         )}
 
-        <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 md:p-5 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <h2 className="text-lg md:text-xl font-black text-amber-200">مكتب رعاية: {priest.full_name}</h2>
-            <p className="text-sm text-white/85 mt-1">اختر الكارت للدخول إلى التفاصيل الكاملة</p>
-            <div className="flex flex-wrap gap-1.5 mt-2.5">
-              <span className="app-chip">👥 أعضاء الكنيسة <b>{users.length}</b></span>
+        <div className="app-hero relative overflow-hidden bg-linear-to-l from-[#4a0e13] via-[#7a1c24] to-[#9b2a35] text-white p-5 md:p-6 rounded-3xl shadow-lg flex flex-wrap justify-between items-center gap-4">
+          <div className="absolute -left-8 -top-10 text-[190px] opacity-[0.07] leading-none select-none pointer-events-none">✝</div>
+          <div className="relative">
+            <p className="text-xs font-black text-amber-300/90 tracking-wide">مكتب الرعاية</p>
+            <h2 className="text-xl md:text-2xl font-black text-white mt-0.5">أبونا {priest.full_name}</h2>
+            <p className="text-sm text-white/80 mt-1 font-bold">اختر الكارت للدخول إلى التفاصيل الكاملة</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">👥 أعضاء الكنيسة <b className="text-amber-300">{users.length}</b></span>
+              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">🙏 معترفون <b className="text-amber-300">{myConfessors.length}</b></span>
+              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">🎂 أعياد الأسبوع <b className="text-amber-300">{weekBirthdays.length}</b></span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 relative">
             {renderBellPanel()}
             <button type="button" onClick={() => openWhatsAppComposer({ name: '', phone: '', defaultCategory: 'افتقاد' })} className="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer shadow">
               <MessageCircle size={17} /> إرسال رسالة واتساب / بحث بالاسم
@@ -1925,7 +1943,9 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4">
-            {effectiveCards.map(c => (
+            {effectiveCards.map(c => {
+              const accent = HUB_ACCENTS[c.id] || 'from-[#7a1c24] to-[#b23a46]';
+              return (
               <button
                 type="button"
                 key={c.id}
@@ -1934,18 +1954,21 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                   setActiveCard(c.id);
                   if (c.id === 'service_hub') setActiveServiceCard(null);
                 }}
-                className={`${c.color} border-2 p-3 md:p-5 rounded-2xl md:rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-2 md:gap-3 cursor-pointer`}
+                className="group relative overflow-hidden bg-white border border-gray-200 p-3 md:p-5 rounded-2xl md:rounded-3xl text-right shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24] transition flex flex-col justify-between gap-2 md:gap-3 cursor-pointer"
               >
-                <div className="flex justify-between items-start w-full">
-                  <span className="text-2xl md:text-4xl">{c.icon}</span>
-                  <span className="px-3 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-xs font-black">{c.count}</span>
+                <span className={`absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l ${accent}`} />
+                <div className="flex justify-between items-start w-full gap-2 pt-1">
+                  <span className={`w-11 h-11 md:w-14 md:h-14 rounded-2xl bg-linear-to-br ${accent} flex items-center justify-center text-2xl md:text-3xl shadow-md group-hover:scale-110 transition`}>{c.icon}</span>
+                  <span className="px-2.5 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-[11px] font-black max-w-[60%] text-center leading-tight">{c.count}</span>
                 </div>
                 <div>
                   <h3 className="text-sm md:text-lg font-black text-gray-900">{c.title}</h3>
-                  <p className="hidden md:block text-sm text-gray-600 mt-1">{c.desc}</p>
+                  <p className="hidden md:block text-sm text-gray-600 mt-1 font-bold leading-relaxed line-clamp-3">{c.desc}</p>
+                  <span className="hidden md:inline-flex mt-2 text-xs font-black text-[#7a1c24] group-hover:gap-2 gap-1 transition-all">فتح ←</span>
                 </div>
               </button>
-            ))}
+              );
+            })}
 
             {customCards.map(cc => (
               <button type="button" key={cc.id} onClick={() => setActiveCard('custom:' + cc.id)} className="bg-amber-50/50 border-2 border-amber-300 p-3 md:p-5 rounded-2xl md:rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-2 md:gap-3 cursor-pointer">
@@ -2103,6 +2126,23 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
           ];
           const menuAccent = { priest_conf_slots: 'from-blue-500 to-blue-700', priest_conf_list: 'from-[#7a1c24] to-[#b23a46]', priest_conf_visitations: 'from-amber-500 to-orange-600' };
 
+          const confBackBtn = (
+            <button type="button" onClick={() => setConfSubView('menu')} className="px-4 py-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl font-black text-sm shadow-sm cursor-pointer flex items-center gap-1.5">← رجوع لكروت الاعترافات</button>
+          );
+          const confBanner = (icon, title, sub, grad, extra) => (
+            <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-l ${grad} text-white p-4 md:p-5 shadow-md flex flex-wrap items-center justify-between gap-3`}>
+              <div className="absolute -left-4 -bottom-6 text-[110px] opacity-10 leading-none select-none">{icon}</div>
+              <div className="flex items-center gap-3 relative">
+                <span className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur text-2xl flex items-center justify-center">{icon}</span>
+                <div>
+                  <h3 className="text-base md:text-lg font-black">{title}</h3>
+                  <p className="text-xs text-white/80 font-bold">{sub}</p>
+                </div>
+              </div>
+              {extra && <div className="flex gap-2 relative">{extra}</div>}
+            </div>
+          );
+          const fieldCls = 'p-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:border-[#7a1c24] outline-none';
           const filteredConfessors = myConfessors.filter(mObj => {
             if (confessorOriginFilter === 'inside' && mObj.is_church_member === false) return false;
             if (confessorOriginFilter === 'outside' && mObj.is_church_member !== false) return false;
@@ -2186,41 +2226,56 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
 
               {confSubView === 'slots' && (
                 <div className="space-y-4">
-                  <button type="button" onClick={() => setConfSubView('menu')} className="px-4 py-2 bg-white border rounded-xl font-bold text-sm">← رجوع لكروت الاعترافات</button>
+                  {confBackBtn}
+                  {confBanner('📅','مواعيد الاعتراف','انشر جلسات الاعتراف وتابع الحجوزات لكل يوم','from-blue-600 via-blue-700 to-indigo-800',<><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confessionSlots.length} جلسة</span><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{upcomingBookings} حجز قادم</span></>)}
                   <div className="grid md:grid-cols-2 gap-4">
-                    <div className="bg-white p-4 rounded-3xl border shadow-sm">
-                      <div className="flex justify-between items-center mb-3 font-bold">
-                        <button type="button" onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="px-3 py-1.5 border rounded-lg">▶</button>
-                        <span className="text-base font-black">{MONTHS_AR[m]} {y}</span>
-                        <button type="button" onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="px-3 py-1.5 border rounded-lg">◀</button>
+                    <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm">
+                      <div className="flex justify-between items-center mb-3">
+                        <button type="button" onClick={() => setCalMonth(new Date(y, m - 1, 1))} className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 font-black cursor-pointer">▶</button>
+                        <span className="text-base font-black text-[#7a1c24]">{MONTHS_AR[m]} {y}</span>
+                        <button type="button" onClick={() => setCalMonth(new Date(y, m + 1, 1))} className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 font-black cursor-pointer">◀</button>
                       </div>
-                      <div className="grid grid-cols-7 gap-1 text-center font-bold text-gray-600 mb-1">{['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map(w => <div key={w}>{w}</div>)}</div>
+                      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-black text-gray-500 mb-1.5">{['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map(w => <div key={w}>{w}</div>)}</div>
                       <div className="grid grid-cols-7 gap-1">
                         {Array.from({ length: startOff }).map((_, i) => <div key={'e' + i} />)}
                         {Array.from({ length: daysInM }).map((_, idx) => {
                           const day = idx + 1;
                           const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                          const daySlots = confessionSlots.filter(s => s.slot_date === iso);
-                          return <button key={day} type="button" onClick={() => setSlotForm({ ...slotForm, slot_date: iso })} className={`p-2.5 rounded-xl border text-center font-bold ${slotForm.slot_date === iso ? 'border-2 border-[#7a1c24] bg-[#f9ecee]' : daySlots.some(s => s.is_cancelled) ? 'bg-red-50 border-red-300 text-red-700' : daySlots.length > 0 ? 'bg-green-50 border-green-300 text-green-800' : 'bg-white'}`}>{day}</button>;
+                          const daySlots = confessionSlots.filter(sl => sl.slot_date === iso);
+                          const hasCancelled = daySlots.some(sl => sl.is_cancelled);
+                          const isSel = slotForm.slot_date === iso;
+                          const isToday = iso === todayISO;
+                          return (
+                            <button key={day} type="button" onClick={() => setSlotForm({ ...slotForm, slot_date: iso })}
+                              className={`relative aspect-square rounded-xl border text-sm font-black cursor-pointer transition ${isSel ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow-md scale-105' : hasCancelled ? 'bg-red-50 border-red-300 text-red-700' : daySlots.length > 0 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'} ${isToday && !isSel ? 'ring-2 ring-amber-400' : ''}`}>
+                              {day}
+                              {daySlots.length > 0 && <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${isSel ? 'bg-white' : hasCancelled ? 'bg-red-500' : 'bg-emerald-500'}`} />}
+                            </button>
+                          );
                         })}
+                      </div>
+                      <div className="flex flex-wrap gap-3 mt-3 text-[11px] font-bold text-gray-600">
+                        <span className="flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> فيه جلسة</span>
+                        <span className="flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> اعتذار</span>
+                        <span className="flex items-center gap-1"><i className="w-2.5 h-2.5 rounded-full ring-2 ring-amber-400 inline-block" /> اليوم</span>
                       </div>
                     </div>
 
-                    <form onSubmit={handleSaveSlot} className="bg-white p-3.5 md:p-5 rounded-3xl border space-y-3 font-bold shadow-sm">
-                      <h3 className="text-base font-black text-[#7a1c24]">{editingSlotId ? 'تعديل جلسة الاعتراف' : 'إضافة مواعيد اعتراف'}</h3>
+                    <form onSubmit={handleSaveSlot} className="bg-white p-4 md:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
+                      <h3 className="text-base font-black text-[#7a1c24] border-b pb-2 flex items-center gap-2">{editingSlotId ? '✏️' : '➕'} {editingSlotId ? 'تعديل جلسة الاعتراف' : 'إضافة مواعيد اعتراف'}</h3>
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => selectPeriod('صباحية')} className={`p-3 rounded-xl border-2 flex items-center justify-center gap-1 cursor-pointer ${slotForm.period === 'صباحية' ? 'bg-amber-50 border-amber-500 text-amber-950' : 'bg-white border-gray-200'}`}><Sun size={16} /> صباحية (7-12)</button>
                         <button type="button" onClick={() => selectPeriod('مسائية')} className={`p-3 rounded-xl border-2 flex items-center justify-center gap-1 cursor-pointer ${slotForm.period === 'مسائية' ? 'bg-indigo-50 border-indigo-500 text-indigo-950' : 'bg-white border-gray-200'}`}><Moon size={16} /> مسائية (12-10)</button>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <input required placeholder="عنوان الجلسة *" className="p-2.5 border rounded-xl" value={slotForm.confession_title} onChange={e => setSlotForm({ ...slotForm, confession_title: e.target.value })} />
-                        <input required placeholder="المكان *" className="p-2.5 border rounded-xl" value={slotForm.location} onChange={e => setSlotForm({ ...slotForm, location: e.target.value })} />
+                        <input required placeholder="عنوان الجلسة *" className={fieldCls} value={slotForm.confession_title} onChange={e => setSlotForm({ ...slotForm, confession_title: e.target.value })} />
+                        <input required placeholder="المكان *" className={fieldCls} value={slotForm.location} onChange={e => setSlotForm({ ...slotForm, location: e.target.value })} />
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <input type="date" className="p-2 border rounded-xl" value={slotForm.slot_date} onChange={e => setSlotForm({ ...slotForm, slot_date: e.target.value })} />
-                        <input required type="time" className="p-2 border rounded-xl" value={slotForm.start_time} onChange={e => setSlotForm({ ...slotForm, start_time: e.target.value })} />
-                        <input required type="time" className="p-2 border rounded-xl" value={slotForm.end_time} onChange={e => setSlotForm({ ...slotForm, end_time: e.target.value })} />
-                        <input required type="number" min="1" className="p-2 border rounded-xl" value={slotForm.max_confessors} onChange={e => setSlotForm({ ...slotForm, max_confessors: e.target.value })} />
+                        <input type="date" className={fieldCls} value={slotForm.slot_date} onChange={e => setSlotForm({ ...slotForm, slot_date: e.target.value })} />
+                        <input required type="time" className={fieldCls} value={slotForm.start_time} onChange={e => setSlotForm({ ...slotForm, start_time: e.target.value })} />
+                        <input required type="time" className={fieldCls} value={slotForm.end_time} onChange={e => setSlotForm({ ...slotForm, end_time: e.target.value })} />
+                        <input required type="number" min="1" className={fieldCls} value={slotForm.max_confessors} onChange={e => setSlotForm({ ...slotForm, max_confessors: e.target.value })} />
                       </div>
                       {!editingSlotId && (
                         <div className="bg-amber-50 p-3 rounded-2xl border border-amber-200 space-y-2">
@@ -2235,28 +2290,42 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                         </div>
                       )}
                       <div className="flex gap-2">
-                        <button type="submit" className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl cursor-pointer">{editingSlotId ? 'حفظ التعديل' : 'نشر الموعد'}</button>
+                        <button type="submit" className="flex-1 py-3 bg-gradient-to-l from-[#7a1c24] to-[#a02a35] hover:opacity-90 text-white rounded-xl cursor-pointer shadow-md font-black">{editingSlotId ? 'حفظ التعديل' : 'نشر الموعد'}</button>
                         {editingSlotId && <button type="button" onClick={() => { setEditingSlotId(null); setSlotForm(emptySlot); }} className="px-4 border rounded-xl">إلغاء</button>}
                       </div>
                     </form>
                   </div>
 
                   <div className="grid gap-2.5">
-                    {confessionSlots.map(s => (
-                      <div key={s.id} className={`p-4 rounded-2xl border flex flex-wrap justify-between items-center gap-2 ${s.is_cancelled ? 'bg-red-50 border-red-300' : 'bg-white'}`}>
-                        <div>
-                          <strong className="text-base">{s.confession_title}</strong>
-                          <span className="mr-2 px-2.5 py-0.5 rounded bg-amber-100 text-xs font-bold">{s.period}</span>
-                          <span className="mr-2 px-2.5 py-0.5 rounded bg-blue-50 text-xs font-bold">العدد: {s.booked_count || 0}/{s.max_confessors}</span>
-                          <p className="text-gray-600 mt-1">📅 {s.slot_date} • ⏰ {s.start_time} - {s.end_time} • 📍 {s.location}</p>
+                    {confessionSlots.length === 0 && <div className="p-8 text-center text-gray-400 bg-white rounded-3xl border border-dashed">لا توجد جلسات اعتراف بعد. اختر يوم من التقويم وانشر أول موعد.</div>}
+                    {confessionSlots.map(s => {
+                      const booked = Number(s.booked_count || 0);
+                      const max = Number(s.max_confessors || 1);
+                      const pct = Math.min(100, Math.round((booked / max) * 100));
+                      const isMorning = s.period === 'صباحية';
+                      return (
+                        <div key={s.id} className={`relative overflow-hidden p-4 pr-5 rounded-2xl border shadow-sm flex flex-wrap justify-between items-center gap-3 ${s.is_cancelled ? 'bg-red-50 border-red-300' : 'bg-white border-gray-200'}`}>
+                          <span className={`absolute right-0 top-0 bottom-0 w-1.5 ${s.is_cancelled ? 'bg-red-500' : isMorning ? 'bg-amber-400' : 'bg-indigo-500'}`} />
+                          <div className="space-y-1.5 min-w-[220px]">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <strong className="text-base text-gray-900">{s.confession_title}</strong>
+                              <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black ${isMorning ? 'bg-amber-100 text-amber-900' : 'bg-indigo-100 text-indigo-900'}`}>{isMorning ? '☀️' : '🌙'} {s.period}</span>
+                              {s.is_cancelled && <span className="px-2.5 py-0.5 rounded-lg bg-red-600 text-white text-xs font-black">معتذر</span>}
+                            </div>
+                            <p className="text-gray-600 text-sm font-bold">📅 {s.slot_date} &nbsp;•&nbsp; ⏰ {s.start_time} - {s.end_time} &nbsp;•&nbsp; 📍 {s.location}</p>
+                            <div className="flex items-center gap-2">
+                              <div className="h-2 w-40 bg-gray-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${pct >= 100 ? 'bg-red-500' : 'bg-emerald-500'}`} style={{ width: pct + '%' }} /></div>
+                              <span className="text-xs font-black text-gray-700">{booked}/{max} محجوز</span>
+                            </div>
+                          </div>
+                          <div className="flex gap-1.5">
+                            <button type="button" onClick={() => { setEditingSlotId(s.id); setSlotForm({ ...s }); scrollPanelTop(); }} className="px-3 py-2 bg-blue-50 text-blue-800 hover:bg-blue-100 rounded-xl font-black flex items-center gap-1 text-xs cursor-pointer"><Edit3 size={14} /> تعديل</button>
+                            <button type="button" onClick={() => toggleCancelSlot(s)} className={`px-3 py-2 rounded-xl font-black text-xs cursor-pointer ${s.is_cancelled ? 'bg-green-600 text-white' : 'bg-amber-100 text-amber-900 hover:bg-amber-200'}`}>{s.is_cancelled ? 'تفعيل' : 'اعتذار'}</button>
+                            <button type="button" onClick={() => deleteSlot(s.id)} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
+                          </div>
                         </div>
-                        <div className="flex gap-1.5">
-                          <button type="button" onClick={() => { setEditingSlotId(s.id); setSlotForm({ ...s }); scrollPanelTop(); }} className="px-3 py-2 bg-gray-100 rounded-xl font-bold flex items-center gap-1 text-xs"><Edit3 size={14} /> تعديل</button>
-                          <button type="button" onClick={() => toggleCancelSlot(s)} className={`px-3 py-2 rounded-xl font-bold text-xs ${s.is_cancelled ? 'bg-green-600 text-white' : 'bg-amber-100'}`}>{s.is_cancelled ? 'تفعيل' : 'اعتذار'}</button>
-                          <button type="button" onClick={() => deleteSlot(s.id)} className="p-2.5 bg-red-100 text-red-700 rounded-xl"><Trash2 size={15} /></button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -2264,9 +2333,11 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               {confSubView === 'confessors' && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap justify-between items-center gap-2">
-                    <button type="button" onClick={() => setConfSubView('menu')} className="px-4 py-2 bg-white border rounded-xl font-bold text-sm">← رجوع لكروت الاعترافات</button>
+                    {confBackBtn}
                     <button type="button" onClick={() => { setAddConfOrigin('inside'); setInsideConfSearch(''); setNewConfessor(emptyNewConf); setShowAddConfessor(true); }} className="px-4 py-2.5 bg-[#7a1c24] text-white rounded-xl font-bold flex items-center gap-1.5 shadow text-sm cursor-pointer"><UserPlus size={16} /> إضافة معترف</button>
                   </div>
+
+                  {confBanner('🙏','المعترفون والملف الروحي','متابعة كل معترف: حالة الاعتراف، التأخير، الحجز القادم، والقانون الروحي','from-[#7a1c24] via-[#8f2530] to-[#5c1319]',<><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{myConfessors.length} معترف</span><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{overdueCount} متأخر</span></>)}
 
                   {confBirthdays.length > 0 && (
                     <div className="bg-amber-50 border border-amber-300 p-4 rounded-3xl space-y-2">
@@ -2282,7 +2353,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                     </div>
                   )}
 
-                  <div className="bg-white p-3 rounded-2xl border flex flex-wrap gap-2 items-center justify-between">
+                  <div className="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap gap-2 items-center justify-between">
                     <div className="flex flex-wrap gap-1.5">
                       {[
                         { id: 'all', label: `الكل (${myConfessors.length})` },
@@ -2292,10 +2363,11 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                         <button key={f.id} type="button" onClick={() => setConfessorOriginFilter(f.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${confessorOriginFilter === f.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 text-gray-700'}`}>{f.label}</button>
                       ))}
                     </div>
-                    <input placeholder="بحث بالاسم أو التليفون..." className="flex-1 min-w-[200px] p-2 border rounded-xl text-xs" value={confessorSearchFilter} onChange={e => setConfessorSearchFilter(e.target.value)} />
+                    <input placeholder="بحث بالاسم أو التليفون..." className="flex-1 min-w-[200px] p-2.5 border border-gray-200 rounded-xl text-xs bg-gray-50 focus:bg-white outline-none" value={confessorSearchFilter} onChange={e => setConfessorSearchFilter(e.target.value)} />
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {filteredConfessors.length === 0 && <div className="col-span-full p-8 text-center text-gray-400 bg-white rounded-3xl border border-dashed">لا يوجد معترفون مطابقون.</div>}
                     {filteredConfessors.map(m => {
                       const note = spiritualNotes.find(n => n.member_id === m.id);
                       const kids = userChildren.filter(k => k.parent_user_id === m.id);
@@ -2312,38 +2384,45 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                       const isOverdueConf = daysSinceConf !== null && daysSinceConf > confessionIntervalDays;
 
                       return (
-                        <div key={m.id} onClick={() => setSelectedConfessor(m)} className="bg-white p-4 rounded-3xl border-2 border-gray-200 hover:border-[#7a1c24] shadow-sm space-y-2 transition cursor-pointer">
-                          <div className="flex justify-between items-start gap-2">
-                            <div>
-                              <strong className="text-base text-gray-900 block">{m.full_name}</strong>
-                              <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold ${isOutside ? 'bg-purple-100 text-purple-900' : 'bg-blue-100 text-blue-900'}`}>
-                                {isOutside ? '🌐 من خارج الكنيسة' : '🏠 من داخل الكنيسة'}
-                              </span>
+                        <div key={m.id} onClick={() => setSelectedConfessor(m)} className={`relative overflow-hidden bg-white rounded-3xl border-2 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition cursor-pointer ${isOverdueConf ? 'border-red-300' : 'border-gray-200 hover:border-[#7a1c24]'}`}>
+                          <span className={`absolute top-0 right-0 left-0 h-1.5 ${isOverdueConf ? 'bg-red-500' : note?.confession_status === 'منتظم' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                          <div className="p-4 pt-5 space-y-2.5">
+                            <div className="flex items-start gap-3">
+                              <span className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black text-white shadow ${isOutside ? 'bg-gradient-to-br from-purple-500 to-purple-700' : 'bg-gradient-to-br from-[#7a1c24] to-[#b23a46]'}`}>{(m.full_name || '؟').trim().charAt(0)}</span>
+                              <div className="min-w-0 flex-1">
+                                <strong className="text-base text-gray-900 block truncate">{m.full_name}</strong>
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${isOutside ? 'bg-purple-100 text-purple-900' : 'bg-blue-100 text-blue-900'}`}>{isOutside ? '🌐 خارج الكنيسة' : '🏠 داخل الكنيسة'}</span>
+                                  <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${note?.confession_status === 'منتظم' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>{note?.confession_status || 'جديد'}</span>
+                                </div>
+                              </div>
                             </div>
-                            <span className={`px-2.5 py-0.5 rounded text-xs font-bold ${note?.confession_status === 'منتظم' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>{note?.confession_status || 'جديد'}</span>
-                          </div>
-                          {nextBooking && (
-                            <div className="px-2.5 py-1 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl text-xs font-black">
-                              📅 حجز قادم: {nextBooking.booking_date === todayISO ? 'اليوم' : nextBooking.booking_date} {nextBooking.booking_time ? `(${nextBooking.booking_time})` : ''}
-                            </div>
-                          )}
-                          {isOverdueConf && (
-                            <div className="px-2.5 py-1 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-black">
-                              ⚠️ متأخر عن الاعتراف منذ {daysSinceConf} يوم (الحد: {confessionIntervalDays} يوم)
-                            </div>
-                          )}
-                          <p className="text-sm text-gray-600">🎂 {m.dob || '—'} ({calcAge(m.dob)}) • 💼 {m.job_title || '—'}</p>
-                          {linkedFather && <p className="text-blue-800 text-xs font-bold flex items-center gap-1"><Link2 size={13} /> والده: {linkedFather.full_name}</p>}
-                          {m.is_studying && <p className="text-blue-700 text-xs">🎓 يدرس: {m.detailed_stage}</p>}
-                          {m.marital_status !== 'أعزب' && <p className="text-gray-700 text-xs">💍 {m.spouse_name || m.marital_status} {kids.length > 0 ? `• 👶 ${kids.length} أولاد` : ''}</p>}
-                          {note?.spiritual_rule && <p className="text-[#7a1c24] bg-red-50 p-2 rounded-xl text-xs truncate">📜 {note.spiritual_rule}</p>}
-                          <div className="flex justify-between items-center pt-1 text-xs">
-                            <span className="text-[#7a1c24] font-bold flex items-center gap-1"><Edit3 size={13} /> فتح الملف الروحي</span>
-                            {m.phone && (
-                              <button type="button" onClick={e => { e.stopPropagation(); openWhatsAppComposer({ name: m.full_name, phone: m.phone, targetId: m.id, defaultCategory: 'متابعة اعتراف' }); }} className="px-3 py-1.5 bg-green-600 text-white rounded-xl font-bold flex items-center gap-1 cursor-pointer">
-                                <MessageCircle size={13} /> واتس
-                              </button>
+                            {nextBooking && (
+                              <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-black">
+                                📌 حجز قادم: {nextBooking.booking_date === todayISO ? 'اليوم' : nextBooking.booking_date} {nextBooking.booking_time ? `(${nextBooking.booking_time})` : ''}
+                              </div>
                             )}
+                            {isOverdueConf && (
+                              <div className="px-3 py-1.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs font-black">
+                                ⚠️ متأخر عن الاعتراف منذ {daysSinceConf} يوم (الحد: {confessionIntervalDays})
+                              </div>
+                            )}
+                            <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-600 font-bold">
+                              <span>🎂 {m.dob || '—'} <span className="text-gray-400">({calcAge(m.dob)})</span></span>
+                              <span className="truncate">💼 {m.job_title || '—'}</span>
+                              {m.is_studying && <span className="col-span-2 text-blue-700">🎓 يدرس: {m.detailed_stage}</span>}
+                              {m.marital_status !== 'أعزب' && <span className="col-span-2">💍 {m.spouse_name || m.marital_status} {kids.length > 0 ? `• 👶 ${kids.length} أولاد` : ''}</span>}
+                              {linkedFather && <span className="col-span-2 text-blue-800 flex items-center gap-1"><Link2 size={13} /> والده: {linkedFather.full_name}</span>}
+                            </div>
+                            {note?.spiritual_rule && <p className="text-[#7a1c24] bg-[#f9ecee] p-2 rounded-xl text-xs font-bold truncate">📜 {note.spiritual_rule}</p>}
+                            <div className="flex justify-between items-center pt-2 border-t text-xs">
+                              <span className="text-[#7a1c24] font-black flex items-center gap-1"><Edit3 size={13} /> فتح الملف الروحي</span>
+                              {m.phone && (
+                                <button type="button" onClick={e => { e.stopPropagation(); openWhatsAppComposer({ name: m.full_name, phone: m.phone, targetId: m.id, defaultCategory: 'متابعة اعتراف' }); }} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-black flex items-center gap-1 cursor-pointer">
+                                  <MessageCircle size={13} /> واتس
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -2444,31 +2523,39 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
 
               {confSubView === 'visitations' && (
                 <div className="space-y-4">
-                  <button type="button" onClick={() => setConfSubView('menu')} className="px-4 py-2 bg-white border rounded-xl font-bold text-sm">← رجوع لكروت الاعترافات</button>
-                  <form onSubmit={e => handleSaveVisitation(e, 'افتقاد معترفين')} className="bg-white p-4 rounded-3xl border space-y-3 font-bold">
+                  {confBackBtn}
+                  {confBanner('🕊️','افتقاد المعترفين','سجّل زيارة أو اتصال أو رسالة، وتابع من تم افتقاده','from-amber-500 via-orange-500 to-orange-700',<span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confVisitations.length} افتقاد</span>)}
+                  <form onSubmit={e => handleSaveVisitation(e, 'افتقاد معترفين')} className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-3 font-bold">
                     <div className="grid md:grid-cols-4 gap-2">
-                      <select className="p-2.5 border rounded-xl" value={visitForm.target_user_id} onChange={e => { const u = myConfessors.find(x => x.id === e.target.value); setVisitForm({ ...visitForm, target_user_id: e.target.value, target_name: u?.full_name || '' }); }}><option value="">-- اختر --</option>{myConfessors.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
-                      <input required placeholder="الاسم *" className="p-2.5 border rounded-xl" value={visitForm.target_name} onChange={e => setVisitForm({ ...visitForm, target_name: e.target.value })} />
-                      <select className="p-2.5 border rounded-xl" value={visitForm.visit_method} onChange={e => setVisitForm({ ...visitForm, visit_method: e.target.value })}><option>زيارة منزلية</option><option>رسالة واتساب</option><option>اتصال هاتفي</option></select>
-                      <input type="date" className="p-2.5 border rounded-xl" value={visitForm.visit_date} onChange={e => setVisitForm({ ...visitForm, visit_date: e.target.value })} />
+                      <select className={fieldCls} value={visitForm.target_user_id} onChange={e => { const u = myConfessors.find(x => x.id === e.target.value); setVisitForm({ ...visitForm, target_user_id: e.target.value, target_name: u?.full_name || '' }); }}><option value="">-- اختر --</option>{myConfessors.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
+                      <input required placeholder="الاسم *" className={fieldCls} value={visitForm.target_name} onChange={e => setVisitForm({ ...visitForm, target_name: e.target.value })} />
+                      <select className={fieldCls} value={visitForm.visit_method} onChange={e => setVisitForm({ ...visitForm, visit_method: e.target.value })}><option>زيارة منزلية</option><option>رسالة واتساب</option><option>اتصال هاتفي</option></select>
+                      <input type="date" className={fieldCls} value={visitForm.visit_date} onChange={e => setVisitForm({ ...visitForm, visit_date: e.target.value })} />
                     </div>
-                    <input placeholder="تفاصيل / ملاحظات..." className="w-full p-2.5 border rounded-xl" value={visitForm.notes} onChange={e => setVisitForm({ ...visitForm, notes: e.target.value })} />
-                    <button type="submit" className="px-6 py-2.5 bg-[#7a1c24] text-white rounded-xl cursor-pointer">حفظ</button>
+                    <input placeholder="تفاصيل / ملاحظات..." className={`w-full ${fieldCls}`} value={visitForm.notes} onChange={e => setVisitForm({ ...visitForm, notes: e.target.value })} />
+                    <button type="submit" className="px-6 py-2.5 bg-gradient-to-l from-[#7a1c24] to-[#a02a35] text-white rounded-xl cursor-pointer shadow-md font-black">💾 حفظ الافتقاد</button>
                   </form>
                   <div className="grid gap-2.5">
+                    {confVisitations.length === 0 && <div className="p-8 text-center text-gray-400 bg-white rounded-3xl border border-dashed">لا يوجد افتقاد مسجل بعد.</div>}
                     {confVisitations.map(v => {
                       const targetObj = myConfessors.find(m => m.id === v.target_user_id);
                       return (
-                        <div key={v.id} className="bg-white p-4 rounded-2xl border flex flex-wrap justify-between items-center gap-2">
-                          <div>
-                            <strong className="text-base">{v.target_name}</strong>
-                            <span className="mr-2 px-2.5 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-bold">{v.visit_method || 'زيارة'}</span>
-                            <span className="mr-2 px-2.5 py-0.5 rounded bg-green-50 text-green-800 text-xs">{v.visit_status}</span>
-                            <p className="text-gray-600 mt-1">📅 {v.visit_date} {targetObj?.dob && `• 🎂 ${targetObj.dob}`} {v.notes && `• ${v.notes}`}</p>
+                        <div key={v.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-3">
+                          <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-amber-400" />
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 h-11 rounded-2xl bg-amber-100 text-xl flex items-center justify-center">{v.visit_method === 'رسالة واتساب' ? '💬' : v.visit_method === 'اتصال هاتفي' ? '📞' : '🏠'}</span>
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <strong className="text-base">{v.target_name}</strong>
+                                <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 text-xs font-black">{v.visit_method || 'زيارة'}</span>
+                                {v.visit_status && <span className="px-2.5 py-0.5 rounded-lg bg-green-50 text-green-800 text-xs font-black">{v.visit_status}</span>}
+                              </div>
+                              <p className="text-gray-600 text-sm font-bold mt-1">📅 {v.visit_date} {targetObj?.dob && `• 🎂 ${targetObj.dob}`} {v.notes && `• ${v.notes}`}</p>
+                            </div>
                           </div>
                           <div className="flex gap-1.5">
-                            <button type="button" onClick={() => openWhatsAppComposer({ name: v.target_name, phone: targetObj?.phone || '', targetId: v.target_user_id, defaultCategory: 'افتقاد' })} className="px-3 py-2 bg-green-600 text-white rounded-xl font-bold flex items-center gap-1 text-xs cursor-pointer"><MessageCircle size={14} /> رسالة واتس</button>
-                            <button type="button" onClick={() => deleteVisitation(v.id)} className="p-2.5 bg-red-50 text-red-700 rounded-xl"><Trash2 size={15} /></button>
+                            <button type="button" onClick={() => openWhatsAppComposer({ name: v.target_name, phone: targetObj?.phone || '', targetId: v.target_user_id, defaultCategory: 'افتقاد' })} className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-black flex items-center gap-1 text-xs cursor-pointer"><MessageCircle size={14} /> رسالة واتس</button>
+                            <button type="button" onClick={() => deleteVisitation(v.id)} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
                           </div>
                         </div>
                       );
