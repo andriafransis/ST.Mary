@@ -3,6 +3,7 @@ import { CalendarPlus, Edit3, Trash2, Clock, MapPin, UserRound } from 'lucide-re
 import { emptyEvent } from '../../utils/churchHierarchy';
 import { TypePicker } from './ServiceBuilder';
 import PlacePicker from './PlacePicker';
+import EventTimePicker from './EventTimePicker';
 import { useEventTypes, saveEventTypes } from '../../lib/eventTypes';
 
 const inputCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/25 focus:border-[#7a1c24]/50';
@@ -28,6 +29,7 @@ export default function AdminEventsSection({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (requireAdminGuard && !requireAdminGuard(editingEvId ? 'edit' : 'add')) return;
+    if (!String(evForm.event_time || '').trim()) { alert('حدد اليوم والساعة (أو اكتب الميعاد).'); return; }
     const payload = { ...evForm, event_type: evForm.event_type || types[0] || 'موعد' };
     if (editingEvId) {
       onUpdateEvent({ ...payload, id: editingEvId });
@@ -67,7 +69,7 @@ export default function AdminEventsSection({
             </div>
             <div>
               <label className={labelCls}>الموعد *</label>
-              <input required placeholder="مثال: الأربعاء 7 صباحًا" className={inputCls} value={evForm.event_time} onChange={(e) => set({ event_time: e.target.value })} />
+              <EventTimePicker value={evForm.event_time} onChange={(v) => set({ event_time: v })} />
             </div>
             <div>
               <label className={labelCls}>المكان *</label>
