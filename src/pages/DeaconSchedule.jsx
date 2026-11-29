@@ -14,16 +14,27 @@ import {
 } from 'lucide-react';
 
 const PRAYER_HOURS = [
-  'صلاة عشية', 'صلاة باكر', 'الساعة الثالثة', 'الساعة السادسة', 'القداس الإلهي',
+  'رفع بخور عشية', 'صلاة عشية', 'صلاة باكر', 'رفع بخور باكر',
+  'الساعة الثالثة', 'الساعة السادسة', 'الساعة التاسعة',
+  'سواعي الصوم (٣ + ٦ + ٩)',
+  'صلاة الغروب', 'صلاة النوم', 'صلاة الستار', 'صلاة منتصف الليل',
+  'القداس الإلهي',
   'بصخة نهارية (أسبوع الآلام)', 'بصخة مسائية (أسبوع الآلام)', 'الجمعة العظيمة', 'ليلة أبوغالمسيس'
 ];
 
-const LITURGICAL_ROLES = [
-  'خادم مذبح ⛪', 'قراءة قطع ومزامير باكر 📖', 'قراءة إنجيل باكر ✝',
-  'قراءة إنجيل الساعة الثالثة ✝', 'قراءة البولس 📜', 'قراءة الكاثوليكون 📜',
-  'قراءة الإبركسيس 📜', 'قراءة السنكسار 📖', 'قراءة إنجيل القداس ✝',
-  'قراءة نبوات / أناجيل البصخة (أسبوع الآلام) 🕯️', 'مساعدة المعلم (ألحان ومردات) 🎶'
+// أدوار الخدمة مجمّعة حسب الصلاة (الصلاة المختارة بتظهر مجموعتها الأول)
+const ROLE_GROUPS = [
+  { label: 'أدوار عامة', hours: [], roles: ['خادم مذبح ⛪', 'شماس مرتل 🎶', 'مساعدة المعلم (ألحان ومردات) 🎶', 'حامل الصليب / الشموع 🕯️', 'خدمة البخور 🔔'] },
+  { label: 'العشية', hours: ['رفع بخور عشية', 'صلاة عشية'], roles: ['قراءة قطع ومزامير عشية 📖', 'قراءة إنجيل عشية ✝'] },
+  { label: 'باكر', hours: ['صلاة باكر', 'رفع بخور باكر'], roles: ['قراءة قطع ومزامير باكر 📖', 'قراءة إنجيل باكر ✝'] },
+  { label: 'الساعة الثالثة', hours: ['الساعة الثالثة', 'سواعي الصوم (٣ + ٦ + ٩)'], roles: ['قراءة مزامير الساعة الثالثة 📖', 'قراءة إنجيل الساعة الثالثة ✝'] },
+  { label: 'الساعة السادسة', hours: ['الساعة السادسة', 'سواعي الصوم (٣ + ٦ + ٩)'], roles: ['قراءة مزامير الساعة السادسة 📖', 'قراءة إنجيل الساعة السادسة ✝'] },
+  { label: 'الساعة التاسعة', hours: ['الساعة التاسعة', 'سواعي الصوم (٣ + ٦ + ٩)'], roles: ['قراءة مزامير الساعة التاسعة 📖', 'قراءة إنجيل الساعة التاسعة ✝'] },
+  { label: 'الغروب والنوم والستار', hours: ['صلاة الغروب', 'صلاة النوم', 'صلاة الستار', 'صلاة منتصف الليل'], roles: ['قراءة مزامير الغروب 📖', 'قراءة إنجيل الغروب ✝', 'قراءة مزامير النوم 📖', 'قراءة إنجيل النوم ✝', 'قراءة مزامير منتصف الليل 📖'] },
+  { label: 'القداس الإلهي', hours: ['القداس الإلهي'], roles: ['قراءة البولس 📜', 'قراءة الكاثوليكون 📜', 'قراءة الإبركسيس 📜', 'قراءة السنكسار 📖', 'قراءة مزمور القداس 📖', 'قراءة إنجيل القداس ✝'] },
+  { label: 'أسبوع الآلام', hours: ['بصخة نهارية (أسبوع الآلام)', 'بصخة مسائية (أسبوع الآلام)', 'الجمعة العظيمة', 'ليلة أبوغالمسيس'], roles: ['قراءة نبوات / أناجيل البصخة (أسبوع الآلام) 🕯️'] }
 ];
+const LITURGICAL_ROLES = ROLE_GROUPS.flatMap(g => g.roles);
 
 const DEFAULT_LITURGY_BOOKS = [
   { key: 'mass_basil', title: '⛪ القداس الباسيلي', category: 'القداس الإلهي' },
@@ -111,7 +122,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   const [bookText, setBookText] = useState('');
   const [savingBook, setSavingBook] = useState(false);
 
-  const todayISO = new Date().toISOString().split('T')[0];
+  const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const todayCoptic = getCopticMonthAndDay(todayISO);
 
   const [selectedCopticMonth, setSelectedCopticMonth] = useState(todayCoptic.month);
@@ -738,6 +749,54 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
           </div>
         </div>
 
+        {(() => {
+          const kat = katamerosAll.find(k => k.coptic_month === todayCoptic.month && Number(k.coptic_day) === Number(todayCoptic.day));
+          const todays = displayedSchedules.filter(x => x.service_date === todayISO);
+          const nextOnes = displayedSchedules.filter(x => x.service_date > todayISO).sort((a, b) => String(a.service_date).localeCompare(String(b.service_date))).slice(0, 2);
+          const rows = kat ? [
+            ['🕯️ إنجيل عشية', kat.vespers_gospel], ['🌅 إنجيل باكر', kat.matins_gospel], ['📜 البولس', kat.pauline],
+            ['📜 الكاثوليكون', kat.catholic], ['📜 الإبركسيس', kat.praxis], ['✝ المزمور وإنجيل القداس', kat.liturgy_psalm_gospel]
+          ].filter(r => r[1]) : [];
+          return (
+            <div className="grid md:grid-cols-2 gap-3">
+              <div className="bg-white border-2 border-amber-200 rounded-3xl p-3.5 md:p-4 space-y-2 shadow-sm">
+                <div className="flex justify-between items-center gap-2">
+                  <h3 className="text-sm font-black text-[#7a1c24]">📖 قراءات النهارده</h3>
+                  <button type="button" onClick={() => { setSelectedCopticMonth(todayCoptic.month); setSelectedCopticDay(todayCoptic.day); openCard('katameros', 'القطمارس السنوي'); }} className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-[11px] font-black text-amber-900 cursor-pointer">فتح القطمارس</button>
+                </div>
+                <div className="text-[11px] text-gray-500 font-bold">{todayCoptic.day} {todayCoptic.month}{kat?.day_title ? ` • ${kat.day_title}` : ''}</div>
+                {rows.length === 0 ? (
+                  <p className="text-gray-500 text-xs font-bold">لسه قراءات اليوم ده مش متسجلة في القطمارس{canEdit ? ' — ضيفها من كارت القطمارس.' : '.'}</p>
+                ) : rows.map(([t, v]) => (
+                  <div key={t} className="flex justify-between gap-3 text-xs border-b border-dashed border-gray-200 pb-1">
+                    <span className="font-black text-gray-700 shrink-0">{t}</span>
+                    <span className="text-gray-600 text-left line-clamp-2">{v}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="bg-white border-2 border-red-100 rounded-3xl p-3.5 md:p-4 space-y-2 shadow-sm">
+                <div className="flex justify-between items-center gap-2">
+                  <h3 className="text-sm font-black text-[#7a1c24]">{canEdit ? '📅 توزيع النهارده' : '📅 خدمتك النهارده'}</h3>
+                  <button type="button" onClick={() => openCard('schedule', 'جدول التوزيع والخدمات')} className="px-3 py-1.5 bg-red-50 border border-red-100 rounded-full text-[11px] font-black text-[#7a1c24] cursor-pointer">الجدول كله</button>
+                </div>
+                {todays.length === 0 ? <p className="text-gray-500 text-xs font-bold">مفيش توزيع النهارده.</p> : todays.map(t => (
+                  <div key={t.id} className="text-xs bg-[#f9ecee] rounded-xl p-2.5 space-y-0.5">
+                    <div className="font-black text-gray-900">{deacons.find(d => d.id === t.deacon_id)?.full_name || 'شماس'} <span className="text-[#7a1c24]">• {t.service_role}</span></div>
+                    <div className="text-gray-600">⛪ {t.event_title} • ⏰ {t.service_time} • {t.prayer_hour}</div>
+                    {t.reading_reference && <div className="text-amber-900 font-bold">📖 {t.reading_reference}</div>}
+                  </div>
+                ))}
+                {nextOnes.length > 0 && (
+                  <div className="pt-1 space-y-1">
+                    <div className="text-[11px] font-black text-gray-500">الجاي:</div>
+                    {nextOnes.map(t => <div key={t.id} className="text-[11px] text-gray-600">📅 {t.service_date} • {t.event_title}{canEdit ? ` • ${deacons.find(d => d.id === t.deacon_id)?.full_name || ''}` : ''}</div>)}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {effectiveCards.map(c => (
             <button
@@ -1035,7 +1094,12 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                   </select></div>
                 <div><Lbl>الدور في الخدمة</Lbl>
                   <select className={fieldCls} value={form.service_role} onChange={e => setForm({ ...form, service_role: e.target.value })}>
-                    {LITURGICAL_ROLES.map((r, i) => <option key={i} value={r}>{r}</option>)}
+                    {!LITURGICAL_ROLES.includes(form.service_role) && form.service_role && <option value={form.service_role}>{form.service_role}</option>}
+                    {[...ROLE_GROUPS].sort((x, y) => (y.hours.includes(form.prayer_hour) ? 1 : 0) - (x.hours.includes(form.prayer_hour) ? 1 : 0)).map(g => (
+                      <optgroup key={g.label} label={g.hours.includes(form.prayer_hour) ? `⭐ ${g.label} (مناسبة للصلاة المختارة)` : g.label}>
+                        {g.roles.map(r => <option key={r} value={r}>{r}</option>)}
+                      </optgroup>
+                    ))}
                   </select></div>
               </div>
             </div>
