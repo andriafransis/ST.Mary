@@ -5,6 +5,7 @@ import EventInvitationSender from './EventInvitationSender';
 import { canSendChurchInvitations } from '../../lib/permissions';
 import InvitationScannerModal from './InvitationScannerModal';
 import SeatMapPicker from './SeatMapPicker';
+import { openPrintWindow, escapeHtml } from '../../lib/printWindow';
 import {
   MailPlus,
   ScanLine,
@@ -18,7 +19,8 @@ import {
   Pencil,
   Trash2,
   X,
-  Armchair
+  Armchair,
+  Printer
 } from 'lucide-react';
 
 const normalizePhoneWa = (phone = '') => {
@@ -195,31 +197,49 @@ export default function PriestInvitationsTab({
     }
   };
 
+  const handlePrintLog = () => {
+    const tierTxt = tierFilter === 'vip' ? 'دعوات VIP' : tierFilter === 'general' ? 'دعوات عامة' : 'كل الفئات';
+    const stTxt = statusFilter === 'checked_in' ? 'تم الدخول' : statusFilter === 'sent' ? 'بانتظار الدخول' : 'كل الحالات';
+    const rows = filteredInvitations.map((inv, i) => `<tr>
+<td>${i + 1}</td><td class="r">${escapeHtml(inv.recipient_name || '')}</td><td class="r">${escapeHtml(inv.event_title || '')}</td>
+<td>${inv.invite_tier === 'vip' ? 'VIP' : 'عام'}</td><td>${escapeHtml(inv.seat_or_zone || '—')}</td>
+<td class="m">${escapeHtml(inv.qr_token || '')}</td><td>${inv.status === 'checked_in' ? 'دخل' : 'مرسلة'}</td></tr>`).join('');
+    const css = `@page{size:A4 landscape;margin:10mm}
+h1{text-align:center;font-size:20px;margin:6px 0 2px;color:#7a1c24}
+.sub{text-align:center;font-size:12px;font-weight:700;margin-bottom:8px;color:#444}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid #333;padding:6px 8px;text-align:center;vertical-align:middle}
+th{background:#7a1c24;color:#fff;font-weight:900;font-size:14px}
+td.r{text-align:right;font-weight:700}td.m{font-family:monospace;font-size:12px}
+tr:nth-child(even) td{background:#f6f1f1}`;
+    const html = `<h1>سجل الدعوات</h1><div class="sub">${tierTxt} — ${stTxt} — العدد: ${filteredInvitations.length} — ${new Date().toLocaleDateString('ar-EG')}</div>
+<table><thead><tr><th style="width:4%">م</th><th>المدعو</th><th>المناسبة</th><th>الفئة</th><th>المكان / الكرسي</th><th>كود QR</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>`;
+    openPrintWindow('سجل الدعوات', html, css);
+  };
+
   return (
     <div className="space-y-4 text-xs" dir="rtl">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-white p-3.5 rounded-2xl border shadow-2xs">
-          <span className="text-gray-500 block font-bold">إجمالي الدعوات</span>
-          <strong className="text-lg font-black text-[#7a1c24]">{stats.total}</strong>
-        </div>
-        <div className="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200 shadow-2xs">
-          <span className="text-amber-900 block font-bold flex items-center gap-1">
-            <Crown size={13} /> دعوات VIP
-          </span>
-          <strong className="text-lg font-black text-amber-950">{stats.vipCount}</strong>
-        </div>
-        <div className="bg-white p-3.5 rounded-2xl border shadow-2xs">
-          <span className="text-gray-500 block font-bold flex items-center gap-1">
-            <Users size={13} /> دعوات عامة
-          </span>
-          <strong className="text-lg font-black text-gray-800">{stats.generalCount}</strong>
-        </div>
-        <div className="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
-          <span className="text-emerald-900 block font-bold flex items-center gap-1">
-            <CheckCircle2 size={13} /> تم المسح / الحضور
-          </span>
-          <strong className="text-lg font-black text-emerald-800">{stats.attendedCount}</strong>
-        </div>
+        {[
+          { key: 'all', t: 'all', s: 'all', label: 'إجمالي الدعوات', val: stats.total, cls: 'bg-white border-gray-200', num: 'text-[#7a1c24]', icon: null },
+          { key: 'vip', t: 'vip', s: 'all', label: 'دعوات VIP', val: stats.vipCount, cls: 'bg-amber-50/70 border-amber-200', num: 'text-amber-950', icon: <Crown size={13} /> },
+          { key: 'general', t: 'general', s: 'all', label: 'دعوات عامة', val: stats.generalCount, cls: 'bg-white border-gray-200', num: 'text-gray-800', icon: <Users size={13} /> },
+          { key: 'checked', t: 'all', s: 'checked_in', label: 'تم المسح / الحضور', val: stats.attendedCount, cls: 'bg-emerald-50/70 border-emerald-200', num: 'text-emerald-800', icon: <CheckCircle2 size={13} /> }
+        ].map((c) => {
+          const active = tierFilter === c.t && statusFilter === c.s;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => { setTierFilter(c.t); setStatusFilter(c.s); setSearchTerm(''); }}
+              className={`text-right p-3.5 rounded-2xl border shadow-2xs cursor-pointer transition ${c.cls} ${active ? 'ring-2 ring-[#7a1c24] scale-[1.02]' : 'hover:shadow-md'}`}
+            >
+              <span className="text-gray-700 block font-bold flex items-center gap-1">{c.icon} {c.label}</span>
+              <strong className={`text-lg font-black ${c.num}`}>{c.val}</strong>
+              <span className="block text-[10px] text-gray-400 font-bold">{active ? 'معروض في السجل ↓' : 'اضغط للعرض'}</span>
+            </button>
+          );
+        })}
       </div>
 
       {canSendInvites ? (
@@ -263,6 +283,14 @@ export default function PriestInvitationsTab({
                 <ScanLine size={14} /> سكان QR
               </button>
             )}
+            <button
+              type="button"
+              onClick={handlePrintLog}
+              disabled={filteredInvitations.length === 0}
+              className="px-3 py-1.5 bg-[#7a1c24] hover:bg-[#5c1319] disabled:opacity-40 text-white rounded-xl font-black flex items-center gap-1 cursor-pointer"
+            >
+              <Printer size={13} /> طباعة / PDF (شيت)
+            </button>
             <button
               type="button"
               onClick={loadInvitations}
