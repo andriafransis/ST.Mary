@@ -60,15 +60,25 @@ const NO_CLASS_SERVICES = ['المعاشات', 'أصحاب معاشات', 'ال�
 
 const ALLOWED_SHEET_ROLES = new Set(['admin', 'priest', 'head_servant']);
 
+const keywordService = (text, role) => {
+  if (text.includes('معاش') || role === 'pension') return 'المعاشات';
+  if (text.includes('ابتدائي')) return 'ابتدائي';
+  if (text.includes('إعدادي') || text.includes('اعدادي')) return 'إعدادي';
+  if (text.includes('ثانوي')) return 'ثانوي';
+  if (text.includes('جامعة') || text.includes('خريج')) return 'جامعة وخريجين';
+  if (text.includes('اجتماع') || text.includes('شعب') || text.includes('رعية')) return 'الاجتماع العام';
+  return '';
+};
+
+// الخدمة المحفوظة صراحةً (service_stage) هي المرجع الأول: لو الأدمن غيّرها تفضل زي ما اختارها.
+// التخمين من باقي الحقول (الفصل/الوظيفة...) بيشتغل بس لو مفيش خدمة محفوظة.
 const detectUserService = (u) => {
-  const combined = `${u.detailed_stage || ''} ${u.service_stage || ''} ${u.assigned_class || ''} ${u.service_role || ''} ${u.job_title || ''}`;
-  if (combined.includes('معاش') || u.role === 'pension') return 'المعاشات';
-  if (combined.includes('ابتدائي')) return 'ابتدائي';
-  if (combined.includes('إعدادي') || combined.includes('اعدادي')) return 'إعدادي';
-  if (combined.includes('ثانوي')) return 'ثانوي';
-  if (combined.includes('جامعة') || combined.includes('خريج')) return 'جامعة وخريجين';
-  if (combined.includes('اجتماع') || combined.includes('شعب') || combined.includes('رعية')) return 'الاجتماع العام';
-  return (u.detailed_stage || u.service_stage || 'الاجتماع العام').trim();
+  const explicit = String(u.service_stage || '').trim();
+  if (explicit) return keywordService(explicit, u.role) || explicit;
+  const fromStage = keywordService(String(u.detailed_stage || ''), u.role);
+  if (fromStage) return fromStage;
+  const combined = `${u.assigned_class || ''} ${u.service_role || ''} ${u.job_title || ''}`;
+  return keywordService(combined, u.role) || String(u.detailed_stage || 'الاجتماع العام').trim();
 };
 
 const buildRowAddressSummary = (row) => {
@@ -111,7 +121,14 @@ export default function MasterCongregationSheet({
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [savingRowId, setSavingRowId] = useState(null);
-  const [sheetTitleNote, setSheetTitleNote] = useState('كشف افتقاد ومتابعة الرعية والخدام');
+  const TITLE_KEY = 'church_master_sheet_title';
+  const [sheetTitleNote, setSheetTitleNoteState] = useState(() => {
+    try { return localStorage.getItem(TITLE_KEY) || 'كشف افتقاد ومتابعة الرعية والخدام'; } catch { return 'كشف افتقاد ومتابعة الرعية والخدام'; }
+  });
+  const setSheetTitleNote = (v) => {
+    setSheetTitleNoteState(v);
+    try { localStorage.setItem(TITLE_KEY, v); } catch { /* ignore */ }
+  };
 
   const todayISO = new Date().toISOString().split('T')[0];
 
@@ -289,7 +306,7 @@ export default function MasterCongregationSheet({
       {
         service_stage: nextService,
         detailed_stage: noClass ? null : nextService,
-        assigned_class: noClass ? null : row.assigned_class
+        assigned_class: null
       },
       true
     );
