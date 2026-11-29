@@ -1412,7 +1412,7 @@ export default function PublicPage({
       )}
 
       {/* ───── المحتوى ───── */}
-      <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : '-mt-8'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
+      <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : 'mt-6'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
         <style>{openSection
           ? `@media (max-width: 767px){ header#top, #sec-services{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`
           : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} .pp-root{background-color:#2a0609 !important} }`}</style>
@@ -1458,9 +1458,10 @@ export default function PublicPage({
           return (
             <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[2rem] p-4 md:p-6 border border-amber-300/30 shadow-xl bg-linear-to-b from-[#6e1a22] to-[#45101a]">
               <Reveal>
-                <div className="flex items-center gap-2.5 mb-4 text-amber-200">
-                  <span className="h-px w-8 bg-amber-300/70" /><span aria-hidden>🧭</span>
+                <div className="flex items-center justify-center gap-3 mb-4 text-amber-300">
+                  <span className="text-xl font-black" aria-hidden>✝</span>
                   <h2 className="text-xl md:text-2xl font-black text-white">الخدمات الإلكترونية</h2>
+                  <span className="text-xl font-black" aria-hidden>✝</span>
                 </div>
                 {(() => {
                   const top = services.filter(sv => ['register', 'login', 'app'].includes(sv.key));
