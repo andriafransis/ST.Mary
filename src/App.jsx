@@ -1169,7 +1169,8 @@ function AppInner() {
 
   const handleAddService = async (srv) => {
     const { data } = await supabase.from('church_services').insert([srv]).select().single();
-    if (data) setChurchServices([data, ...churchServices]);
+    if (data) setChurchServices(prev => [data, ...prev]);
+    return data;
   };
   const handleUpdateService = async (u) => {
     const { id, created_at, ...clean } = u;
@@ -1180,7 +1181,7 @@ function AppInner() {
     const { data: gone, error } = await supabase.from('church_services').delete().eq('id', id).select('id');
     if (error) return alert('تعذر الحذف: ' + error.message);
     if (!gone || gone.length === 0) return alert('ماتحذفش: مفيش صلاحية حذف على جدول church_services. شغّل fix_church_services_rls.sql');
-    setChurchServices(churchServices.filter(s => s.id !== id));
+    setChurchServices(prev => prev.filter(s => s.id !== id));
   };
 
   const handleAddCategory = async (cat) => {

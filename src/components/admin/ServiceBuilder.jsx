@@ -1,0 +1,387 @@
+import { useEffect, useRef, useState } from 'react';
+import { Plus, X, Trash2, Edit3, Check, Layers, BookOpen, Clock, Users, Tag } from 'lucide-react';
+import { normalizeGroupStages } from '../ServiceGroupFeed';
+import { splitList } from '../../utils/churchHierarchy';
+import { useServiceTypes, saveServiceTypes } from '../../lib/serviceTypes';
+
+const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+const GENDERS = [
+  { v: 'عام (الكل: ذكور وإناث)', l: '👥 الكل' },
+  { v: 'ذكور / بنين فقط', l: '♂️ بنين' },
+  { v: 'إناث / بنات فقط', l: '♀️ بنات' },
+  { v: 'مقسمة (بنين / بنات)', l: '⚖️ مقسّمة' }
+];
+const ICONS = ['🏫', '📖', '📚', '✝️', '⛪', '🕊️', '🎶', '🧸', '🎓', '👨‍👩‍👧', '🏕️', '🙏'];
+
+const inputCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/25 focus:border-[#7a1c24]/50';
+const labelCls = 'block text-[11px] font-black text-gray-600 mb-1';
+
+function Section({ icon, title, hint, children }) {
+  return (
+    <section className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5">
+      <div className="flex items-center gap-1.5">
+        <span className="w-7 h-7 rounded-lg bg-[#7a1c24]/10 text-[#7a1c24] flex items-center justify-center">{icon}</span>
+        <div>
+          <h4 className="text-[13px] font-black text-gray-900 leading-tight">{title}</h4>
+          {hint && <p className="text-[10px] font-bold text-gray-500">{hint}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Chip({ children, onRemove, tone = 'amber' }) {
+  const tones = {
+    amber: 'bg-amber-100 text-amber-950',
+    wine: 'bg-[#7a1c24]/10 text-[#7a1c24]',
+    emerald: 'bg-emerald-100 text-emerald-950'
+  };
+  return (
+    <span className={`inline-flex items-center gap-1 pl-1.5 pr-2.5 py-1 rounded-full text-[11px] font-black ${tones[tone]}`}>
+      {children}
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="w-4 h-4 rounded-full hover:bg-black/10 flex items-center justify-center cursor-pointer" aria-label="مسح">
+          <X size={10} />
+        </button>
+      )}
+    </span>
+  );
+}
+
+// ───────── إدارة أنواع الخدمات (إضافة / مسح) ─────────
+function TypePicker({ value, onChange }) {
+  const types = useServiceTypes();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const persist = async (next) => {
+    setBusy(true);
+    const { error } = await saveServiceTypes(next);
+    setBusy(false);
+    if (error) setErr('تعذر الحفظ: ' + error.message);
+    else setErr('');
+    return !error;
+  };
+
+  const addType = async () => {
+    const v = name.trim();
+    if (!v) return;
+    if (types.includes(v)) { setErr('النوع ده موجود بالفعل.'); return; }
+    if (await persist([...types, v])) {
+      onChange(v);
+      setName('');
+      setAdding(false);
+    }
+  };
+
+  const removeType = async (t) => {
+    if (!confirm(`مسح نوع "${t}" من القائمة؟ (الخدمات المسجّلة بيه هتفضل زي ما هي)`)) return;
+    if (await persist(types.filter((x) => x !== t)) && value === t) onChange('');
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1.5">
+        {types.map((t) => {
+          const on = value === t;
+          return (
+            <span key={t} className={`inline-flex items-center rounded-full border text-[12px] font-black overflow-hidden ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-800 border-gray-300'}`}>
+              <button type="button" onClick={() => onChange(on ? '' : t)} className="px-3 py-1.5 cursor-pointer">{t}</button>
+              <button type="button" onClick={() => removeType(t)} className={`px-1.5 py-1.5 cursor-pointer ${on ? 'hover:bg-white/20' : 'hover:bg-red-50 text-red-700'}`} title="مسح النوع من القائمة">
+                <X size={11} />
+              </button>
+            </span>
+          );
+        })}
+        {!adding && (
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 border-dashed border-[#7a1c24]/40 text-[#7a1c24] text-[12px] font-black cursor-pointer hover:bg-[#7a1c24]/5">
+            <Plus size={12} /> نوع جديد
+          </button>
+        )}
+      </div>
+      {types.length === 0 && !adding && (
+        <p className="text-[11px] text-gray-500 font-bold">لسه مفيش أنواع. اضغط "نوع جديد" وأضف اللي تحبه (مثال: مدارس أحد، دراسة كتاب، خدمة عامة…).</p>
+      )}
+      {adding && (
+        <div className="flex gap-1.5">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addType(); } if (e.key === 'Escape') setAdding(false); }} placeholder="اسم النوع الجديد…" className={inputCls} />
+          <button type="button" disabled={busy} onClick={addType} className="px-4 rounded-xl bg-emerald-700 text-white font-black cursor-pointer disabled:opacity-50"><Check size={15} /></button>
+          <button type="button" onClick={() => { setAdding(false); setName(''); }} className="px-3 rounded-xl border bg-white cursor-pointer"><X size={15} /></button>
+        </div>
+      )}
+      {err && <p className="text-[11px] text-red-700 font-black">{err}</p>}
+    </div>
+  );
+}
+
+// ───────── إدخال "شرائح" (سنوات / خدام) ─────────
+function TagInput({ items, onChange, placeholder, tone }) {
+  const [val, setVal] = useState('');
+  const add = () => {
+    const parts = val.split(/[,،\n]/).map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return;
+    onChange([...new Set([...items, ...parts])]);
+    setVal('');
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex gap-1.5">
+        <input value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} placeholder={placeholder} className={inputCls} />
+        <button type="button" onClick={add} className="px-4 rounded-xl bg-[#7a1c24] text-white font-black cursor-pointer shrink-0"><Plus size={15} /></button>
+      </div>
+      {items.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {items.map((it, i) => <Chip key={it + i} tone={tone} onRemove={() => onChange(items.filter((_, k) => k !== i))}>{it}</Chip>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ───────── ① فورم الخدمة / الاجتماع ─────────
+export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, servantsList = [], saving }) {
+  const stages = normalizeGroupStages(form.stagesText);
+  const servants = splitList(form.servants_names);
+  const days = String(form.service_day || '').split(/[،,]/).map((x) => x.trim()).filter(Boolean);
+  const set = (patch) => setForm({ ...form, ...patch });
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <Section icon={<Tag size={14} />} title="نوع الخدمة واسمها" hint="النوع بتضيفه بنفسك وبيتحفظ في الداتابيز">
+        <TypePicker value={form.service_type || ''} onChange={(v) => set({ service_type: v })} />
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div>
+            <label className={labelCls}>اسم الخدمة / الاجتماع *</label>
+            <input required value={form.group_name} onChange={(e) => set({ group_name: e.target.value })} placeholder="مثال: حضانة / ابتدائي / شعب عام" className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>الترتيب</label>
+            <input type="number" min="1" value={form.sort_order} onChange={(e) => set({ sort_order: e.target.value })} className={`${inputCls} w-20 text-center`} />
+          </div>
+        </div>
+        <div>
+          <label className={labelCls}>الأيقونة</label>
+          <div className="flex flex-wrap items-center gap-1">
+            {ICONS.map((ic) => (
+              <button key={ic} type="button" onClick={() => set({ icon: ic })} className={`w-9 h-9 rounded-xl text-lg cursor-pointer border ${form.icon === ic ? 'border-[#7a1c24] bg-[#7a1c24]/10' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>{ic}</button>
+            ))}
+            <input value={form.icon} onChange={(e) => set({ icon: e.target.value })} className="w-14 h-9 text-center border border-gray-200 rounded-xl" aria-label="أيقونة مخصصة" />
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-2">
+          <div>
+            <label className={labelCls}>الهيكل</label>
+            <div className="grid grid-cols-2 rounded-xl border border-gray-200 overflow-hidden text-[12px] font-black">
+              <button type="button" onClick={() => set({ has_classes: true, icon: form.icon || '🏫' })} className={`py-2.5 cursor-pointer ${form.has_classes ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}>📚 له سنوات وفصول</button>
+              <button type="button" onClick={() => set({ has_classes: false, gender_target: 'عام (الكل: ذكور وإناث)' })} className={`py-2.5 cursor-pointer ${!form.has_classes ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}>🕊️ اجتماع واحد</button>
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>المخدومين</label>
+            <div className="grid grid-cols-4 rounded-xl border border-gray-200 overflow-hidden text-[11px] font-black">
+              {GENDERS.map((g) => (
+                <button key={g.v} type="button" onClick={() => set({ gender_target: g.v })} className={`py-2.5 cursor-pointer ${form.gender_target === g.v ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}>{g.l}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      {form.has_classes && (
+        <Section icon={<Layers size={14} />} title="السنوات / المراحل" hint="اكتب السنة واضغط Enter — تقدر تكتب كذا سنة مفصولة بفاصلة">
+          <TagInput items={stages} onChange={(arr) => set({ stagesText: arr.join(', ') })} placeholder="مثال: أولى ابتدائي" tone="wine" />
+        </Section>
+      )}
+
+      <Section icon={<Clock size={14} />} title="المواعيد">
+        <div className="flex flex-wrap gap-1">
+          {DAYS.map((d) => {
+            const on = days.includes(d);
+            return (
+              <button key={d} type="button" onClick={() => set({ service_day: (on ? days.filter((x) => x !== d) : [...days, d]).join('، ') })} className={`px-3 py-1.5 rounded-full text-[12px] font-black border cursor-pointer ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 border-gray-300'}`}>{d}</button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div><label className={labelCls}>من الساعة</label><input type="time" value={form.start_time || ''} onChange={(e) => set({ start_time: e.target.value })} className={inputCls} /></div>
+          <div><label className={labelCls}>إلى الساعة</label><input type="time" value={form.end_time || ''} onChange={(e) => set({ end_time: e.target.value })} className={inputCls} /></div>
+        </div>
+      </Section>
+
+      <Section icon={<Users size={14} />} title="المسؤولين" hint="اختيار من الخدام أو كتابة اسم">
+        <div>
+          <label className={labelCls}>⭐ أمين الخدمة</label>
+          <div className="flex gap-1.5">
+            <select value="" onChange={(e) => { if (e.target.value) set({ head_servant_name: e.target.value }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
+              <option value="">اختر…</option>
+              {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
+            </select>
+            <input value={form.head_servant_name || ''} onChange={(e) => set({ head_servant_name: e.target.value })} placeholder="اسم الأمين" className={inputCls} />
+          </div>
+        </div>
+        <div>
+          <label className={labelCls}>👥 الخدام</label>
+          <div className="flex gap-1.5">
+            <select value="" onChange={(e) => { const v = e.target.value; if (v && !servants.includes(v)) set({ servants_names: [...servants, v].join(', ') }); }} className="p-2.5 border border-gray-200 rounded-xl bg-gray-50 max-w-40 text-[12px]">
+              <option value="">+ خادم…</option>
+              {servantsList.map((sv) => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
+            </select>
+            <div className="flex-1"><TagInput items={servants} onChange={(arr) => set({ servants_names: arr.join(', ') })} placeholder="اكتب اسم خادم واضغط +" tone="amber" /></div>
+          </div>
+        </div>
+      </Section>
+
+      <div className="sticky bottom-2 z-10 flex gap-2 bg-white/90 backdrop-blur rounded-2xl border border-gray-200 p-2 shadow-lg">
+        <button type="submit" disabled={saving} className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer disabled:opacity-60">
+          {saving ? 'جاري الحفظ…' : editing ? '💾 حفظ التعديل' : '➕ حفظ الخدمة'}
+        </button>
+        {editing && <button type="button" onClick={onCancel} className="px-5 border rounded-xl bg-white font-black cursor-pointer">إلغاء</button>}
+      </div>
+    </form>
+  );
+}
+
+// ───────── ② فورم الفصول (إضافة عدة فصول مرة واحدة) ─────────
+export function ClassesForm({
+  groupsWithClasses, srvForm, setSrvForm, editingSrvId, years, priestsList = [],
+  classesHere = [], priestName, onSubmitMany, onCancelEdit, onEditClass, onDeleteClass
+}) {
+  const [bulk, setBulk] = useState('');
+  const taRef = useRef(null);
+  const set = (patch) => setSrvForm({ ...srvForm, ...patch });
+  const service = srvForm.stage_name || groupsWithClasses[0]?.group_name || '';
+  const names = bulk.split('\n').map((s) => s.trim()).filter(Boolean);
+
+  useEffect(() => { if (editingSrvId) setBulk(''); }, [editingSrvId]);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (editingSrvId) return onSubmitMany([String(srvForm.class_name || '').trim()].filter(Boolean));
+    onSubmitMany(names).then?.((ok) => { if (ok !== false) { setBulk(''); taRef.current?.focus(); } });
+  };
+
+  if (groupsWithClasses.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-6 text-center text-[12px] font-bold text-gray-500">
+        <BookOpen size={22} className="mx-auto mb-1.5 text-gray-400" />
+        أضف أولًا خدمة "لها سنوات وفصول" من الفورم اللي جنبها، وبعدها تقدر تضيف فصولها من هنا.
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Section icon={<BookOpen size={14} />} title={editingSrvId ? 'تعديل الفصل' : 'إضافة فصول'} hint="اختار الخدمة والسنة ثم اكتب كل فصل في سطر">
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className={labelCls}>الخدمة *</label>
+            <select required value={service} onChange={(e) => set({ stage_name: e.target.value, academic_year: '' })} className={inputCls}>
+              {groupsWithClasses.map((g, i) => <option key={g.id || i} value={g.group_name}>{g.icon || '🏫'} {g.group_name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>السنة / المرحلة</label>
+            <select value={srvForm.academic_year || ''} onChange={(e) => set({ academic_year: e.target.value })} className={inputCls}>
+              <option value="">بدون سنة محددة</option>
+              {years.map((y, i) => <option key={i} value={y}>{y}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {editingSrvId ? (
+          <div>
+            <label className={labelCls}>اسم الفصل *</label>
+            <input required value={srvForm.class_name} onChange={(e) => set({ class_name: e.target.value })} className={inputCls} />
+          </div>
+        ) : (
+          <div>
+            <label className={labelCls}>أسماء الفصول (كل فصل في سطر) *</label>
+            <textarea ref={taRef} rows={4} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'فصل مارمينا\nفصل مارجرجس\nفصل الأنبا أنطونيوس'} className={`${inputCls} resize-y font-bold`} />
+            {names.length > 1 && <p className="text-[10px] text-emerald-800 font-black mt-0.5">هيتضاف {names.length} فصول مرة واحدة</p>}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className={labelCls}>✝ الأب الكاهن</label>
+            <select value={srvForm.priest_id || ''} onChange={(e) => set({ priest_id: e.target.value })} className={inputCls}>
+              <option value="">بدون</option>
+              {priestsList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>النوع</label>
+            <div className="grid grid-cols-3 rounded-xl border border-gray-200 overflow-hidden text-[12px] font-black">
+              {['عام', 'بنين', 'بنات'].map((g) => (
+                <button key={g} type="button" onClick={() => set({ class_gender: g })} className={`py-2.5 cursor-pointer ${(srvForm.class_gender || 'عام') === g ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}>{g}</button>
+              ))}
+            </div>
+          </div>
+          <div><label className={labelCls}>أمين الفصل</label><input value={srvForm.head_servant_name || ''} onChange={(e) => set({ head_servant_name: e.target.value })} className={inputCls} /></div>
+          <div><label className={labelCls}>مساعد / خدام</label><input value={srvForm.vice_head_name || ''} onChange={(e) => set({ vice_head_name: e.target.value })} className={inputCls} /></div>
+        </div>
+        <div><label className={labelCls}>ميعاد وقاعة الفصل</label><input value={srvForm.meeting_time || ''} onChange={(e) => set({ meeting_time: e.target.value })} placeholder="مثال: الجمعة 10 ص — قاعة 2" className={inputCls} /></div>
+
+        <div className="flex gap-2">
+          <button type="submit" className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">
+            {editingSrvId ? '💾 حفظ التعديل' : names.length > 1 ? `➕ حفظ ${names.length} فصول` : '➕ حفظ الفصل'}
+          </button>
+          {editingSrvId && <button type="button" onClick={onCancelEdit} className="px-5 border rounded-xl bg-white font-black cursor-pointer">إلغاء</button>}
+        </div>
+      </Section>
+
+      <Section icon={<Layers size={14} />} title={`الفصول المضافة (${classesHere.length})`} hint={srvForm.academic_year ? `${service} ← ${srvForm.academic_year}` : service}>
+        {classesHere.length === 0 ? (
+          <p className="text-[11px] font-bold text-gray-500">لسه مفيش فصول هنا.</p>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {classesHere.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-2 py-1.5">
+                <div className="min-w-0">
+                  <p className="text-[12px] font-black text-gray-900 truncate">{c.class_name}</p>
+                  <p className="text-[10px] font-bold text-gray-500 truncate">{[priestName(c.priest_id), c.meeting_time].filter(Boolean).join(' • ')}</p>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  <button type="button" onClick={() => onEditClass(c)} className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>
+                  <button type="button" onClick={() => onDeleteClass(c)} className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer" title="مسح"><Trash2 size={13} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </form>
+  );
+}
+
+// ───────── قائمة الخدمات المضافة (تعديل / مسح سريع) ─────────
+export function ServicesQuickList({ groups, services, onEdit, onDelete, onPickForClasses }) {
+  if (!groups.length) return null;
+  return (
+    <Section icon={<Layers size={14} />} title={`الخدمات المضافة (${groups.length})`} hint="تعديل أو مسح أي خدمة من هنا">
+      <ul className="grid md:grid-cols-2 gap-2">
+        {groups.map((g, i) => {
+          const stages = normalizeGroupStages(g.stages);
+          const count = services.filter((s) => s.stage_name === g.group_name || stages.includes(s.stage_name)).length;
+          return (
+            <li key={g.id || i} className="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 bg-gray-50/60">
+              <span className="text-xl">{g.icon || '🏫'}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-black text-gray-900 truncate">{g.group_name}</p>
+                <p className="text-[10px] font-bold text-gray-500 truncate">
+                  {[g.service_type, g.has_classes !== false ? `${stages.length} سنوات • ${count} فصول` : 'اجتماع واحد'].filter(Boolean).join(' • ')}
+                </p>
+              </div>
+              {g.has_classes !== false && <button type="button" onClick={() => onPickForClasses(g)} className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-900 text-[11px] font-black cursor-pointer">+ فصل</button>}
+              <button type="button" onClick={() => onEdit(g, i)} className="p-1.5 rounded-lg bg-white border hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>
+              <button type="button" onClick={() => onDelete(g)} className="p-1.5 rounded-lg bg-white border text-red-700 hover:bg-red-50 cursor-pointer" title="مسح"><Trash2 size={13} /></button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}

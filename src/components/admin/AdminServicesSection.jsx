@@ -9,6 +9,7 @@ import {
   splitList,
   buildServiceHierarchy
 } from '../../utils/churchHierarchy';
+import { ServiceGroupForm, ClassesForm, ServicesQuickList } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
 
 export default function AdminServicesSection({
@@ -44,6 +45,8 @@ export default function AdminServicesSection({
   const [quickAssignByGroup, setQuickAssignByGroup] = useState({});
   const [assigningGroupKey, setAssigningGroupKey] = useState('');
   const [savingPriestTransfer, setSavingPriestTransfer] = useState(false);
+  const [savingGroup, setSavingGroup] = useState(false);
+  const [flash, setFlash] = useState('');
 
   const handleQuickAddYearFromCard = async (grp, rawYearName) => {
     if (requireAdminGuard && !requireAdminGuard()) return false;
@@ -98,36 +101,77 @@ export default function AdminServicesSection({
       start_time: grpForm.start_time || '',
       end_time: grpForm.end_time || '',
       stages: stagesArr,
+      service_type: (grpForm.service_type || '').trim() || null,
       sort_order: Number(grpForm.sort_order || dbServiceGroups.length + 1)
     };
     if (!payload.group_name) return alert('اكتب اسم الخدمة أو الاجتماع');
 
-    if (editingGrpId) {
-      const { data, error } = await supabase.from('service_groups').update(payload).eq('id', editingGrpId).select().single();
-      if (error) return alert('خطأ في التعديل: ' + error.message);
-      if (data) {
+    const run = (body) => (editingGrpId
+      ? supabase.from('service_groups').update(body).eq('id', editingGrpId).select().single()
+      : supabase.from('service_groups').insert([body]).select().single());
+
+    setSavingGroup(true);
+    let missingTypeCol = false;
+    let { data, error } = await run(payload);
+    if (error && /service_type/i.test(error.message || '')) {
+      // عمود نوع الخدمة لسه متضافش في الداتابيز: احفظ باقي البيانات وبلّغ الأدمن
+      const { service_type, ...rest } = payload;
+      missingTypeCol = Boolean(service_type);
+      ({ data, error } = await run(rest));
+    }
+    setSavingGroup(false);
+    if (error) return alert((editingGrpId ? 'خطأ في التعديل: ' : 'خطأ في الإضافة: ') + error.message);
+
+    if (data) {
+      if (editingGrpId) {
         setDbServiceGroups(dbServiceGroups.map(g => (g.id === editingGrpId ? data : g)).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)));
         setEditingGrpId(null);
         setGrpForm({ ...emptyGroup, sort_order: dbServiceGroups.length + 1 });
-        if (onRefresh) await onRefresh();
-      }
-    } else {
-      const { data, error } = await supabase.from('service_groups').insert([payload]).select().single();
-      if (error) return alert('خطأ في الإضافة (تأكد من تشغيل SQL جدول service_groups): ' + error.message);
-      if (data) {
+      } else {
         const cleanExisting = dbServiceGroups.filter(g => g.id);
         setDbServiceGroups([...cleanExisting, data].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)));
         if (data.has_classes !== false) {
-          setSrvForm(prev => ({
-            ...prev,
-            stage_name: data.group_name,
-            academic_year: stagesArr[0] || ''
-          }));
+          setSrvForm(prev => ({ ...prev, stage_name: data.group_name, academic_year: stagesArr[0] || '' }));
         }
         setGrpForm({ ...emptyGroup, sort_order: cleanExisting.length + 2 });
-        if (onRefresh) await onRefresh();
       }
+      setFlash(
+        `تم حفظ "${data.group_name}" ✅` +
+        (data.has_classes !== false && !editingGrpId ? ' — تقدر تضيف فصولها من الجهة التانية.' : '') +
+        (missingTypeCol ? ' (نوع الخدمة ما اتحفظش: شغّل ملف service_type.sql في Supabase مرة واحدة.)' : '')
+      );
+      setTimeout(() => setFlash(''), 7000);
+      if (onRefresh) await onRefresh();
     }
+  };
+
+  const buildClassPayload = (rawName) => {
+    const yearTag = String(srvForm.academic_year || '').trim();
+    const baseClassName = String(rawName || '').trim();
+    const fullClassTitle = yearTag && !baseClassName.includes(yearTag) ? `${yearTag} - ${baseClassName}` : baseClassName;
+    const finalClassName = srvForm.class_gender && srvForm.class_gender !== 'عام' && !fullClassTitle.includes(srvForm.class_gender)
+      ? `${fullClassTitle} (${srvForm.class_gender})` : fullClassTitle;
+    const { class_gender, academic_year, ...cleanSrv } = srvForm;
+    const chosen = srvForm.stage_name || groupsWithClasses[0]?.group_name || '';
+    return { ...cleanSrv, class_name: finalClassName, stage_name: yearTag || chosen, priest_id: srvForm.priest_id || null };
+  };
+
+  const handleSaveClasses = async (names) => {
+    if (requireAdminGuard && !requireAdminGuard()) return false;
+    const chosen = srvForm.stage_name || groupsWithClasses[0]?.group_name || '';
+    if (!chosen) { alert('أضف أولاً خدمة لها فصول ثم اخترها هنا'); return false; }
+    if (!names.length) { alert('اكتب اسم فصل واحد على الأقل'); return false; }
+    const keep = { ...emptyService, stage_name: chosen, academic_year: srvForm.academic_year || '', priest_id: srvForm.priest_id || '' };
+    if (editingSrvId) {
+      await persistServiceUpdate({ ...buildClassPayload(names[0]), id: editingSrvId });
+      setEditingSrvId(null);
+    } else {
+      for (const n of names) await onAddService(buildClassPayload(n));
+      setFlash(`تم حفظ ${names.length} ${names.length === 1 ? 'فصل' : 'فصول'} ✅`);
+      setTimeout(() => setFlash(''), 5000);
+    }
+    setSrvForm(keep);
+    return true;
   };
 
   const handleDeleteServiceGroup = async (grp) => {
@@ -284,6 +328,15 @@ export default function AdminServicesSection({
   const selectedClassServiceObj = groupsWithClasses.find(g => g.group_name === chosenClassServiceName);
   const selectedServiceHierarchy = buildServiceHierarchy(chosenClassServiceName, effectiveGroups, services);
   const selectedServantTagsInForm = splitList(grpForm.servants_names);
+  const classesInSelection = (() => {
+    const yr = srvForm.academic_year
+      ? selectedServiceHierarchy.years.find(y => y.yearName === srvForm.academic_year)
+      : null;
+    const list = yr
+      ? (yr.dbClasses || [])
+      : selectedServiceHierarchy.allClasses.filter(c => !c.isVirtual && c.rawClass).map(c => c.rawClass);
+    return list.filter(Boolean);
+  })();
   const priestTransferHierarchy = buildServiceHierarchy(priestTransferForm.serviceName, effectiveGroups, services);
 
   return (
@@ -350,6 +403,7 @@ export default function AdminServicesSection({
               service_day: grp.service_day || '',
               start_time: grp.start_time || '',
               end_time: grp.end_time || '',
+              service_type: grp.service_type || '',
               stagesText: normalizeGroupStages(grp.stages).join(', '),
               sort_order: grp.sort_order || idx + 1
             });
@@ -496,200 +550,65 @@ export default function AdminServicesSection({
       )}
 
       {servicesSubTab === 'add' && isAdmin && (
-        <div className="grid lg:grid-cols-2 gap-3">
-          <div className="bg-amber-50/50 p-4 rounded-3xl border-2 border-amber-300 space-y-3 font-bold shadow-2xs">
-            <h3 className="text-sm font-extrabold flex items-center gap-1.5 text-[#7a1c24]">
-              <Layers size={15} /> {editingGrpId ? '✏️ تعديل الخدمة / الاجتماع' : '① أولاً: إضافة خدمة أو اجتماع والسنوات الدراسية التابعة لها'}
-            </h3>
-            <form onSubmit={handleSaveServiceGroup} className="space-y-2.5">
-              <input required placeholder="اسم الخدمة (مثال: خدمة ابتدائي / حضانة / شعب عام) *" className="w-full p-2.5 border rounded-xl bg-white" value={grpForm.group_name} onChange={e => setGrpForm({ ...grpForm, group_name: e.target.value })} />
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  className="p-2.5 border rounded-xl bg-white"
-                  value={grpForm.has_classes ? 'yes' : 'no'}
-                  onChange={e => {
-                    const hasCls = e.target.value === 'yes';
-                    setGrpForm({
-                      ...grpForm,
-                      has_classes: hasCls,
-                      icon: hasCls ? '🏫' : '🕊️',
-                      gender_target: !hasCls ? 'عام (الكل: ذكور وإناث)' : grpForm.gender_target
-                    });
-                  }}
-                >
-                  <option value="yes">📚 خدمة لها سنوات / فصول بداخلها</option>
-                  <option value="no">🕊️ اجتماع عام / خدمة بدون فصول</option>
-                </select>
-                <select className="p-2.5 border rounded-xl bg-white" value={grpForm.gender_target || 'عام (الكل: ذكور وإناث)'} onChange={e => setGrpForm({ ...grpForm, gender_target: e.target.value })}>
-                  <option value="عام (الكل: ذكور وإناث)">👥 عام (الكل: ذكور وإناث)</option>
-                  <option value="ذكور / بنين فقط">♂️ ذكور / بنين فقط</option>
-                  <option value="إناث / بنات فقط">♀️ إناث / بنات فقط</option>
-                  <option value="أطفال (بنين وبنات)">🧸 أطفال (بنين وبنات)</option>
-                  <option value="مقسمة (بنين / بنات)">⚖️ مقسمة (بنين / بنات)</option>
-                </select>
-              </div>
-
-              <div className="bg-white p-2.5 rounded-2xl border space-y-2">
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-1">⭐ أمين الخدمة / المسؤول (اختيار أو كتابة):</label>
-                  <div className="flex gap-1.5">
-                    <select
-                      className="p-2 border rounded-xl bg-gray-50 text-[11px] max-w-36"
-                      value=""
-                      onChange={e => { if (e.target.value) setGrpForm({ ...grpForm, head_servant_name: e.target.value }); }}
-                    >
-                      <option value="">-- اختر أمين --</option>
-                      {servantsList.map(sv => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
-                    </select>
-                    <input placeholder="اسم أمين الخدمة..." className="flex-1 p-2 border rounded-xl bg-white" value={grpForm.head_servant_name || ''} onChange={e => setGrpForm({ ...grpForm, head_servant_name: e.target.value })} />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-[10px] text-gray-600">👥 الخدام بالخدمة (اختيار متعدد أو كتابة):</label>
-                  <div className="flex gap-1.5">
-                    <select
-                      className="p-2 border rounded-xl bg-gray-50 text-[11px] max-w-36"
-                      value=""
-                      onChange={e => {
-                        const v = e.target.value;
-                        if (!v) return;
-                        const cur = splitList(grpForm.servants_names);
-                        if (!cur.includes(v)) setGrpForm({ ...grpForm, servants_names: [...cur, v].join(', ') });
-                      }}
-                    >
-                      <option value="">+ إضافة خادم --</option>
-                      {servantsList.map(sv => <option key={sv.id} value={sv.full_name}>{sv.full_name}</option>)}
-                    </select>
-                    <input placeholder="أسماء الخدام (مفصولة بفاصلة)..." className="flex-1 p-2 border rounded-xl bg-white" value={grpForm.servants_names || ''} onChange={e => setGrpForm({ ...grpForm, servants_names: e.target.value })} />
-                  </div>
-                  {selectedServantTagsInForm.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {selectedServantTagsInForm.map((name, i) => (
-                        <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-950 rounded-lg text-[10px]">
-                          {name}
-                          <button type="button" onClick={() => setGrpForm({ ...grpForm, servants_names: selectedServantTagsInForm.filter((_, idx) => idx !== i).join(', ') })} className="text-red-700 hover:text-red-900 cursor-pointer"><X size={10} /></button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <div className="col-span-2 sm:col-span-2">
-                  <label className="block text-[10px] text-gray-600 mb-0.5">أيام الخدمة (اختر يوم أو أكتر)</label>
-                  <div className="flex flex-wrap gap-1">
-                    {['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'].map(d => {
-                      const cur = String(grpForm.service_day || '').split(/[،,]/).map(x => x.trim()).filter(Boolean);
-                      const on = cur.includes(d);
-                      return (
-                        <button key={d} type="button"
-                          onClick={() => {
-                            const next = on ? cur.filter(x => x !== d) : [...cur, d];
-                            setGrpForm({ ...grpForm, service_day: next.join('، ') });
-                          }}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black border cursor-pointer ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700'}`}>
-                          {d}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">من الساعة</label>
-                  <input type="time" className="w-full p-2 border rounded-xl bg-white" value={grpForm.start_time || ''} onChange={e => setGrpForm({ ...grpForm, start_time: e.target.value })} />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">إلى الساعة</label>
-                  <input type="time" className="w-full p-2 border rounded-xl bg-white" value={grpForm.end_time || ''} onChange={e => setGrpForm({ ...grpForm, end_time: e.target.value })} />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">الأيقونة</label>
-                  <input placeholder="🏫" className="w-full p-2 border rounded-xl bg-white text-center" value={grpForm.icon} onChange={e => setGrpForm({ ...grpForm, icon: e.target.value })} />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">الترتيب</label>
-                  <input type="number" min="1" className="w-full p-2 border rounded-xl bg-white text-center" value={grpForm.sort_order} onChange={e => setGrpForm({ ...grpForm, sort_order: e.target.value })} />
-                </div>
-              </div>
-              <input placeholder="السنوات الدراسية أو المراحل الفرعية (مثال: أولى ابتدائي, ثانية ابتدائي أو KG 1, KG 2)" className="w-full p-2.5 border rounded-xl bg-white font-normal" value={grpForm.stagesText} onChange={e => setGrpForm({ ...grpForm, stagesText: e.target.value })} />
-              <div className="flex gap-2">
-                <button type="submit" className="flex-1 py-2.5 bg-[#7a1c24] text-white rounded-xl cursor-pointer shadow">{editingGrpId ? 'حفظ التعديل' : '+ حفظ الخدمة / الاجتماع'}</button>
-                {editingGrpId && <button type="button" onClick={() => { setEditingGrpId(null); setGrpForm({ ...emptyGroup, sort_order: effectiveGroups.length + 1 }); }} className="px-4 py-2 border rounded-xl bg-white">إلغاء</button>}
-              </div>
-            </form>
+        <div className="space-y-3">
+          {flash && <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-2xl px-4 py-2.5 font-black">{flash}</div>}
+          <div className="grid lg:grid-cols-2 gap-3 items-start">
+            <div className="space-y-2">
+              <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">
+                {editingGrpId ? '✏️ تعديل الخدمة / الاجتماع' : '① الخدمة أو الاجتماع'}
+              </h3>
+              <ServiceGroupForm
+                form={grpForm}
+                setForm={setGrpForm}
+                editing={Boolean(editingGrpId)}
+                saving={savingGroup}
+                servantsList={servantsList}
+                onSubmit={handleSaveServiceGroup}
+                onCancel={() => { setEditingGrpId(null); setGrpForm({ ...emptyGroup, sort_order: effectiveGroups.length + 1 }); }}
+              />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">② الفصول التابعة للخدمة</h3>
+              <ClassesForm
+                groupsWithClasses={groupsWithClasses}
+                srvForm={srvForm}
+                setSrvForm={setSrvForm}
+                editingSrvId={editingSrvId}
+                years={selectedServiceHierarchy.years.map(y => y.yearName)}
+                priestsList={priestsList}
+                classesHere={classesInSelection}
+                priestName={(id) => priestsList.find(p => p.id === id)?.full_name || ''}
+                onSubmitMany={handleSaveClasses}
+                onCancelEdit={() => { setEditingSrvId(null); setSrvForm({ ...emptyService, stage_name: chosenClassServiceName, academic_year: srvForm.academic_year || '' }); }}
+                onEditClass={(c) => { setEditingSrvId(c.id); setSrvForm({ ...emptyService, ...c, stage_name: chosenClassServiceName, academic_year: srvForm.academic_year || '', class_gender: 'عام' }); }}
+                onDeleteClass={(c) => { if (onDeleteService && confirm(`مسح الفصل "${c.class_name}"؟`)) onDeleteService(c.id); }}
+              />
+            </div>
           </div>
-
-          <form
-            id="add-class-form"
-            onSubmit={e => {
-              e.preventDefault();
-              if (requireAdminGuard && !requireAdminGuard()) return;
-              const chosenServiceName = srvForm.stage_name || groupsWithClasses[0]?.group_name || '';
-              if (!chosenServiceName) return alert('أضف أولاً خدمة لها فصول ثم اخترها هنا');
-
-              const yearTag = String(srvForm.academic_year || '').trim();
-              const baseClassName = String(srvForm.class_name || '').trim();
-              const fullClassTitle = yearTag && !baseClassName.includes(yearTag) ? `${yearTag} - ${baseClassName}` : baseClassName;
-              const finalClassName = srvForm.class_gender && srvForm.class_gender !== 'عام' && !fullClassTitle.includes(srvForm.class_gender)
-                ? `${fullClassTitle} (${srvForm.class_gender})` : fullClassTitle;
-
-              const { class_gender, academic_year, ...cleanSrv } = srvForm;
-              const payload = { ...cleanSrv, class_name: finalClassName, stage_name: yearTag || chosenServiceName, priest_id: srvForm.priest_id || null };
-              if (editingSrvId) { persistServiceUpdate({ ...payload, id: editingSrvId }); setEditingSrvId(null); }
-              else { onAddService(payload); }
-              setSrvForm({ ...emptyService, stage_name: chosenServiceName, academic_year: yearTag });
+          <ServicesQuickList
+            groups={effectiveGroups.filter(g => g.id)}
+            services={services}
+            onEdit={(grp, idx) => {
+              setEditingGrpId(grp.id);
+              setGrpForm({
+                group_name: grp.group_name,
+                icon: grp.icon || '🏫',
+                gender_target: grp.gender_target || 'عام (الكل: ذكور وإناث)',
+                has_classes: grp.has_classes !== false,
+                head_servant_name: grp.head_servant_name || '',
+                servants_names: grp.servants_names || '',
+                service_day: grp.service_day || '',
+                start_time: grp.start_time || '',
+                end_time: grp.end_time || '',
+                service_type: grp.service_type || '',
+                stagesText: normalizeGroupStages(grp.stages).join(', '),
+                sort_order: grp.sort_order || idx + 1
+              });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="bg-white p-4 rounded-3xl border space-y-2.5 font-bold shadow-2xs"
-          >
-            <h3 className="text-sm font-extrabold flex items-center gap-1 text-[#7a1c24]">
-              <BookOpen size={15} /> {editingSrvId ? '✏️ تعديل الفصل' : '② ثانياً: إضافة فصل (باسم قديس مثلاً) وربطه بالخدمة والسنة الدراسية'}
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] text-gray-600 mb-0.5">① الخدمة *</label>
-                <select required className="w-full p-2.5 border rounded-xl bg-amber-50/50" value={chosenClassServiceName} onChange={e => setSrvForm({ ...srvForm, stage_name: e.target.value, academic_year: '' })}>
-                  <option value="">-- اختر الخدمة * --</option>
-                  {groupsWithClasses.map((g, i) => <option key={g.id || i} value={g.group_name}>{g.icon || '🏫'} {g.group_name} ({g.gender_target || 'عام'})</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] text-gray-600 mb-0.5">② العام الدراسي / المرحلة الفرعية</label>
-                <select className="w-full p-2.5 border rounded-xl bg-white" value={srvForm.academic_year || ''} onChange={e => setSrvForm({ ...srvForm, academic_year: e.target.value })}>
-                  <option value="">-- عام / بدون سنة محددة --</option>
-                  {selectedServiceHierarchy.years.map((yr, yIdx) => <option key={yIdx} value={yr.yearName}>{yr.yearName}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] text-gray-600 mb-0.5">③ اسم الفصل *</label>
-                <input required placeholder="مثال: فصل مارمينا / مارجرجس *" className="w-full p-2.5 border rounded-xl" value={srvForm.class_name} onChange={e => setSrvForm({ ...srvForm, class_name: e.target.value })} />
-              </div>
-              <div>
-                <label className="block text-[10px] text-gray-600 mb-0.5">الأب الكاهن</label>
-                <select className="w-full p-2.5 border rounded-xl bg-amber-50/40" value={srvForm.priest_id || ''} onChange={e => setSrvForm({ ...srvForm, priest_id: e.target.value })}>
-                  <option value="">-- الكاهن --</option>
-                  {priestsList.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                </select>
-              </div>
-            </div>
-            {selectedClassServiceObj?.gender_target?.includes('متقسمة') && (
-              <p className="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200">💡 الخدمة المختارة ({selectedClassServiceObj.group_name}) مقسّمة — حدد النوع (بنين / بنات)</p>
-            )}
-            <div className="grid grid-cols-3 gap-2">
-              <select className="p-2.5 border rounded-xl bg-white" value={srvForm.class_gender || 'عام'} onChange={e => setSrvForm({ ...srvForm, class_gender: e.target.value })}>
-                <option value="عام">👥 عام</option><option value="بنين">♂️ بنين</option><option value="بنات">♀️ بنات</option>
-              </select>
-              <input placeholder="أمين الفصل / الخدمة" className="p-2.5 border rounded-xl" value={srvForm.head_servant_name} onChange={e => setSrvForm({ ...srvForm, head_servant_name: e.target.value })} />
-              <input placeholder="مساعد / خدام الفصل" className="p-2.5 border rounded-xl" value={srvForm.vice_head_name} onChange={e => setSrvForm({ ...srvForm, vice_head_name: e.target.value })} />
-            </div>
-            <div className="flex gap-2">
-              <input placeholder="ميعاد وقاعة الفصل" className="flex-1 p-2.5 border rounded-xl" value={srvForm.meeting_time} onChange={e => setSrvForm({ ...srvForm, meeting_time: e.target.value })} />
-              <button type="submit" className="px-4 py-2.5 bg-[#7a1c24] text-white rounded-xl shadow cursor-pointer">{editingSrvId ? 'حفظ التعديل' : 'حفظ الفصل للخدمة'}</button>
-              {editingSrvId && <button type="button" onClick={() => { setEditingSrvId(null); setSrvForm(emptyService); }} className="px-3 border rounded-xl">إلغاء</button>}
-            </div>
-          </form>
+            onDelete={handleDeleteServiceGroup}
+            onPickForClasses={(grp) => { setEditingSrvId(null); setSrvForm({ ...emptyService, stage_name: grp.group_name, head_servant_name: '' }); }}
+          />
         </div>
       )}
 
@@ -801,7 +720,8 @@ export default function AdminServicesSection({
                               service_day: grp.service_day || '',
                               start_time: grp.start_time || '',
                               end_time: grp.end_time || '',
-                              stagesText: normalizeGroupStages(grp.stages).join(', '),
+                              service_type: grp.service_type || '',
+              stagesText: normalizeGroupStages(grp.stages).join(', '),
                               sort_order: grp.sort_order || idx + 1
                             });
                             setServicesSubTab('add');
