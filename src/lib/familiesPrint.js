@@ -1,5 +1,6 @@
 // طباعة شيت الأسر المستترة (PDF من نافذة الطباعة) + تصدير Excel (CSV بترميز UTF-8)
 import { escapeHtml } from './richText';
+import { FAMILY_SECTIONS, fmtValue, fmtDate } from './familyFields';
 
 const dash = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : String(v));
 const num = (v) => Number(v) || 0;
@@ -30,14 +31,21 @@ export function buildColumns({ priestsList = [], attachments = [], confidential 
     { key: 'case', label: 'رقم الحالة', w: 52, get: f => f.case_number },
     { key: 'name', label: 'اسم رب الأسرة', w: 140, get: f => f.head_name, strong: true },
     { key: 'phone', label: 'التليفون', w: 92, get: f => f.phone },
-    { key: 'dob', label: 'السن', w: 40, get: f => ageFromDob(f.dob) },
+    { key: 'dob', label: 'تاريخ الميلاد', w: 70, get: f => fmtDate(f.dob) },
+    { key: 'age', label: 'السن', w: 36, get: f => ageFromDob(f.dob) },
+    { key: 'nid', label: 'الرقم القومي', w: 100, get: f => f.national_id },
+    { key: 'marital', label: 'الحالة الاجتماعية', w: 70, get: f => f.marital_status },
     { key: 'qual', label: 'المؤهل', w: 80, get: f => f.head_qualification },
     { key: 'job', label: 'العمل', w: 90, get: f => f.job },
     { key: 'spouse', label: 'الزوج / الزوجة', w: 130, get: f => f.spouse_full_name },
     { key: 'sphone', label: 'تليفونه/ها', w: 90, get: f => f.spouse_phone },
     { key: 'sjob', label: 'عمله/ها', w: 80, get: f => f.spouse_job },
     { key: 'area', label: 'المنطقة', w: 90, get: f => f.area },
-    { key: 'housing', label: 'السكن', w: 80, get: f => f.housing },
+    { key: 'addr', label: 'العنوان بالتفصيل', w: 150, get: f => [f.street, f.building_no && `عمارة ${f.building_no}`, f.floor_no && `دور ${f.floor_no}`, f.apartment_no && `شقة ${f.apartment_no}`, f.landmark, f.address].filter(Boolean).join(' - ') },
+    { key: 'housing', label: 'نوع السكن', w: 80, get: f => f.housing },
+    { key: 'rent', label: 'الإيجار', w: 60, get: f => num(f.rent_amount), money: true },
+    { key: 'income', label: 'الدخل الشهري', w: 70, get: f => num(f.monthly_income), money: true },
+    { key: 'incsrc', label: 'مصدر الدخل', w: 90, get: f => f.income_source },
     { key: 'level', label: 'التصنيف', w: 90, get: f => f.poverty_level },
     { key: 'exp', label: 'مصاريف الشهر', w: 70, get: f => num(f.monthly_expenses), money: true },
     { key: 'aid', label: 'الدعم الشهري', w: 70, get: f => (f.needs_monthly_aid ? num(f.monthly_aid_amount) : num(f.monthly_aid_amount)), money: true },
@@ -165,13 +173,21 @@ export function printFamilyFile(f, { attachments = [], priestName = '', confiden
   const needs = Object.entries(confidential?.care_profile?.needs || {}).filter(([, v]) => v?.on);
   const kids = (f.children || []).map((c, i) => `<tr><td class="c">${i + 1}</td><td>${escapeHtml(dash(c.child_name))}</td><td class="c">${escapeHtml(dash(ageFromDob(c.dob)))}</td><td>${escapeHtml(dash(c.stage))}</td><td>${escapeHtml(dash(c.marital_status))}</td><td>${c.has_disability ? escapeHtml(dash(c.disability_details || 'نعم')) : '—'}</td></tr>`).join('');
   const atts = attachments.map(a => `<li>${escapeHtml(a.attachment_type || '')}: ${escapeHtml(a.file_name || '')}</li>`).join('');
+  const sectionsHtml = FAMILY_SECTIONS.map(sec => {
+    const cells = sec.fields.map(fd => {
+      const val = fmtValue(f, fd) || '';
+      const extra = fd.ageOf && ageFromDob(f[fd.key]) !== '' ? ` (${ageFromDob(f[fd.key])} سنة)` : '';
+      const wide = fd.type === 'textarea' ? ' wide' : '';
+      return `<div class="kv${wide}"><span>${escapeHtml(fd.label)}</span><b>${escapeHtml(dash(val + extra))}</b></div>`;
+    }).join('');
+    const names = sec.id === 'head' ? `<div class="kv wide"><span>الاسم الرباعي</span><b>${escapeHtml(dash(f.head_name))}</b></div>`
+      : sec.id === 'spouse' ? `<div class="kv wide"><span>الاسم الرباعي</span><b>${escapeHtml(dash(f.spouse_full_name))}</b></div>` : '';
+    const extraRow = sec.id === 'money' ? `<div class="kv"><span>التصنيف</span><b>${escapeHtml(dash(f.poverty_level))}</b></div><div class="kv"><span>الكاهن المسؤول</span><b>${escapeHtml(dash(priestName))}</b></div>` : '';
+    return `<h2>${escapeHtml(sec.title.replace(/^\S+\s/, ''))}</h2><div class="grid">${names}${cells}${extraRow}</div>`;
+  }).join('');
   const html = `
 <div class="hd"><div><h1>ملف الأسرة #${escapeHtml(f.case_number)} — ${escapeHtml(f.head_name)}</h1><div class="sub">${escapeHtml(churchName)} • ${escapeHtml(new Date().toLocaleDateString('ar-EG'))}</div></div>${confidential ? '<span class="conf">🔒 سري</span>' : ''}</div>
-<h2>بيانات رب الأسرة</h2><div class="grid">${row('الاسم', f.head_name)}${row('التليفون', f.phone)}${row('تاريخ الميلاد', f.dob)}${row('السن', ageFromDob(f.dob))}${row('المؤهل', f.head_qualification)}${row('العمل', f.job)}</div>
-<h2>بيانات الزوج / الزوجة</h2><div class="grid">${row('الاسم', f.spouse_full_name)}${row('التليفون', f.spouse_phone)}${row('تاريخ الميلاد', f.spouse_dob)}${row('السن', ageFromDob(f.spouse_dob))}${row('المؤهل', f.spouse_qualification)}${row('العمل', f.spouse_job)}</div>
-<h2>السكن والحالة المادية</h2><div class="grid">${row('المنطقة', f.area)}${row('نوع المنطقة', f.area_type)}${row('السكن', f.housing)}${row('التصنيف', f.poverty_level)}${row('مصاريف الشهر', `${num(f.monthly_expenses)} ج.م`)}${row('الدعم الشهري المطلوب', `${num(f.monthly_aid_amount)} ج.م`)}${row('الكاهن المسؤول', priestName)}</div>
-<div class="kv wide"><span>احتياجات البيت</span><b>${escapeHtml(dash(f.house_needs))}</b></div>
-<div class="kv wide"><span>ملاحظات البحث</span><b>${escapeHtml(dash(f.case_notes))}</b></div>
+${sectionsHtml}
 <h2>الأبناء (${(f.children || []).length})</h2>
 ${kids ? `<table><thead><tr><th>#</th><th>الاسم</th><th>السن</th><th>المرحلة</th><th>الحالة الاجتماعية</th><th>إعاقة / ملاحظة</th></tr></thead><tbody>${kids}</tbody></table>` : '<p class="muted">لا يوجد أبناء مسجلون</p>'}
 <h2>المرفقات (${attachments.length})</h2>${atts ? `<ul>${atts}</ul>` : '<p class="muted">لا توجد مرفقات</p>'}
@@ -189,7 +205,7 @@ h2.cf { color:#4c1d95; border-color:#c4b5fd; }
 .kv { border:1px solid #e5e7eb; border-radius:8px; padding:5px 8px; background:#faf7f2; }
 .kv span { display:block; color:#6b7280; font-size:10px; }
 .kv b { font-size:12px; }
-.kv.wide { margin-top:6px; }
+.kv.wide { margin-top:6px; grid-column: 1 / -1; }
 .muted { color:#9ca3af; }
 .sign { display:flex; justify-content:space-between; margin-top:40px; font-weight:700; }
 td, th { font-size: 11px; }

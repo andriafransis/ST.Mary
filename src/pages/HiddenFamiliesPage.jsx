@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activityLogger';
+import { FAMILY_SECTIONS, ALL_FIELDS, DATE_KEYS, NUMBER_KEYS, emptyNewFields, fmtValue, validateFamily } from '../lib/familyFields';
 import { buildColumns, exportCsv, printFamiliesSheet, printFamilyFile, ageFromDob } from '../lib/familiesPrint';
 import {
   ShieldAlert, UserPlus, Search, Lock, Paperclip, Upload,
@@ -40,7 +41,8 @@ const makeEmptyFamily = () => ({
   spouse_phone: '', spouse_dob: '', spouse_qualification: '', spouse_job: '',
   area: '', area_type: 'منطقة شعبية', poverty_level: 'حالة مستترة', housing: 'إيجار جديد',
   monthly_expenses: 0, needs_monthly_aid: false, monthly_aid_amount: 0,
-  house_needs: '', case_notes: '', children: [], pendingAttachments: []
+  house_needs: '', case_notes: '', children: [], pendingAttachments: [],
+  ...emptyNewFields()
 });
 
 export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh }) {
@@ -228,6 +230,8 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
       .join(' ');
 
     if (!head_name) return alert('أدخل الاسم الرباعي لرب الأسرة');
+    const vErr = validateFamily(famForm);
+    if (vErr) return alert('⚠️ ' + vErr);
 
     const chosenPriestId =
       famForm.priest_id ||
@@ -254,11 +258,14 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
         head_name,
         spouse_full_name,
         case_notes: combinedNotes,
-        dob: famForm.dob || null,
-        spouse_dob: famForm.spouse_dob || null,
         monthly_expenses: Number(famForm.monthly_expenses || 0),
         monthly_aid_amount: Number(famForm.monthly_aid_amount || 0)
       };
+      DATE_KEYS.forEach(k => { payload[k] = famForm[k] || null; });
+      NUMBER_KEYS.forEach(k => {
+        if (k === 'monthly_expenses' || k === 'monthly_aid_amount') return;
+        payload[k] = famForm[k] === '' || famForm[k] === null || famForm[k] === undefined ? null : Number(famForm[k]);
+      });
 
       if (editingFamId) {
         const { data: fam, error } = await supabase
@@ -350,7 +357,10 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
 
       if (onRefresh) await onRefresh();
     } catch (err) {
-      alert('تعذر حفظ البيانات: ' + err.message);
+      const m = String(err.message || '');
+      alert(/column|schema cache/i.test(m)
+        ? 'تعذر الحفظ: قاعدة البيانات ناقصها أعمدة جديدة. شغّل ملف family_fields.sql في Supabase (SQL Editor) مرة واحدة وجرّب تاني.\n\n' + m
+        : 'تعذر حفظ البيانات: ' + m);
     } finally {
       setSaving(false);
     }
@@ -375,8 +385,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
       spouse_second: f.spouse_second || sParts[1] || '',
       spouse_third: f.spouse_third || sParts[2] || '',
       spouse_fourth: f.spouse_fourth || sParts.slice(3).join(' ') || '',
-      dob: f.dob || '',
-      spouse_dob: f.spouse_dob || '',
+      ...Object.fromEntries(ALL_FIELDS.map(fd => [fd.key, f[fd.key] === null || f[fd.key] === undefined ? (fd.key === 'housing' ? 'إيجار جديد' : '') : f[fd.key]])),
       children: f.children || [],
       pendingAttachments: []
     });
@@ -527,6 +536,67 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
     if (name.includes('مستقر')) return { bar: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-900', ring: 'border-emerald-200' };
     return { bar: 'bg-slate-400', badge: 'bg-slate-100 text-slate-800', ring: 'border-slate-200' };
   };
+
+  const ageNow = (v) => {
+    if (!v) return '';
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return '';
+    const t = new Date();
+    let a = t.getFullYear() - d.getFullYear();
+    if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a -= 1;
+    return a;
+  };
+  const expenseSum = () => ['exp_rent', 'exp_utilities', 'exp_food', 'exp_medical', 'exp_education', 'exp_debts']
+    .reduce((s, k) => s + (Number(famForm[k]) || 0), 0);
+
+  const renderFamilySection = (sec, bare = false) => (
+    <div className={bare ? 'space-y-2' : `p-3 rounded-2xl border space-y-2 ${sec.tone}`}>
+      {!bare && <strong className="block text-gray-900">{sec.title}</strong>}
+      <div className={`grid grid-cols-2 ${sec.cols} gap-2.5`}>
+        {sec.fields.map(fd => {
+          const val = famForm[fd.key] ?? '';
+          const cls = `w-full p-2.5 border rounded-xl bg-white font-normal ${fd.ltr ? 'text-left' : ''}`;
+          const onCh = (v) => setFamForm(prev => {
+            const next = { ...prev, [fd.key]: v };
+            if (fd.key === 'monthly_aid_amount') next.needs_monthly_aid = Number(v) > 0;
+            return next;
+          });
+          return (
+            <div key={fd.key} className={fd.span === 2 ? 'col-span-2' : ''}>
+              <label className="block mb-1 text-[11px] text-gray-600">
+                {fd.label}{fd.required ? ' *' : ''}
+                {fd.ageOf && val && ageNow(val) !== '' && <span className="mr-1 text-emerald-700">({ageNow(val)} سنة)</span>}
+              </label>
+              {fd.type === 'select' ? (
+                <select className={cls} value={val} onChange={e => onCh(e.target.value)}>
+                  <option value="">— اختر —</option>
+                  {fd.options.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+              ) : fd.type === 'textarea' ? (
+                <textarea rows="3" className={cls} value={val} onChange={e => onCh(e.target.value)} />
+              ) : (
+                <input
+                  type={fd.type === 'tel' ? 'tel' : fd.type}
+                  min={fd.type === 'number' ? 0 : undefined}
+                  maxLength={fd.maxLength}
+                  required={fd.required}
+                  inputMode={fd.type === 'number' || fd.maxLength ? 'numeric' : undefined}
+                  className={cls}
+                  value={val}
+                  onChange={e => onCh(e.target.value)}
+                />
+              )}
+              {fd.total && (
+                <button type="button" onClick={() => onCh(String(expenseSum()))} className="mt-1 text-[10px] font-black text-amber-800 underline cursor-pointer">
+                  احسب من البنود ({expenseSum().toLocaleString('en-US')})
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   const pendingRequestsCount = editRequests.filter(r => r.status !== 'done').length;
 
@@ -857,18 +927,17 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               </div>
             </div>
 
-            <div className="grid md:grid-cols-4 gap-2">
-              <input required placeholder="تليفون رب الأسرة *" className="p-2.5 border rounded-xl" value={famForm.phone} onChange={e => setFamForm({ ...famForm, phone: e.target.value })} />
-              <input type="date" className="p-2.5 border rounded-xl" value={famForm.dob} onChange={e => setFamForm({ ...famForm, dob: e.target.value })} />
-              <input placeholder="المؤهل" className="p-2.5 border rounded-xl" value={famForm.head_qualification} onChange={e => setFamForm({ ...famForm, head_qualification: e.target.value })} />
-              <input placeholder="العمل" className="p-2.5 border rounded-xl" value={famForm.job} onChange={e => setFamForm({ ...famForm, job: e.target.value })} />
-            </div>
+            {renderFamilySection(FAMILY_SECTIONS[0])}
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-pink-50/40 p-3 rounded-2xl border border-pink-100">
-              <input placeholder="اسم الزوج/الزوجة الأول" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_first} onChange={e => setFamForm({ ...famForm, spouse_first: e.target.value })} />
-              <input placeholder="الاسم الثاني" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_second} onChange={e => setFamForm({ ...famForm, spouse_second: e.target.value })} />
-              <input placeholder="تليفون الزوج/الزوجة" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_phone} onChange={e => setFamForm({ ...famForm, spouse_phone: e.target.value })} />
-              <input placeholder="عمل الزوج/الزوجة" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_job} onChange={e => setFamForm({ ...famForm, spouse_job: e.target.value })} />
+            <div className="space-y-2 bg-pink-50/40 p-3 rounded-2xl border border-pink-100">
+              <label className="block text-[#7a1c24]">💍 الاسم الرباعي للزوج / الزوجة</label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <input placeholder="الأول" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_first} onChange={e => setFamForm({ ...famForm, spouse_first: e.target.value })} />
+                <input placeholder="الثاني" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_second} onChange={e => setFamForm({ ...famForm, spouse_second: e.target.value })} />
+                <input placeholder="الثالث" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_third} onChange={e => setFamForm({ ...famForm, spouse_third: e.target.value })} />
+                <input placeholder="الرابع" className="p-2.5 border rounded-xl bg-white" value={famForm.spouse_fourth} onChange={e => setFamForm({ ...famForm, spouse_fourth: e.target.value })} />
+              </div>
+              {renderFamilySection(FAMILY_SECTIONS[1], true)}
             </div>
 
             <div className="bg-amber-50 p-3 rounded-2xl border space-y-2">
@@ -917,14 +986,17 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               ))}
             </div>
 
-            <div className="grid md:grid-cols-4 gap-2.5 bg-emerald-50/40 p-3 rounded-2xl border border-emerald-200">
-              <input required placeholder="المنطقة / الشارع *" className="p-2.5 border rounded-xl bg-white" value={famForm.area} onChange={e => setFamForm({ ...famForm, area: e.target.value })} />
-              <select className="p-2.5 border rounded-xl bg-white" value={famForm.poverty_level} onChange={e => setFamForm({ ...famForm, poverty_level: e.target.value })}>
+            {renderFamilySection(FAMILY_SECTIONS[2])}
+
+            <div className="space-y-1">
+              <label className="block text-gray-700">🏷️ تصنيف الحالة</label>
+              <select className="w-full sm:max-w-xs p-2.5 border rounded-xl bg-white" value={famForm.poverty_level} onChange={e => setFamForm({ ...famForm, poverty_level: e.target.value })}>
                 {categoryNames.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
               </select>
-              <input type="number" min="0" placeholder="المصاريف الشهرية" className="p-2.5 border rounded-xl bg-white" value={famForm.monthly_expenses || ''} onChange={e => setFamForm({ ...famForm, monthly_expenses: e.target.value })} />
-              <input type="number" min="0" placeholder="الدعم الشهري المطلوب" className="p-2.5 border rounded-xl bg-white" value={famForm.monthly_aid_amount || ''} onChange={e => setFamForm({ ...famForm, monthly_aid_amount: e.target.value, needs_monthly_aid: Number(e.target.value) > 0 })} />
             </div>
+
+            {renderFamilySection(FAMILY_SECTIONS[3])}
+            {renderFamilySection(FAMILY_SECTIONS[4])}
 
             <div className="bg-indigo-50/50 p-3.5 rounded-2xl border border-indigo-200 space-y-2.5">
               <strong className="text-indigo-950 flex items-center gap-1.5">
@@ -1134,19 +1206,23 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 bg-[#fbfaf7] p-3 rounded-2xl border">
-              <div>📞 التليفون: {inspectFamily.phone}</div>
-              <div>📍 المنطقة: {inspectFamily.area}</div>
-              <div>💼 العمل: {inspectFamily.job || '—'}</div>
-              <div>🏠 السكن: {inspectFamily.housing || '—'}</div>
-              <div>💍 الزوج/الزوجة: {inspectFamily.spouse_full_name || '—'}</div>
-              <div>🎓 المؤهل: {inspectFamily.head_qualification || '—'}</div>
-              <div>🎂 السن: {ageFromDob(inspectFamily.dob) || '—'}</div>
-              <div>📞 تليفون الزوج/ة: {inspectFamily.spouse_phone || '—'}</div>
-              <div>🏷️ التصنيف: {inspectFamily.poverty_level || '—'}</div>
-              <div className="col-span-2">🧰 احتياجات البيت: {inspectFamily.house_needs || '—'}</div>
-              <div className="col-span-2">📝 ملاحظات البحث: {inspectFamily.case_notes || '—'}</div>
-              <div>💰 المصاريف / الدعم: {inspectFamily.monthly_expenses || 0} / {inspectFamily.monthly_aid_amount || 0} ج.م</div>
+              <div className="col-span-2">👤 رب الأسرة: {inspectFamily.head_name || '—'}</div>
+              <div className="col-span-2">💍 الزوج/الزوجة: {inspectFamily.spouse_full_name || '—'}</div>
+              <div className="col-span-2">🏷️ التصنيف: {inspectFamily.poverty_level || '—'}</div>
             </div>
+            {FAMILY_SECTIONS.map(sec => (
+              <div key={sec.id} className="space-y-1">
+                <strong className="text-[#7a1c24] block">{sec.title}</strong>
+                <div className="grid grid-cols-2 gap-1.5 bg-[#fbfaf7] p-3 rounded-2xl border font-normal">
+                  {sec.fields.map(fd => (
+                    <div key={fd.key} className={fd.type === 'textarea' ? 'col-span-2' : ''}>
+                      <span className="text-gray-500">{fd.label}: </span>
+                      <strong className="text-gray-900">{fmtValue(inspectFamily, fd) || '—'}{fd.ageOf && inspectFamily[fd.key] && ageFromDob(inspectFamily[fd.key]) !== '' ? ` (${ageFromDob(inspectFamily[fd.key])} سنة)` : ''}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
             {(inspectFamily.children || []).length > 0 && (
               <div className="space-y-1">
                 <strong className="text-gray-800 block">الأبناء ({inspectFamily.children.length}):</strong>
