@@ -584,9 +584,9 @@ export default function PublicPage({
   // الضغط على كارت قسم بيفتح «تابة» فيها القسم ده لوحده، بدل ما الصفحة تنزل تحت
   const [openSection, setOpenSection] = useState(null);
   // بعد فتح تابة: ننزل لحد شريط التابات (تحت الهيدر) بحيث القسم يبان على طول
-  const scrollToTabs = () => setTimeout(() => {
-    const el = document.getElementById('pp-mobile-tabs');
-    if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 56), behavior: 'auto' });
+  const scrollToTabs = (id) => setTimeout(() => {
+    const el = id ? document.getElementById(id) : null;
+    window.scrollTo({ top: el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70) : 0, behavior: 'auto' });
   }, 30);
   const goTo = (anchor) => {
     const isDesktop = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
@@ -600,11 +600,11 @@ export default function PublicPage({
       else window.history.pushState({ ppView: anchor }, '');
     } catch { /* ignore */ }
     setOpenSection(anchor);
-    scrollToTabs();
+    scrollToTabs(null);
   };
   const closeSection = () => {
     setOpenSection(null);
-    scrollToTabs();
+    scrollToTabs('sec-services');
     try { if (window.history.state?.ppView) window.history.back(); } catch { /* ignore */ }
   };
   useEffect(() => {
@@ -1382,27 +1382,11 @@ export default function PublicPage({
         </div>
       )}
 
-      {/* موبايل: شريط تابات ثابت تحت الهيدر — كل الأقسام ظاهرة من غير سكرول */}
-      {navItems.length > 0 && (
-        <div id="pp-mobile-tabs" className="md:hidden sticky top-14 z-30 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-3 py-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={closeSection}
-              className={`px-3 py-1.5 rounded-full text-[11.5px] font-black cursor-pointer border transition ${!openSection ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200'}`}>🏠 الرئيسية</button>
-            {navItems.map(n => (
-              <button key={n.anchor} type="button" onClick={() => goTo(n.anchor)}
-                className={`px-3 py-1.5 rounded-full text-[11.5px] font-black cursor-pointer border transition ${openSection === n.anchor ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200'}`}>
-                <span aria-hidden>{n.icon}</span> {n.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* ───── المحتوى ───── */}
-      <main className="max-w-6xl mx-auto w-full px-4 md:px-5 py-10 md:py-14 space-y-12 md:space-y-16 flex-1">
-        {openSection && (
-          <style>{`@media (max-width: 767px){ main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`}</style>
-        )}
+      <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-10 md:py-14 ${openSection ? 'mt-0' : '-mt-8'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
+        <style>{openSection
+          ? `@media (max-width: 767px){ header#top, #sec-services{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`
+          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} }`}</style>
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">تعذر تحميل بيانات الصفحة: {loadError}</span>
@@ -1451,7 +1435,7 @@ export default function PublicPage({
                       )}
                       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                         {rest.map(sv => (
-                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-2.5 rounded-2xl text-white bg-linear-to-br ${sv.cls} shadow hover:shadow-md hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1 text-center min-h-[4.5rem]`}>
+                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-2.5 rounded-2xl text-white bg-linear-to-br ${sv.cls} ${openSection === sv.key ? 'ring-4 ring-amber-300 scale-[1.03]' : ''} shadow hover:shadow-md hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1 text-center min-h-[4.5rem]`}>
                             <span className="text-xl leading-none" aria-hidden>{sv.icon}</span>
                             <strong className="block text-[10.5px] sm:text-xs font-black leading-tight">{sv.title}</strong>
                           </button>
@@ -1464,6 +1448,13 @@ export default function PublicPage({
             </section>
           );
         })()}
+
+        {openSection && (
+          <div id="pp-section-start" className="md:hidden -mt-3 flex items-center gap-2">
+            <button type="button" onClick={closeSection} className="px-4 py-2 rounded-xl bg-[#7a1c24] text-white text-xs font-black cursor-pointer shadow">↩ رجوع للرئيسية</button>
+            <span className="text-xs font-black text-[#7a1c24] truncate">{navItems.find(n => n.anchor === openSection)?.full}</span>
+          </div>
+        )}
 
         {sections.filter(s => s.key !== 'summary').map(renderSection)}
 
