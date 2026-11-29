@@ -1519,15 +1519,6 @@ function AppInner() {
                 <span className="hidden sm:inline">خروج</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(prev => !prev)}
-                className="lg:hidden p-2 bg-amber-400 text-[#4a0e13] rounded-xl font-black cursor-pointer shadow-xs"
-                aria-label="فتح قائمة الشاشات"
-              >
-                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-              </button>
-
               {showNotifSummary && (
                 <div className="absolute left-0 top-12 w-80 sm:w-96 bg-white text-gray-900 rounded-2xl shadow-2xl border border-amber-300 p-3.5 space-y-2 z-50 text-xs max-h-[75dvh] overflow-y-auto">
                   <div className="flex justify-between items-center border-b pb-2">
@@ -1633,7 +1624,7 @@ function AppInner() {
             </div>
           </div>
 
-          <div className="bg-[#5a1218]/75 border-t border-white/10 relative">
+          <div className="hidden lg:block bg-[#5a1218]/75 border-t border-white/10 relative">
             <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center gap-2">
               {navOpenGroup && <button type="button" aria-label="إغلاق" onClick={() => setNavOpenGroup('')} className="fixed inset-0 z-40 cursor-default" />}
               {navGroupsView.map((g) => {
@@ -1695,62 +1686,87 @@ function AppInner() {
             </div>
           </div>
 
-          {mobileMenuOpen && (
-            <div className="lg:hidden bg-[#4a0e13] border-t border-white/15 px-3 py-3 shadow-xl max-h-[70dvh] overflow-y-auto space-y-3">
-              {navGroupsView.map(g => (
-                <div key={g.id}>
-                  <p className="text-[10px] text-amber-200/80 font-black mb-1.5">{g.label}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {g.screens.map(scr => {
-                      const isActive = !extraScreen && currentScr === scr;
+          {/* موبايل: شريط سفلي ثابت + ورقة «المزيد» بكل الشاشات */}
+          {(() => {
+            const flat = [
+              ...navGroupsView.flatMap(g => [
+                ...g.screens.map(scr => ({ id: scr, extra: false, label: APP_SCREEN_LABELS[scr] || scr })),
+                ...(g.extras ? [
+                  { id: 'edu_center', extra: true, label: canManageEduCenter ? '🎓 إدارة المركز التعليمي' : '🎓 المركز التعليمي' },
+                  { id: 'joseph_arimathea', extra: true, label: '🕊️ يوسف الرامي' }
+                ] : [])
+              ])
+            ];
+            const isOn = (it) => (it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id));
+            const primary = flat.slice(0, 4);
+            const activeOutside = flat.some(isOn) && !primary.some(isOn);
+            const badge = (it) => (it.id === 'approvals' ? pendingCount : it.id === 'parent_panel' ? myPendingChildRequests.length : 0);
+            const split = (label) => {
+              const parts = String(label).trim().split(' ');
+              return parts.length > 1 && !/[\u0600-\u06FFA-Za-z0-9]/.test(parts[0]) ? [parts[0], parts.slice(1).join(' ')] : ['•', label];
+            };
+            const go = (it) => { setMobileMenuOpen(false); if (it.extra) selectExtra(it.id); else selectScreen(it.id); };
+            return (
+              <>
+                {mobileMenuOpen && (
+                  <>
+                    <button type="button" aria-label="إغلاق" onClick={() => setMobileMenuOpen(false)} className="lg:hidden fixed inset-0 z-40 bg-black/50 cursor-default" />
+                    <div className="lg:hidden fixed inset-x-0 bottom-0 z-[45] bg-[#4a0e13] rounded-t-3xl border-t border-white/15 shadow-2xl px-3 pt-4 pb-24 max-h-[78dvh] overflow-y-auto space-y-4">
+                      <div className="mx-auto w-10 h-1 rounded-full bg-white/30" />
+                      {navGroupsView.map(g => {
+                        const gItems = flat.filter(it => (it.extra ? g.extras : g.screens.includes(it.id)));
+                        return (
+                          <div key={g.id}>
+                            <p className="text-[11px] text-amber-200/90 font-black mb-1.5">{g.label}</p>
+                            <div className="grid grid-cols-2 gap-2">
+                              {gItems.map(it => {
+                                const on = isOn(it);
+                                const n = badge(it);
+                                return (
+                                  <button key={(it.extra ? 'x-' : 's-') + it.id} type="button" onClick={() => go(it)}
+                                    className={`px-3 py-3 rounded-2xl text-xs font-bold flex items-center justify-between gap-1 cursor-pointer text-right ${on ? 'bg-amber-400 text-[#4a0e13] font-black' : 'bg-white/10 text-white'}`}>
+                                    <span>{it.label}</span>
+                                    {n > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{n}</span>}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#4a0e13] border-t border-white/15 shadow-[0_-4px_16px_rgba(0,0,0,0.25)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                  <div className="grid grid-cols-5">
+                    {primary.map(it => {
+                      const on = isOn(it) && !mobileMenuOpen;
+                      const [ico, txt] = split(it.label);
+                      const n = badge(it);
                       return (
-                        <button
-                          key={scr}
-                          type="button"
-                          onClick={() => selectScreen(scr)}
-                          className={`px-3 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-1 cursor-pointer text-right ${
-                            isActive ? 'bg-amber-400 text-[#4a0e13] font-black' : 'bg-white/10 text-white'
-                          }`}
-                        >
-                          <span className="truncate">{APP_SCREEN_LABELS[scr] || scr}</span>
-                          {scr === 'approvals' && pendingCount > 0 && (
-                            <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{pendingCount}</span>
-                          )}
+                        <button key={(it.extra ? 'x-' : 's-') + it.id} type="button" onClick={() => go(it)}
+                          className={`relative flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer ${on ? 'text-amber-300' : 'text-white/80'}`}>
+                          <span className="text-lg leading-none">{ico}</span>
+                          <span className="text-[10px] font-black leading-tight truncate max-w-full px-1">{txt}</span>
+                          {n > 0 && <span className="absolute top-1 right-3 px-1 min-w-4 text-center bg-red-600 text-white rounded-full text-[9px] font-black">{n}</span>}
+                          {on && <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-amber-300" />}
                         </button>
                       );
                     })}
-                    {g.extras && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => selectExtra('edu_center')}
-                          className={`px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                            extraScreen === 'edu_center' ? 'bg-amber-400 text-[#4a0e13] font-black' : 'bg-white/10 text-white'
-                          }`}
-                        >
-                          <GraduationCap size={14} className="shrink-0" />
-                          <span className="truncate">{canManageEduCenter ? 'إدارة المركز التعليمي' : 'المركز التعليمي'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => selectExtra('joseph_arimathea')}
-                          className={`px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                            extraScreen === 'joseph_arimathea' ? 'bg-amber-400 text-[#4a0e13] font-black' : 'bg-red-700/80 text-white'
-                          }`}
-                        >
-                          <HeartHandshake size={14} className="shrink-0" />
-                          <span className="truncate">يوسف الرامي</span>
-                        </button>
-                      </>
-                    )}
+                    <button type="button" onClick={() => setMobileMenuOpen(prev => !prev)}
+                      className={`relative flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer ${mobileMenuOpen || activeOutside ? 'text-amber-300' : 'text-white/80'}`}>
+                      <span className="text-lg leading-none">{mobileMenuOpen ? '✕' : '☰'}</span>
+                      <span className="text-[10px] font-black leading-tight">المزيد</span>
+                      {activeOutside && !mobileMenuOpen && <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-amber-300" />}
+                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                </nav>
+              </>
+            );
+          })()}
         </header>
 
-        <main className="screen-root flex-1 w-full p-3 sm:p-5 md:p-6 max-w-6xl mx-auto">
+        <main className="screen-root flex-1 w-full p-3 sm:p-5 md:p-6 pb-24 lg:pb-6 max-w-6xl mx-auto">
           <Suspense fallback={<div className="py-16 text-center text-sm font-bold text-gray-500">جاري التحميل...</div>}>
           {extraScreen === 'edu_center' && (
             <EducationalCenterManager currentUser={currentUser} todayISO={todayISO} />
