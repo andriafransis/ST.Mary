@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, ArrowDown, Eye, EyeOff, Save, RotateCcw, Smartphone, Monitor, Upload } from 'lucide-react';
-import { useServiceCards } from '../../lib/serviceCards';
+import { ArrowUp, ArrowDown, Eye, EyeOff, Save, RotateCcw, Smartphone, Monitor, Upload, Plus, Trash2 } from 'lucide-react';
+import { useServiceCards, saveServiceCards } from '../../lib/serviceCards';
 import { useDeviceLayout, saveDeviceLayout, EMPTY_BG, EMPTY_CARD, bgStyle } from '../../lib/deviceLayout';
 import MobileNavEditor from './MobileNavEditor';
 import LiveStreamEditor from './LiveStreamEditor';
@@ -11,18 +11,18 @@ const input = 'w-full p-2.5 border rounded-xl bg-white text-xs font-bold';
 const SHADOWS = [{ id: 'default', label: 'عادي' }, { id: 'none', label: 'بدون شادو' }, { id: 'strong', label: 'شادو قوي' }];
 
 // إطار المعاينة الحيّة: الصفحة العامة الحقيقية بعرض الجهاز، بتستقبل المسودة قبل الحفظ
-function LivePreview({ device, draft }) {
+function LivePreview({ device, draft, cards }) {
   const ref = useRef(null);
   const isMobile = device === 'mobile';
   const W = isMobile ? 390 : 1280; const H = isMobile ? 760 : 800; const S = isMobile ? 0.82 : 0.5;
   const src = `${import.meta.env.BASE_URL}?pp_preview=1`;
-  const send = () => { try { ref.current?.contentWindow?.postMessage({ type: 'pp-draft', deviceLayout: draft }, window.location.origin); } catch { /* ignore */ } };
-  useEffect(() => { send(); /* eslint-disable-next-line */ }, [draft]);
+  const send = () => { try { ref.current?.contentWindow?.postMessage({ type: 'pp-draft', deviceLayout: draft, serviceCards: cards }, window.location.origin); } catch { /* ignore */ } };
+  useEffect(() => { send(); /* eslint-disable-next-line */ }, [draft, cards]);
   useEffect(() => () => { try { sessionStorage.removeItem('pp_open_section'); } catch { /* ignore */ } }, []);
   return (
     <div className="bg-white p-4 rounded-3xl border shadow-sm xl:sticky xl:top-20">
       <p className="text-[11px] font-black text-gray-500 mb-2">👁️ معاينة حيّة — {isMobile ? 'شاشة موبايل' : 'شاشة كمبيوتر'} (بتتغيّر وأنت بتعدّل، والحفظ بينزّلها للناس)</p>
-      <div className={`mx-auto overflow-hidden border-gray-800 bg-gray-900 ${isMobile ? 'rounded-[2rem] border-[6px]' : 'rounded-xl border-4'}`} style={{ width: W * S + (isMobile ? 12 : 8), height: H * S + (isMobile ? 12 : 8) }}>
+      <div dir="ltr" className={`mx-auto overflow-hidden border-gray-800 bg-gray-900 ${isMobile ? 'rounded-[2rem] border-[6px]' : 'rounded-xl border-4'}`} style={{ width: W * S + (isMobile ? 12 : 8), height: H * S + (isMobile ? 12 : 8) }}>
         <iframe ref={ref} title="معاينة" src={src} onLoad={send} style={{ width: W, height: H, border: 0, transform: `scale(${S})`, transformOrigin: 'top left', background: '#fff' }} />
       </div>
     </div>
@@ -39,7 +39,11 @@ const BG_TYPES = [
 export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
   const isMobile = device === 'mobile';
   const saved = useDeviceLayout();
-  const shared = useServiceCards();
+  const savedShared = useServiceCards();
+  const [sc, setSc] = useState(savedShared);
+  const shared = sc;
+  const [form, setForm] = useState({ icon: '📌', title: '', url: '' });
+  useEffect(() => { setSc(savedShared); }, [savedShared]);
   const [all, setAll] = useState(saved);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,7 +61,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
     ];
     const order = cur.order?.length ? cur.order : shared.order || [];
     const pos = (k) => { const i = order.indexOf(k); return i < 0 ? 999 : i; };
-    return merged.map((c, i) => ({ ...c, title: shared.labels?.[c.key] || c.title, _i: i }))
+    return merged.map((c, i) => ({ ...c, baseTitle: c.title, title: shared.labels?.[c.key] || c.title, _i: i }))
       .sort((a, b) => pos(a.key) - pos(b.key) || a._i - b._i);
   }, [items, theme, shared, cur.order]);
 
@@ -74,6 +78,20 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
   const clearCardStyle = (k) => { const n = { ...(cur.cardStyles || {}) }; delete n[k]; patch({ cardStyles: n }); };
   const patchCard = (p) => patch({ card: { ...EMPTY_CARD, ...(cur.card || {}), ...p } });
 
+  const setLabel = (k, v) => setSc((c) => ({ ...c, labels: { ...c.labels, [k]: v } }));
+  const patchCustom = (id, p) => setSc((c) => ({ ...c, custom: c.custom.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
+  const delCustom = (id) => {
+    setSc((c) => ({ ...c, custom: c.custom.filter((x) => x.id !== id) }));
+    setAll((a) => Object.fromEntries(Object.entries(a).map(([d, v]) => [d, { ...v, order: v.order.filter((k) => k !== `custom-${id}`), hidden: v.hidden.filter((k) => k !== `custom-${id}`) }])));
+  };
+  const addCustom = () => {
+    if (!form.title.trim()) return;
+    if (form.url.trim() && !/^https?:\/\//i.test(form.url.trim())) { setMsg('❌ الرابط لازم يبدأ بـ https://'); return; }
+    const id = Math.random().toString(36).slice(2, 9);
+    setSc((c) => ({ ...c, custom: [...c.custom, { id, icon: form.icon || '📌', title: form.title.trim(), url: form.url.trim() }] }));
+    setForm({ icon: '📌', title: '', url: '' }); setMsg('');
+  };
+
   const onFile = async (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
@@ -86,7 +104,9 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
 
   const save = async () => {
     setBusy(true); setMsg('');
-    const { error } = await saveDeviceLayout(all);
+    const r1 = await saveServiceCards(sc);
+    const { error: e2 } = await saveDeviceLayout(all);
+    const error = r1.error || e2;
     setBusy(false);
     setMsg(error ? `❌ تعذر الحفظ: ${error.message || ''}` : '✅ اتحفظ — الصفحة العامة بتتحدّث فورًا');
   };
@@ -164,7 +184,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
       <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-3">
         <div>
           <h4 className="text-xs font-black text-[#7a1c24]">🗂️ ترتيب وظهور كروت الخدمات</h4>
-          <p className="text-[11px] text-gray-500 mt-0.5">الأسماء والكروت المضافة بتتظبط من تاب «كروت الخدمات». هنا بس الترتيب والإخفاء لـ{isMobile ? 'الموبايل' : 'الكمبيوتر'}.</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">رتّب وأخفِ ولوّن لـ{isMobile ? 'الموبايل' : 'الكمبيوتر'} بس. الاسم والكروت المضافة مشتركة بين الجهازين — لو كارت عايزه على جهاز واحد، اخفيه من التاني.</p>
         </div>
         <div className="space-y-2">
           {cards.map((c, idx) => {
@@ -173,18 +193,39 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
               <div key={c.key} className={`p-2.5 rounded-2xl border flex items-center gap-2.5 ${off ? 'bg-gray-100 opacity-80' : 'bg-[#fbfaf7]'}`}>
                 <span className="w-7 h-7 rounded-full bg-[#7a1c24] text-white text-xs font-black flex items-center justify-center shrink-0">{idx + 1}</span>
                 <span className="text-xl shrink-0" aria-hidden>{c.icon}</span>
-                <span className="flex-1 min-w-0 text-xs font-black truncate">{c.title}</span>
+                {c.custom ? (
+                  <div className="flex-1 min-w-[150px] space-y-1">
+                    <input className={input} value={c.custom.title} onChange={(e) => patchCustom(c.custom.id, { title: e.target.value })} aria-label="اسم الكارت" />
+                    <input className={input} dir="ltr" placeholder="https://..." value={c.custom.url} onChange={(e) => patchCustom(c.custom.id, { url: e.target.value })} aria-label="الرابط" />
+                  </div>
+                ) : (
+                  <input className={`${input} flex-1 min-w-[120px]`} value={shared.labels?.[c.key] ?? ''} placeholder={c.baseTitle} onChange={(e) => setLabel(c.key, e.target.value)} aria-label={`اسم كارت ${c.baseTitle}`} />
+                )}
                 <input type="color" title="لون الكارت" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.bg || cur.card?.bg || '#6e1a22'} onChange={(e) => setCardStyle(c.key, { bg: e.target.value })} />
                 <input type="color" title="لون الإطار" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.border || cur.card?.border || '#ffffff'} onChange={(e) => setCardStyle(c.key, { border: e.target.value })} />
                 {cur.cardStyles?.[c.key] && <button type="button" onClick={() => clearCardStyle(c.key)} className="text-[10px] font-black underline cursor-pointer">مسح</button>}
                 <button type="button" disabled={idx === 0} onClick={() => move(idx, -1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأعلى"><ArrowUp size={14} /></button>
                 <button type="button" disabled={idx === cards.length - 1} onClick={() => move(idx, 1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأسفل"><ArrowDown size={14} /></button>
+                {c.custom && <button type="button" onClick={() => delCustom(c.custom.id)} className="p-2 bg-red-50 text-red-700 border border-red-200 rounded-xl cursor-pointer" title="حذف الكارت"><Trash2 size={14} /></button>}
                 <button type="button" onClick={() => toggle(c.key)} className={`px-3 py-2 rounded-xl text-[11px] font-black inline-flex items-center gap-1 cursor-pointer ${off ? 'bg-gray-800 text-white' : 'bg-white border text-gray-700'}`}>
                   {off ? <><EyeOff size={13} /> مخفي</> : <><Eye size={13} /> ظاهر</>}
                 </button>
               </div>
             );
           })}
+        </div>
+      </div>
+
+      <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-3">
+        <h4 className="text-xs font-black text-[#7a1c24]">➕ إضافة كارت جديد (برابط)</h4>
+        <div className="grid sm:grid-cols-[4rem_1fr_1.5fr_auto] gap-2.5 items-end">
+          <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">أيقونة</span>
+            <input className={`${input} text-center text-lg`} value={form.icon} maxLength={4} onChange={(e) => setForm({ ...form, icon: e.target.value })} /></label>
+          <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">اسم الكارت</span>
+            <input className={input} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="مثلًا: صفحتنا على فيسبوك" /></label>
+          <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">الرابط</span>
+            <input className={input} dir="ltr" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://..." /></label>
+          <button type="button" onClick={addCustom} className="px-4 py-2.5 bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 rounded-xl text-xs font-black inline-flex items-center gap-1 cursor-pointer"><Plus size={14} /> إضافة</button>
         </div>
       </div>
 
@@ -205,7 +246,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
         <LiveStreamEditor />
       </div>
     </div>
-    <LivePreview device={device} draft={all} />
+    <LivePreview device={device} draft={all} cards={sc} />
     </div>
   );
 }

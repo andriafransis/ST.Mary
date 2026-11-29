@@ -1,5 +1,4 @@
 import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
-import ServiceCardsEditor from '../components/admin/ServiceCardsEditor';
 import DeviceLayoutEditor from '../components/admin/DeviceLayoutEditor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -61,9 +60,7 @@ const TABS = [
   { id: 'content', label: 'المحتوى', icon: <FileText size={15} /> },
   { id: 'sections', label: 'الأقسام والترتيب', icon: <ListOrdered size={15} /> },
   { id: 'theme', label: 'المظهر', icon: <Palette size={15} /> },
-  { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> },
   { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> },
-  { id: 'cards', label: 'كروت الخدمات', icon: <Layers size={15} /> },
   { id: 'dev_mobile', label: '📱 الموبايل', icon: null },
   { id: 'dev_desktop', label: '🖥️ الكمبيوتر', icon: null },
 ];
@@ -457,7 +454,6 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       </div></div>
 
       {tab === 'identity' && <ChurchIdentitySettings />}
-      {tab === 'cards' && <ServiceCardsEditor items={items} theme={themeDraft} />}
       {tab === 'dev_mobile' && <DeviceLayoutEditor device="mobile" items={items} theme={themeDraft} />}
       {tab === 'dev_desktop' && <DeviceLayoutEditor device="desktop" items={items} theme={themeDraft} />}
 
