@@ -137,6 +137,11 @@ body:has(.fixed.inset-0) { overflow: hidden; }
   backdrop-filter: blur(10px);
   box-shadow: 0 6px 18px -12px rgba(20, 20, 30, .35);
 }
+/* التابات جوه الهيدر الأحمر ورثت لون النص الأبيض فبقت مش باينة: نثبّت لون داكن */
+.app-tabs { color: #1f2937; }
+.app-tabs > button:not([class*="text-white"]):not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-blue"]):not([class*="text-indigo"]):not([class*="text-purple"]):not([class*="text-red"]) { color: #1f2937; }
+.app-tabs > button[class*="bg-gray-100"], .app-tabs > button[class*="bg-gray-50"] { background: #f1ede6; border: 1px solid #e2dccf; }
+.app-tabs > button[class*="bg-gray-100"]:hover, .app-tabs > button[class*="bg-gray-50"]:hover { background: #e9e2d6; }
 .app-tabs::-webkit-scrollbar { display: none; }
 .app-tabs > button { scroll-snap-align: center; min-height: 40px; flex-shrink: 0; white-space: nowrap; }
 
