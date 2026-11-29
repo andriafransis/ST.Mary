@@ -1,3 +1,4 @@
+import ScrollRow from '../components/ScrollRow';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import AdminLogsAndWaWidget from '../components/AdminLogsAndWaWidget';
@@ -406,7 +407,6 @@ export default function AdminDashboard({
   const rawSetupCards = useMemo(() => [
     { id: 'users', icon: '👥', title: 'حسابات الكنيسة', desc: 'إدارة الكهنة، الخدام، الشمامسة، المخدومين، وأولياء الأمور ونقلهم فردي وجماعي', count: `${users.length} فرد`, color: 'border-red-200 bg-white' },
     { id: 'roles_permissions', icon: '🔐', title: 'الصلاحيات والأدوار', desc: 'إنشاء قوالب صلاحيات وتحديد مين يشوف ومين يعدل لكل شاشة ولكل فرد', count: `${roleTemplatesCount} قالب • موحّد`, color: 'border-emerald-300 bg-emerald-50/30' },
-    { id: 'settings', icon: '⚙️', title: 'الإعدادات وهوية الكنيسة', desc: 'تغيير اسم الكنيسة، الشعار، رفع لوجو الكنيسة وصورة السيدة العذراء، وتليفون الطوارئ', count: 'تخصيص كامل', color: 'border-amber-300 bg-amber-50/40' },
     { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
     { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
     ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
@@ -554,12 +554,11 @@ export default function AdminDashboard({
     { id: 'services', label: '🏫 الخدمات' },
     { id: 'events', label: '⛪ القداسات' },
     { id: 'nested_cards', label: '🧩 الكروت' },
-    { id: 'roles_permissions', label: '🔐 الصلاحيات' },
-    { id: 'settings', label: '⚙️ الهوية' }
+    { id: 'roles_permissions', label: '🔐 الصلاحيات' }
   ];
 
   const renderQuickNavBar = () => (
-    <div className="app-tabs bg-white px-3 py-2 rounded-2xl border shadow-2xs flex items-center gap-1.5 overflow-x-auto print:hidden">
+    <div className="bg-white px-1 py-1 rounded-2xl border shadow-2xs print:hidden"><ScrollRow className="app-tabs px-8 py-1 flex items-center gap-1.5 overflow-x-auto">
       {quickNavTabs.map(tab => {
         const isCurrent = activeCard === tab.id || (tab.id === 'setup_hub' && isSetupChildCard && !['users', 'nested_cards', 'roles_permissions', 'settings'].includes(activeCard));
         return (
@@ -585,7 +584,7 @@ export default function AdminDashboard({
           <RefreshCw size={12} /> تحديث
         </button>
       )}
-    </div>
+    </ScrollRow></div>
   );
 
   const renderTopBack = (title) => (
@@ -840,6 +839,7 @@ export default function AdminDashboard({
           <div className="space-y-3">
             {renderTopBack('⛪ مواعيد القداسات والاجتماعات')}
             <AdminEventsSection
+              priestsList={priestsList}
               events={events}
               isAdmin={isAdmin}
               requireAdminGuard={requireAdminGuard}

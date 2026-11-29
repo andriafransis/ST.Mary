@@ -9,6 +9,8 @@ import {
   splitList,
   buildServiceHierarchy
 } from '../../utils/churchHierarchy';
+import ScrollRow from '../ScrollRow';
+import PriestTransferPanel from './PriestTransferPanel';
 import { ServiceGroupForm, ClassesForm, ServicesQuickList } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
 
@@ -221,6 +223,23 @@ export default function AdminServicesSection({
     }
   };
 
+  const computeAffectedClasses = () => {
+    const f = priestTransferForm;
+    if (f.mode === 'by_class') return services.filter(s => s.id === f.classId);
+    if (f.mode === 'replace_priest') return f.fromPriestId ? services.filter(s => s.priest_id === f.fromPriestId) : [];
+    if (!f.serviceName) return [];
+    const hierarchy = buildServiceHierarchy(f.serviceName, effectiveGroups, services);
+    let matchedDb = hierarchy.allClasses.filter(c => !c.isVirtual && c.rawClass).map(c => c.rawClass);
+    if (f.yearFilter) {
+      const yrObj = hierarchy.years.find(y => y.yearName === f.yearFilter);
+      const yrIds = new Set((yrObj?.dbClasses || []).map(c => c.id));
+      matchedDb = matchedDb.filter(
+        c => yrIds.has(c.id) || String(`${c.class_name || ''} ${c.stage_name || ''}`).includes(f.yearFilter)
+      );
+    }
+    return f.fromPriestId ? matchedDb.filter(c => c.priest_id === f.fromPriestId) : matchedDb;
+  };
+
   const handlePriestServiceTransfer = async (e) => {
     e.preventDefault();
     if (requireAdminGuard && !requireAdminGuard()) return;
@@ -231,38 +250,10 @@ export default function AdminServicesSection({
 
     setSavingPriestTransfer(true);
     try {
-      let affectedClasses = [];
-
-      if (priestTransferForm.mode === 'by_class') {
-        if (!priestTransferForm.classId) {
-          alert('اختر الفصل المطلوب تعديل كاهنه');
-          return;
-        }
-        affectedClasses = services.filter(s => s.id === priestTransferForm.classId);
-      } else if (priestTransferForm.mode === 'replace_priest') {
-        if (!priestTransferForm.fromPriestId) {
-          alert('اختر الأب الكاهن الحالي المراد نقله/استبداله');
-          return;
-        }
-        affectedClasses = services.filter(s => s.priest_id === priestTransferForm.fromPriestId);
-      } else {
-        if (!priestTransferForm.serviceName) {
-          alert('اختر الخدمة المطلوب نقل أو تعديل الكاهن المسؤول عنها');
-          return;
-        }
-        const hierarchy = buildServiceHierarchy(priestTransferForm.serviceName, effectiveGroups, services);
-        let matchedDb = hierarchy.allClasses.filter(c => !c.isVirtual && c.rawClass).map(c => c.rawClass);
-        if (priestTransferForm.yearFilter) {
-          const yrObj = hierarchy.years.find(y => y.yearName === priestTransferForm.yearFilter);
-          const yrIds = new Set((yrObj?.dbClasses || []).map(c => c.id));
-          matchedDb = matchedDb.filter(
-            c => yrIds.has(c.id) || String(`${c.class_name || ''} ${c.stage_name || ''}`).includes(priestTransferForm.yearFilter)
-          );
-        }
-        affectedClasses = priestTransferForm.fromPriestId
-          ? matchedDb.filter(c => c.priest_id === priestTransferForm.fromPriestId)
-          : matchedDb;
-      }
+      if (priestTransferForm.mode === 'by_class' && !priestTransferForm.classId) { alert('اختر الفصل المطلوب تعديل كاهنه'); return; }
+      if (priestTransferForm.mode === 'replace_priest' && !priestTransferForm.fromPriestId) { alert('اختر الأب الكاهن الحالي المراد نقله/استبداله'); return; }
+      if (priestTransferForm.mode === 'by_service' && !priestTransferForm.serviceName) { alert('اختر الخدمة المطلوب نقل أو تعديل الكاهن المسؤول عنها'); return; }
+      const affectedClasses = computeAffectedClasses();
 
       for (const cls of affectedClasses) {
         await persistServiceUpdate({
@@ -341,7 +332,7 @@ export default function AdminServicesSection({
 
   return (
     <div className="space-y-3 text-xs">
-      <div className="bg-white p-2 rounded-2xl border flex items-center gap-1.5 overflow-x-auto font-black shadow-2xs">
+      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><ScrollRow className="flex items-center gap-1.5 overflow-x-auto font-black px-8">
         {[
           { id: 'browse', label: '🗂️ تصفح الكروت (الخدمة ← السنة ← الفصل)' },
           ...(isAdmin ? [
@@ -363,7 +354,7 @@ export default function AdminServicesSection({
             {st.label}
           </button>
         ))}
-      </div>
+      </ScrollRow></div>
 
       {servicesSubTab === 'browse' && (
         <ServiceDrillDownCards
@@ -444,108 +435,22 @@ export default function AdminServicesSection({
       )}
 
       {servicesSubTab === 'priest_transfer' && isAdmin && (
-        <div className="bg-purple-50/50 p-4 rounded-3xl border-2 border-purple-200 space-y-3 font-bold shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-black flex items-center gap-1.5 text-purple-950">
-              <ArrowLeftRight size={16} /> ✝ نقل وتعديل الكاهن المسؤول عن خدمة أو سنة دراسية أو فصل
-            </h3>
-            <div className="flex gap-1 text-[11px]">
-              <button type="button" onClick={() => setPriestTransferForm(prev => ({ ...prev, mode: 'by_service' }))} className={`px-2.5 py-1 rounded-lg cursor-pointer ${priestTransferForm.mode === 'by_service' ? 'bg-purple-800 text-white' : 'bg-white border text-gray-700'}`}>حسب الخدمة / السنة</button>
-              <button type="button" onClick={() => setPriestTransferForm(prev => ({ ...prev, mode: 'by_class' }))} className={`px-2.5 py-1 rounded-lg cursor-pointer ${priestTransferForm.mode === 'by_class' ? 'bg-purple-800 text-white' : 'bg-white border text-gray-700'}`}>حسب فصل محدد</button>
-              <button type="button" onClick={() => setPriestTransferForm(prev => ({ ...prev, mode: 'replace_priest' }))} className={`px-2.5 py-1 rounded-lg cursor-pointer ${priestTransferForm.mode === 'replace_priest' ? 'bg-purple-800 text-white' : 'bg-white border text-gray-700'}`}>نقل كل فصول كاهن لكاهن</button>
-            </div>
-          </div>
-
-          <form onSubmit={handlePriestServiceTransfer} className="space-y-2.5">
-            <div className="grid md:grid-cols-4 gap-2">
-              {priestTransferForm.mode === 'by_service' && (
-                <>
-                  <div>
-                    <label className="block text-[10px] text-gray-600 mb-0.5">① الخدمة المستهدفة *</label>
-                    <select className="w-full p-2.5 border rounded-xl bg-white" value={priestTransferForm.serviceName} onChange={e => setPriestTransferForm(prev => ({ ...prev, serviceName: e.target.value, yearFilter: '' }))}>
-                      <option value="">-- اختر الخدمة --</option>
-                      {availableServantServices.map((s, idx) => <option key={idx} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-gray-600 mb-0.5">السنة الدراسية (اختياري)</label>
-                    <select className="w-full p-2.5 border rounded-xl bg-white" value={priestTransferForm.yearFilter} onChange={e => setPriestTransferForm(prev => ({ ...prev, yearFilter: e.target.value }))}>
-                      <option value="">-- كل سنوات الخدمة --</option>
-                      {priestTransferHierarchy.years.map((yr, idx) => <option key={idx} value={yr.yearName}>{yr.yearName}</option>)}
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {priestTransferForm.mode === 'by_class' && (
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] text-gray-600 mb-0.5">① الفصل المحدد *</label>
-                  <select className="w-full p-2.5 border rounded-xl bg-white" value={priestTransferForm.classId} onChange={e => setPriestTransferForm(prev => ({ ...prev, classId: e.target.value }))}>
-                    <option value="">-- اختر الفصل --</option>
-                    {services.map(s => <option key={s.id} value={s.id}>{s.class_name} ({s.stage_name})</option>)}
-                  </select>
-                </div>
-              )}
-
-              {priestTransferForm.mode === 'replace_priest' && (
-                <div>
-                  <label className="block text-[10px] text-gray-600 mb-0.5">① الكاهن الحالي المراد نقله *</label>
-                  <select className="w-full p-2.5 border rounded-xl bg-white" value={priestTransferForm.fromPriestId} onChange={e => setPriestTransferForm(prev => ({ ...prev, fromPriestId: e.target.value }))}>
-                    <option value="">-- اختر الكاهن الحالي --</option>
-                    {priestsList.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-[10px] text-gray-600 mb-0.5">② الأب الكاهن الجديد المسؤول *</label>
-                <select required className="w-full p-2.5 border rounded-xl bg-white" value={priestTransferForm.toPriestId} onChange={e => setPriestTransferForm(prev => ({ ...prev, toPriestId: e.target.value }))}>
-                  <option value="">-- اختر الأب الكاهن --</option>
-                  {priestsList.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                </select>
-              </div>
-
-              <div className="flex items-end">
-                <button type="submit" disabled={savingPriestTransfer} className="w-full p-2.5 bg-purple-800 hover:bg-purple-900 text-white rounded-xl cursor-pointer shadow">
-                  {savingPriestTransfer ? 'جاري التحديث...' : 'تطبيق نقل / تعديل الكاهن'}
-                </button>
-              </div>
-            </div>
-
-            {priestTransferForm.mode !== 'replace_priest' && (
-              <div className="max-w-xs">
-                <label className="block text-[10px] text-gray-600 mb-0.5">تصفية بكاهن سابق محدد (اختياري)</label>
-                <select
-                  className="w-full p-2 border rounded-xl bg-white text-[11px]"
-                  value={priestTransferForm.fromPriestId}
-                  onChange={e => setPriestTransferForm(prev => ({ ...prev, fromPriestId: e.target.value }))}
-                >
-                  <option value="">-- الكل --</option>
-                  {priestsList.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                </select>
-              </div>
-            )}
-
-            <label className="flex items-center gap-2 text-[11px] text-purple-950 cursor-pointer">
-              <input type="checkbox" checked={priestTransferForm.syncPriestSupervisedServices} onChange={e => setPriestTransferForm(prev => ({ ...prev, syncPriestSupervisedServices: e.target.checked }))} />
-              تحديث قائمة الخدمات المسندة للكاهن تلقائياً (اللي ماسكها واللي مش ماسكها)
-            </label>
-
-            {priestsList.length > 0 && (
-              <div className="max-h-48 overflow-y-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
-                {priestsList.map(pr => {
-                  const cov = getPriestCoverage ? getPriestCoverage(pr.id) : { assignedServices: [], unassignedServices: [] };
-                  return (
-                    <div key={pr.id} className="bg-white p-2.5 rounded-2xl border space-y-1 text-[11px]">
-                      <div className="font-black text-gray-900">✝ {pr.full_name}</div>
-                      <div className="text-emerald-900"><strong>ماسك:</strong> {cov.assignedServices.length > 0 ? cov.assignedServices.join('، ') : 'لا يوجد'}</div>
-                      <div className="text-gray-500"><strong>مش ماسك:</strong> {cov.unassignedServices.length > 0 ? cov.unassignedServices.join('، ') : 'ماسك الكل'}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </form>
+        <div className="space-y-2">
+          <h3 className="text-sm font-black text-purple-950 flex items-center gap-1.5">
+            <ArrowLeftRight size={16} /> ✝ نقل وتعديل الكاهن المسؤول
+          </h3>
+          <PriestTransferPanel
+            form={priestTransferForm}
+            setForm={setPriestTransferForm}
+            onSubmit={handlePriestServiceTransfer}
+            saving={savingPriestTransfer}
+            priestsList={priestsList}
+            services={services}
+            availableServices={availableServantServices}
+            years={priestTransferHierarchy.years.map(y => y.yearName)}
+            affectedCount={computeAffectedClasses().length}
+            getPriestCoverage={getPriestCoverage}
+          />
         </div>
       )}
 

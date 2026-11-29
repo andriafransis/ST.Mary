@@ -50,8 +50,8 @@ function Chip({ children, onRemove, tone = 'amber' }) {
 }
 
 // ───────── إدارة أنواع الخدمات (إضافة / مسح) ─────────
-function TypePicker({ value, onChange }) {
-  const types = useServiceTypes();
+export function TypePicker({ value, onChange, useTypes = useServiceTypes, saveTypes = saveServiceTypes, emptyHint }) {
+  const types = useTypes();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ function TypePicker({ value, onChange }) {
 
   const persist = async (next) => {
     setBusy(true);
-    const { error } = await saveServiceTypes(next);
+    const { error } = await saveTypes(next);
     setBusy(false);
     if (error) setErr('تعذر الحفظ: ' + error.message);
     else setErr('');
@@ -103,7 +103,7 @@ function TypePicker({ value, onChange }) {
         )}
       </div>
       {types.length === 0 && !adding && (
-        <p className="text-[11px] text-gray-500 font-bold">لسه مفيش أنواع. اضغط "نوع جديد" وأضف اللي تحبه (مثال: مدارس أحد، دراسة كتاب، خدمة عامة…).</p>
+        <p className="text-[11px] text-gray-500 font-bold">{emptyHint || 'لسه مفيش أنواع. اضغط "نوع جديد" وأضف اللي تحبه (مثال: مدارس أحد، دراسة كتاب، خدمة عامة…).'}</p>
       )}
       {adding && (
         <div className="flex gap-1.5">

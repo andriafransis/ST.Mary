@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import ScrollRow from './ScrollRow';
 import { supabase } from '../lib/supabase';
 import {
   FolderPlus, Edit3, Trash2, ArrowRight, FolderOpen,
   Save, X, Layers, ExternalLink, FileText, ChevronLeft,
   Search, Power, Play, RotateCcw, ShieldCheck, Plus, LayoutGrid,
-  ArrowLeftRight, Link2, ChevronDown, ChevronUp, Eye
+  ArrowLeftRight, Link2, ChevronDown, ChevronUp, Eye, MoreHorizontal
 } from 'lucide-react';
 
 const COLOR_THEMES = {
@@ -257,6 +258,7 @@ export default function NestedCardsBuilder({
   const [screenFilter, setScreenFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCardKeys, setExpandedCardKeys] = useState(() => new Set());
+  const [menuKey, setMenuKey] = useState(null);
 
   const [cardsConfig, setCardsConfig] = useState(EMPTY_CONFIG);
   const [nestedRows, setNestedRows] = useState([]);
@@ -1188,7 +1190,7 @@ export default function NestedCardsBuilder({
 
       <div className="bg-white p-3 rounded-2xl border space-y-2.5">
         {!currentParentKey ? (
-          <div className="flex items-center gap-1.5 flex-wrap font-bold">
+          <ScrollRow className="flex items-center gap-1.5 overflow-x-auto font-bold px-8 py-0.5">
             {[
               { key: 'all', label: 'كل الكروت' },
               { key: 'admin_hub', label: 'لوحة الإدارة' },
@@ -1205,7 +1207,7 @@ export default function NestedCardsBuilder({
                 key={tab.key}
                 type="button"
                 onClick={() => setScreenFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-xl cursor-pointer transition ${
+                className={`px-3 py-1.5 rounded-xl cursor-pointer transition shrink-0 whitespace-nowrap ${
                   screenFilter === tab.key
                     ? 'bg-[#7a1c24] text-white font-black'
                     : 'bg-gray-50 border text-gray-700 hover:bg-gray-100'
@@ -1214,7 +1216,7 @@ export default function NestedCardsBuilder({
                 {tab.label}
               </button>
             ))}
-          </div>
+          </ScrollRow>
         ) : (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-black text-[#7a1c24]">
@@ -1282,210 +1284,109 @@ export default function NestedCardsBuilder({
               ? 'للجميع'
               : item.allowed_roles.map(r => CARD_ROLE_OPTIONS.find(o => o.key === r)?.label || r).join('، ');
 
+            const menuOpen = menuKey === item.key;
+            const hasMenu = isAdmin;
+            const shownInner = innerCards.slice(0, 4);
+
             return (
               <div
                 key={item.key}
                 onClick={() => handleOpenOrRunCard(item)}
-                className={`${theme.card} ${item.isActive === false ? 'opacity-60 border-dashed' : ''} border-2 p-4 rounded-2xl shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer`}
+                className={`${theme.card} ${item.isActive === false ? 'opacity-60 border-dashed' : ''} relative border-2 p-4 rounded-2xl shadow-2xs hover:shadow-md transition flex flex-col gap-3 cursor-pointer`}
               >
-                <div className="space-y-2">
-                  <div className="flex justify-between items-start gap-2">
-                    <span className="text-2xl">{item.icon}</span>
-                    <div className="flex items-center gap-1 flex-wrap justify-end">
-                      {item.isActive === false && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-red-800">
-                          متوقف
-                        </span>
-                      )}
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-gray-100 text-gray-800">
-                        {item.parent_key
-                          ? `جوا: ${itemByKey[item.parent_key]?.title || 'كارت'}`
-                          : getScreenLabel(item.placement_screen)}
-                      </span>
-                      {item.canNestInside && (
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${theme.badge}`}>
-                          {innerCount} جواه
-                        </span>
-                      )}
-                      {item.target_action === 'link' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-900 flex items-center gap-0.5">
-                          <ExternalLink size={10} /> رابط
-                        </span>
-                      )}
-                      {item.target_action === 'info' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-900 flex items-center gap-0.5">
-                          <FileText size={10} /> محتوى ({entriesCount})
-                        </span>
-                      )}
+                <div className="flex items-start gap-3">
+                  <span className="text-3xl leading-none">{item.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h4 className="text-sm font-black text-gray-900">{item.title}</h4>
+                      {item.isActive === false && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-red-800">متوقف</span>}
+                      {item.target_action === 'link' && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-900 flex items-center gap-0.5"><ExternalLink size={10} /> رابط</span>}
+                      {item.target_action === 'info' && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-900 flex items-center gap-0.5"><FileText size={10} /> {entriesCount}</span>}
                     </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-black text-gray-900">{item.title}</h4>
-                    {item.subtitle && (
-                      <div className="text-[11px] font-bold text-[#7a1c24] mt-0.5">{item.subtitle}</div>
-                    )}
-                    {item.description && (
-                      <p className="text-[11px] text-gray-600 mt-1 line-clamp-2">{item.description}</p>
-                    )}
-
-                    {/* رؤية متبادلة لكارت آخر مرتبط */}
-                    {linkedCard && (
-                      <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCurrentParentKey(linkedCard.key);
-                        }}
-                        className="mt-2 p-2 rounded-xl bg-sky-50/80 border border-sky-200 text-[10px] text-sky-950 space-y-1 hover:bg-sky-100/70 transition"
-                        title="اضغط للانتقال إلى الكارت المرتبط"
-                      >
-                        <div className="flex items-center justify-between gap-1 font-black">
-                          <span className="flex items-center gap-1">
-                            <Link2 size={11} /> يرى الكارت: {linkedCard.icon} {linkedCard.title}
-                          </span>
-                          <span className={`px-1.5 py-0.5 rounded-md ${linkedCard.isActive !== false ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-800'}`}>
-                            {linkedCard.isActive !== false ? 'نشط' : 'متوقف'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-sky-800 font-bold">
-                          <span>داخله: {linkedChildrenCount} كروت • {linkedEntriesCount} عناصر</span>
-                          <span className="flex items-center gap-0.5 underline">
-                            <Eye size={10} /> معاينة
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* عرض الكروت الداخلية مباشرة داخل الكارت الأب عند التوسيع */}
-                    {innerCount > 0 && (
-                      <div onClick={(e) => e.stopPropagation()} className="mt-2 space-y-1.5">
-                        <button
-                          type="button"
-                          onClick={(e) => toggleExpandCard(item.key, e)}
-                          className="w-full px-2.5 py-1.5 bg-[#fbfaf7] hover:bg-gray-100 border rounded-xl text-[11px] font-black text-gray-800 flex items-center justify-between cursor-pointer"
-                        >
-                          <span>{isExpanded ? 'إخفاء الكروت الداخلية' : `عرض الكروت الداخلية (${innerCount})`}</span>
-                          {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                        </button>
-
-                        {isExpanded && (
-                          <div className="space-y-1 pl-1 border-r-2 border-[#7a1c24]/30 pr-2">
-                            {innerCards.map(child => (
-                              <div
-                                key={child.key}
-                                onClick={() => handleOpenOrRunCard(child)}
-                                className="p-2 bg-white border rounded-xl hover:border-[#7a1c24] flex items-center justify-between gap-2 cursor-pointer"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-black text-gray-900 truncate">
-                                    {child.icon} {child.title}
-                                  </div>
-                                  {child.subtitle && (
-                                    <div className="text-[10px] text-gray-500 truncate">{child.subtitle}</div>
-                                  )}
-                                </div>
-                                <span className="text-[10px] font-black text-[#7a1c24] shrink-0">
-                                  {(childrenByParentKey[child.key] || []).length > 0
-                                    ? `${(childrenByParentKey[child.key] || []).length} فرعي`
-                                    : 'فتح'}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="text-[10px] text-emerald-900 font-bold mt-1.5 flex items-center gap-1">
-                      <ShieldCheck size={11} /> الصلاحية: {rolesLabel}
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="pt-2 border-t flex items-center justify-between gap-1.5 flex-wrap"
-                >
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {isAdmin && item.canNestInside && (
-                      <button
-                        type="button"
-                        onClick={() => openCreateNestedModal(item.key)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer ${theme.btn}`}
-                      >
-                        <FolderPlus size={12} /> + كارت جواه
-                      </button>
-                    )}
-                    {item.kind === 'nested' && item.target_action === 'info' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEntryForm({ id: null, title: '', entry_date: '', details: '', field_label: '', field_value: '' });
-                          setActiveBuilderCard(item);
-                        }}
-                        className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer"
-                      >
-                        <LayoutGrid size={12} /> عناصر الشاشة ({entriesCount})
-                      </button>
-                    )}
-                    {item.kind === 'builtin' && onNavigateScreen && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigateScreen(item.id)}
-                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl text-[11px] font-black flex items-center gap-1 cursor-pointer"
-                        title="فتح شاشة هذا الكارت"
-                      >
-                        <Play size={11} /> فتح
-                      </button>
+                    {(item.subtitle || item.description) && (
+                      <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-2">{item.subtitle || item.description}</p>
                     )}
                   </div>
-
-                  {isAdmin && (
-                    <div className="flex items-center gap-1 flex-wrap mr-auto">
-                      {(item.kind === 'nested' || item.kind === 'builtin') && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleActive(item, e)}
-                          className={`px-2 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
-                            item.isActive !== false
-                              ? 'bg-amber-50 hover:bg-amber-100 text-amber-900'
-                              : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'
-                          }`}
-                        >
-                          <Power size={11} /> {item.isActive !== false ? 'إيقاف' : 'تشغيل'}
-                        </button>
-                      )}
-                      {item.editable && (
-                        <button
-                          type="button"
-                          onClick={(e) => openEditCard(item, e)}
-                          className="px-2 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Edit3 size={11} /> تعديل / نقل
-                        </button>
-                      )}
-                      {item.hasOverride && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleResetBuiltinOverride(item, e)}
-                          className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
-                          title="استعادة الوضع الافتراضي"
-                        >
-                          <RotateCcw size={12} />
-                        </button>
-                      )}
-                      {item.deletable && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteCard(item, e)}
-                          className="px-2 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 size={11} /> حذف
-                        </button>
-                      )}
-                    </div>
+                  {hasMenu && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setMenuKey(menuOpen ? null : item.key); }}
+                      className="p-1.5 rounded-lg hover:bg-black/5 text-gray-600 cursor-pointer shrink-0"
+                      aria-label="خيارات الكارت"
+                    >
+                      <MoreHorizontal size={16} />
+                    </button>
                   )}
                 </div>
+
+                {linkedCard && (
+                  <div
+                    onClick={(e) => { e.stopPropagation(); setCurrentParentKey(linkedCard.key); }}
+                    className="px-2.5 py-1.5 rounded-xl bg-sky-50/80 border border-sky-200 text-[10px] text-sky-950 font-black flex items-center justify-between gap-1 hover:bg-sky-100/70"
+                    title="الكارت المرتبط"
+                  >
+                    <span className="flex items-center gap-1 truncate"><Link2 size={11} /> {linkedCard.icon} {linkedCard.title}</span>
+                    <span className="text-sky-800 shrink-0">{linkedChildrenCount} كروت</span>
+                  </div>
+                )}
+
+                {innerCount > 0 && (
+                  <div onClick={(e) => e.stopPropagation()} className="rounded-xl bg-white/70 border border-black/5 p-1.5 space-y-1">
+                    {shownInner.map(child => (
+                      <button
+                        key={child.key}
+                        type="button"
+                        onClick={() => handleOpenOrRunCard(child)}
+                        className="w-full text-right px-2 py-1.5 rounded-lg hover:bg-white flex items-center justify-between gap-2 cursor-pointer"
+                      >
+                        <span className="text-[11px] font-black text-gray-900 truncate">{child.icon} {child.title}</span>
+                        <span className="text-[10px] font-bold text-gray-500 shrink-0">
+                          {(childrenByParentKey[child.key] || []).length > 0 ? `${(childrenByParentKey[child.key] || []).length} ‹` : '‹'}
+                        </span>
+                      </button>
+                    ))}
+                    {innerCount > shownInner.length && (
+                      <button type="button" onClick={() => setCurrentParentKey(item.key)} className="w-full text-center text-[10px] font-black text-[#7a1c24] py-1 cursor-pointer">
+                        + {innerCount - shownInner.length} كروت أخرى — فتح الكل
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-between gap-2 mt-auto">
+                  <span className="text-[10px] font-bold text-emerald-900 flex items-center gap-1 truncate"><ShieldCheck size={11} /> {rolesLabel}</span>
+                  {innerCount > 0 || item.canNestInside ? (
+                    <button type="button" onClick={() => setCurrentParentKey(item.key)} className={`px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer shrink-0 ${theme.btn}`}>
+                      {innerCount > 0 ? `دخول (${innerCount})` : 'دخول'}
+                    </button>
+                  ) : null}
+                </div>
+
+                {menuOpen && (
+                  <div onClick={(e) => e.stopPropagation()} className="absolute top-11 left-3 z-20 w-52 bg-white border border-gray-200 rounded-2xl shadow-xl p-1.5 space-y-0.5 text-[12px] font-bold">
+                    {item.canNestInside && (
+                      <button type="button" onClick={() => { setMenuKey(null); openCreateNestedModal(item.key); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><FolderPlus size={13} /> إضافة كارت جواه</button>
+                    )}
+                    {item.kind === 'nested' && item.target_action === 'info' && (
+                      <button type="button" onClick={() => { setMenuKey(null); setEntryForm({ id: null, title: '', entry_date: '', details: '', field_label: '', field_value: '' }); setActiveBuilderCard(item); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><LayoutGrid size={13} /> عناصر الشاشة ({entriesCount})</button>
+                    )}
+                    {item.kind === 'builtin' && onNavigateScreen && (
+                      <button type="button" onClick={() => { setMenuKey(null); onNavigateScreen(item.id); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><Play size={13} /> فتح الشاشة</button>
+                    )}
+                    {(item.kind === 'nested' || item.kind === 'builtin') && (
+                      <button type="button" onClick={(e) => { setMenuKey(null); handleToggleActive(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><Power size={13} /> {item.isActive !== false ? 'إيقاف الكارت' : 'تشغيل الكارت'}</button>
+                    )}
+                    {item.editable && (
+                      <button type="button" onClick={(e) => { setMenuKey(null); openEditCard(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><Edit3 size={13} /> تعديل / نقل</button>
+                    )}
+                    {item.hasOverride && (
+                      <button type="button" onClick={(e) => { setMenuKey(null); handleResetBuiltinOverride(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-gray-100 flex items-center gap-2 cursor-pointer"><RotateCcw size={13} /> استعادة الوضع الافتراضي</button>
+                    )}
+                    {item.deletable && (
+                      <button type="button" onClick={(e) => { setMenuKey(null); handleDeleteCard(item, e); }} className="w-full text-right px-3 py-2 rounded-xl hover:bg-red-50 text-red-700 flex items-center gap-2 cursor-pointer"><Trash2 size={13} /> حذف</button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

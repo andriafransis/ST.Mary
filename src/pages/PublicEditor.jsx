@@ -1,3 +1,5 @@
+import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
+import ScrollRow from '../components/ScrollRow';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
@@ -34,7 +36,7 @@ import {
 import {
   Trash2, Edit3, Plus, Globe, Upload, X, Layers, AlertTriangle, Check, Calendar, Clock,
   Link2, Copy, Eye, EyeOff, Star, ArrowUp, ArrowDown, Search, RefreshCw, Palette,
-  ListOrdered, Database, FileText, Link as LinkIcon
+  ListOrdered, Database, FileText, Link as LinkIcon, Settings
 } from 'lucide-react';
 
 const SINGLETON_KINDS = ['logo', 'virgin_mary'];
@@ -58,7 +60,8 @@ const TABS = [
   { id: 'content', label: 'المحتوى', icon: <FileText size={15} /> },
   { id: 'sections', label: 'الأقسام والترتيب', icon: <ListOrdered size={15} /> },
   { id: 'theme', label: 'المظهر', icon: <Palette size={15} /> },
-  { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> }
+  { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> },
+  { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> }
 ];
 
 function Toggle({ checked, onChange, label, hint, disabled = false }) {
@@ -440,14 +443,16 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       )}
 
       {/* ───── التابات ───── */}
-      <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border shadow-2xs" role="tablist">
+      <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><ScrollRow className="flex gap-1.5 overflow-x-auto px-8" role="tablist">
         {TABS.map(t => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition ${tab === t.id ? 'bg-[#7a1c24] text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>
             {t.icon} {t.label}
           </button>
         ))}
-      </div>
+      </ScrollRow></div>
+
+      {tab === 'identity' && <ChurchIdentitySettings />}
 
       {/* ═════════════ تاب المحتوى ═════════════ */}
       {tab === 'content' && (
