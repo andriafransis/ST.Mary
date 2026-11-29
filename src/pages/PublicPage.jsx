@@ -584,7 +584,10 @@ export default function PublicPage({
   }, [navItems]);
 
   // الضغط على كارت قسم بيفتح «تابة» فيها القسم ده لوحده، بدل ما الصفحة تنزل تحت
-  const [openSection, setOpenSection] = useState(null);
+  const [openSection, setOpenSection] = useState(() => {
+    try { return sessionStorage.getItem('pp_open_section') || null; } catch { return null; }
+  });
+  useEffect(() => { try { if (openSection) sessionStorage.setItem('pp_open_section', openSection); else sessionStorage.removeItem('pp_open_section'); } catch { /* ignore */ } }, [openSection]);
   // بعد فتح تابة: ننزل لحد شريط التابات (تحت الهيدر) بحيث القسم يبان على طول
   const scrollToTabs = (id) => setTimeout(() => {
     const el = id ? document.getElementById(id) : null;
@@ -597,23 +600,34 @@ export default function PublicPage({
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    try {
-      if (openSection) window.history.replaceState({ ppView: anchor }, '');
-      else window.history.pushState({ ppView: anchor }, '');
-    } catch { /* ignore */ }
+    // مسجّل دخول: زر الرجوع بيتعامل معاه التطبيق عن طريق حدث app-back. زائر: سجل المتصفح.
+    if (!isLoggedIn) {
+      try {
+        if (openSection) window.history.replaceState({ ppView: anchor }, '');
+        else window.history.pushState({ ppView: anchor }, '');
+      } catch { /* ignore */ }
+    }
     setOpenSection(anchor);
     scrollToTabs(null);
   };
   const closeSection = () => {
     setOpenSection(null);
     scrollToTabs('sec-services');
-    try { if (window.history.state?.ppView) window.history.back(); } catch { /* ignore */ }
+    try { if (!isLoggedIn && window.history.state?.ppView) window.history.back(); } catch { /* ignore */ }
   };
+  // لو التابة المحفوظة مبقتش موجودة (اتخفت/اتمسحت) نرجع للرئيسية
   useEffect(() => {
-    const onPop = () => { setOpenSection(null); };
+    if (openSection && navItems.length > 0 && !navItems.some(n => n.anchor === openSection)) setOpenSection(null);
+  }, [navItems, openSection]);
+  useEffect(() => {
+    // زائر: الرجوع بيقفل التابة المفتوحة (أو يفتح اللي قبلها)
+    const onPop = (e) => { if (!isLoggedIn) setOpenSection(e.state?.ppView || null); };
+    // مسجّل دخول: التطبيق بيبعت app-back قبل ما يغيّر الشاشة
+    const onBack = (e) => { if (isLoggedIn && openSection) { e.preventDefault(); setOpenSection(null); } };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+    window.addEventListener('app-back', onBack);
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('app-back', onBack); };
+  }, [isLoggedIn, openSection]);
 
   /* ───── أدوات الأدمن ───── */
   const openEditorFor = (focus) => {

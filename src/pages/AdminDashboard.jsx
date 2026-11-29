@@ -51,7 +51,9 @@ export default function AdminDashboard({
   const canExtractSheet = canExtractMasterSheet(effectiveUser);
   const todayISO = new Date().toISOString().split('T')[0];
 
-  const [activeCard, setActiveCard] = useState('hub');
+  const [activeCard, setActiveCard] = useState(() => {
+    try { const v = sessionStorage.getItem('church_admin_card'); return v && v !== 'nested_cards' ? v : 'hub'; } catch { return 'hub'; }
+  });
   const [servicesSubTab, setServicesSubTab] = useState('browse');
   const [nestedRootId, setNestedRootId] = useState(null);
   const [activeCustomInfoCard, setActiveCustomInfoCard] = useState(null);
@@ -555,6 +557,18 @@ export default function AdminDashboard({
 
   // كل كارت يتفتح بيبقى «تابة» في شريط التنقل، والصفحة بترجع لفوق تلقائي
   const [openTabs, setOpenTabs] = useState([]);
+  useEffect(() => { try { sessionStorage.setItem('church_admin_card', activeCard); } catch { /* ignore */ } }, [activeCard]);
+  // زر الرجوع في الموبايل: من كارت جوه الإدارة يرجّع للكروت بدل ما يغيّر الشاشة
+  useEffect(() => {
+    const onBack = (e) => {
+      if (activeCard === 'hub') return;
+      e.preventDefault();
+      setNestedRootId(null);
+      setActiveCard(activeCard === 'setup_hub' ? 'hub' : (isSetupChildCard ? 'setup_hub' : 'hub'));
+    };
+    window.addEventListener('app-back', onBack);
+    return () => window.removeEventListener('app-back', onBack);
+  }, [activeCard]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [activeCard, nestedRootId]);
   const rememberTab = (card) => {
     if (!card?.id) return;

@@ -216,7 +216,12 @@ const isDuplicateUsernameError = (error) =>
 
 function AppInner() {
   const [currentUser, setCurrentUser] = useState(() => readUserSnapshot());
-  const [authView, setAuthView] = useState('public');
+  const [authView, setAuthView] = useState(() => {
+    try {
+      const v = sessionStorage.getItem('church_auth_view');
+      return ['public', 'login', 'edu_public', 'joseph_public'].includes(v) ? v : 'public';
+    } catch { return 'public'; }
+  });
   const [loginError, setLoginError] = useState('');
   const [registerMessage, setRegisterMessage] = useState('');
   const [activeScreen, setActiveScreen] = useState('');
@@ -403,9 +408,61 @@ function AppInner() {
     }
     const { allowed } = getEffectiveAllowedSet(currentUser, roleScreens, roleTemplates);
     if (!activeScreen || !allowed.has(activeScreen)) {
-      setActiveScreen(getPostLoginScreen(currentUser, roleScreens, roleTemplates));
+      // بعد الريفريش: نرجّعه لنفس الصفحة اللي كان واقف عليها (لو لسه مسموحله بيها)
+      let restored = null;
+      try {
+        const saved = JSON.parse(localStorage.getItem('church_last_screen') || 'null');
+        if (!activeScreen && saved && saved.uid === currentUser.id && allowed.has(saved.scr)) restored = saved;
+      } catch { /* ignore */ }
+      if (restored) {
+        setActiveScreen(restored.scr);
+        setExtraScreen(restored.extra && allowed.has(restored.extra) ? restored.extra : '');
+      } else {
+        setActiveScreen(getPostLoginScreen(currentUser, roleScreens, roleTemplates));
+      }
     }
   }, [currentUser, roleScreens, roleTemplates]);
+
+  // حفظ الصفحة الحالية عشان الريفريش ما يرجّعش للرئيسية
+  useEffect(() => {
+    if (!currentUser?.id || !activeScreen) return;
+    try { localStorage.setItem('church_last_screen', JSON.stringify({ uid: currentUser.id, scr: activeScreen, extra: extraScreen || '' })); } catch { /* ignore */ }
+  }, [currentUser?.id, activeScreen, extraScreen]);
+
+  // زائر مش مسجّل دخول: نحفظ الشاشة الحالية + نربطها بزر الرجوع (مايقفلش التطبيق)
+  useEffect(() => { try { sessionStorage.setItem('church_auth_view', authView); } catch { /* ignore */ } }, [authView]);
+  const authRootHitRef = useRef(0);
+  useEffect(() => {
+    if (currentUser?.id) return undefined;
+    try {
+      const st = window.history.state;
+      if (!st?.churchAuth) {
+        window.history.replaceState({ churchAuth: true, root: true, view: 'public' }, '');
+        window.history.pushState({ churchAuth: true, view: authView }, '');
+      }
+    } catch { /* ignore */ }
+    const onPop = (e) => {
+      const st = e.state;
+      if (st?.ppView) { setAuthView('public'); return; }     // تابة داخل الصفحة العامة (بتتعامل معاها الصفحة نفسها)
+      if (st?.churchAuth && !st.root) { setAuthView(st.view || 'public'); return; }
+      // وصل لأول صفحة: ضغطتين رجوع سريعتين للخروج
+      const now = Date.now();
+      if (now - authRootHitRef.current < 1800) { authRootHitRef.current = 0; window.history.back(); return; }
+      authRootHitRef.current = now;
+      setAuthView('public');
+      try { window.history.pushState({ churchAuth: true, view: 'public' }, ''); } catch { /* ignore */ }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (currentUser?.id) return;
+    try {
+      const st = window.history.state;
+      const curView = st?.churchAuth ? st.view : 'public';
+      if (curView !== authView) window.history.pushState({ churchAuth: true, view: authView }, '');
+    } catch { /* ignore */ }
+  }, [authView, currentUser?.id]);
 
   const pendingCount = useMemo(() => users.filter(u => u.status === 'pending').length, [users]);
 
@@ -808,6 +865,7 @@ function AppInner() {
     sessionStorage.setItem('church_skip_bio_auto', '1');
     clearSavedLogin();
     updateAppIconBadge(0, churchName);
+    try { localStorage.removeItem('church_last_screen'); } catch { /* ignore */ }
     setCurrentUser(null);
     setAuthView('public');
     setActiveScreen('');
