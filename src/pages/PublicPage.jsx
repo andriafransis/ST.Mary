@@ -1454,7 +1454,6 @@ export default function PublicPage({
                 <div className="flex items-center gap-2.5 mb-4 text-amber-200">
                   <span className="h-px w-8 bg-amber-300/70" /><span aria-hidden>🧭</span>
                   <h2 className="text-xl md:text-2xl font-black text-white">الخدمات الإلكترونية</h2>
-                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200">{services.length}</span>
                 </div>
                 {(() => {
                   const top = services.filter(sv => ['register', 'login', 'app'].includes(sv.key));
