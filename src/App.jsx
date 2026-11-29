@@ -1,3 +1,4 @@
+import ScrollRow from './components/ScrollRow';
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { supabase } from './lib/supabase';
 import { startUserSession, endUserSession } from './lib/activityLogger';
@@ -1601,7 +1602,7 @@ function AppInner() {
           </div>
 
           <div className="bg-[#5a1218]/75 border-t border-white/10 relative">
-            <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
+            <ScrollRow innerRef={navRowRef} arrowTone="dark" className="max-w-6xl mx-auto px-9 sm:px-10 py-2 flex items-center gap-1.5 overflow-x-auto">
               {navGroupsView.map((g, gi) => (
                 <div key={g.id} className="flex items-center gap-1.5 shrink-0">
                   {gi > 0 && <span aria-hidden className="w-px h-5 bg-white/20 mx-1" />}
@@ -1654,9 +1655,7 @@ function AppInner() {
                   )}
                 </div>
               ))}
-            </div>
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-linear-to-l from-[#5a1218] to-transparent" />
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-linear-to-r from-[#5a1218] to-transparent" />
+            </ScrollRow>
           </div>
 
           {mobileMenuOpen && (
