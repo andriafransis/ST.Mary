@@ -49,7 +49,7 @@ export default function ChurchGlobalFooter({ churchName = 'كنيسة السيد
   }, []);
 
   return (
-    <footer className="w-full bg-[#2a0609] text-white/80 border-t-2 border-amber-400/40 py-4 px-4 text-xs select-none print:hidden" dir="rtl">
+    <footer className="w-full bg-[#2a0609] text-white/80 border-t-2 border-amber-400/40 py-4 px-4 pb-24 lg:pb-4 text-xs select-none print:hidden" dir="rtl">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
         
         {/* بيانات الملكية الفكرية */}
@@ -63,6 +63,9 @@ export default function ChurchGlobalFooter({ churchName = 'كنيسة السيد
           <p className="text-[10px] text-white/50 flex items-center justify-center sm:justify-start gap-1">
             <ShieldCheck size={12} className="text-emerald-400" />
             منظومة الرعاية والخدمة الكنسية الموحدة • للاستخدام والتوثيق الكنسي
+          </p>
+          <p className="text-[11px] text-amber-200/90 font-bold flex items-center justify-center sm:justify-start gap-1.5" dir="ltr">
+            <span>Created by</span><span className="text-amber-300 font-black">Andria Fransis</span>
           </p>
         </div>
 

@@ -306,7 +306,7 @@ export const DEFAULT_THEME = {
   label_login: '',
   show_credit: true,
   credit_label: 'Created by',
-  credit_name: 'Andrea Francis',
+  credit_name: 'Andria Fransis',
   credit_url: '',
   show_services: true,    // قسم الخدمات الإلكترونية (المركز التعليمي / يوسف الرامي / الدخول)
   primary: '',            // لون أساسي مخصص (فاضي = الألوان الجاهزة)
