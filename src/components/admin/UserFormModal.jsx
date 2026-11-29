@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { PersonNameSearch, ChildrenMatchSuggest } from '../ParentMatchSuggest';
 import RoleLabelsManager from './RoleLabelsManager';
 import { useRoleLabels, getRoleOptions, selectValueFor } from '../../lib/roleLabels';
 import ExtraAssignmentsEditor from './ExtraAssignmentsEditor';
@@ -224,8 +225,11 @@ export default function UserFormModal({
   onClose,
   onSubmit,
   onVisitorSuccess,
-  canManageRoleLabels = false
+  canManageRoleLabels = false,
+  allUsers = [],
+  onRefresh
 }) {
+  const searchPool = (Array.isArray(allUsers) && allUsers.length ? allUsers : parentsWorkersList) || [];
   const roleLabelsCfg = useRoleLabels();
   const [showRoleLabels, setShowRoleLabels] = useState(false);
   const [submittingVisitor, setSubmittingVisitor] = useState(false);
@@ -1417,12 +1421,22 @@ export default function UserFormModal({
             </div>
           )}
 
+          {!isVisitorMode && !isObserverVisitor && isEditing && formData?.id && (
+            <ChildrenMatchSuggest person={formData} users={searchPool} supabase={supabase} onLinked={onRefresh} />
+          )}
+
           {/* ربط ولي الأمر للأولاد / المخدومين — يظهر فقط من الداخل وليس للزائر من بره */}
           {!isVisitorMode && !isObserverVisitor && (formData.role === 'member' || isParentWithChildren) && (
             <div className="bg-blue-50/40 p-3 rounded-2xl border border-blue-200 space-y-2.5">
               <span className="block text-[#7a1c24] font-extrabold">
                 👨‍👩‍👦 ربط بحساب ولي الأمر (تحديد الأب والأم من الداخل عند القبول أو التعديل):
               </span>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <PersonNameSearch label="🔎 بحث عن الأب بالاسم" users={searchPool} excludeId={formData.id} wantGender="ذكر"
+                  onPick={(u) => setFormData({ ...formData, parent_id: u.id, father_id: u.id })} />
+                <PersonNameSearch label="🔎 بحث عن الأم بالاسم" users={searchPool} excludeId={formData.id} wantGender="أنثى"
+                  onPick={(u) => setFormData({ ...formData, mother_id: u.id })} />
+              </div>
               <div className="grid sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block mb-1 text-[11px] text-sky-950">👨 ولي الأمر (الأب / خادم / شعب):</label>

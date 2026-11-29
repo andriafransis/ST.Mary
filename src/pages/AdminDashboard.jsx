@@ -1055,6 +1055,8 @@ export default function AdminDashboard({
           onClose={() => setShowModal(false)}
           onSubmit={handleSubmitUserForm}
           canManageRoleLabels={isAdmin}
+          allUsers={users}
+          onRefresh={onRefresh}
         />
       )}
     </div>

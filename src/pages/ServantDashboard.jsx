@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import ParentMatchSuggest from '../components/ParentMatchSuggest';
 import MyServiceLinks from '../components/MyServiceLinks';
 import {
   Phone, Search, UserPlus, Calendar, MessageSquareText, Layers,
@@ -746,6 +747,7 @@ export default function ServantDashboard({
     password: '123',
     role: 'member',
     first_name: '', second_name: '', third_name: '', fourth_name: '',
+    father_id: '', mother_id: '',
     father_first: '', father_second: '', father_third: '', father_fourth: '',
     mother_first: '', mother_second: '', mother_third: '', mother_fourth: '',
     father_phone: '', mother_phone: '', phone: '',
@@ -2830,6 +2832,14 @@ export default function ServantDashboard({
                   <input required placeholder="الثالث *" className="p-2 border rounded-xl bg-white" value={newMember.father_third} onChange={e => setNewMember({ ...newMember, father_third: e.target.value })} />
                   <input required placeholder="الرابع *" className="p-2 border rounded-xl bg-white" value={newMember.father_fourth} onChange={e => setNewMember({ ...newMember, father_fourth: e.target.value })} />
                 </div>
+                <ParentMatchSuggest
+                  kind="father"
+                  names={[newMember.father_first, newMember.father_second, newMember.father_third, newMember.father_fourth]}
+                  users={users}
+                  linkedId={newMember.father_id}
+                  onLink={(u) => { const t = String(u.full_name || '').trim().split(/\s+/); setNewMember({ ...newMember, father_id: u.id, father_first: t[0] || '', father_second: t[1] || '', father_third: t[2] || '', father_fourth: t.slice(3).join(' '), father_phone: u.phone || newMember.father_phone }); }}
+                  onUnlink={() => setNewMember({ ...newMember, father_id: '' })}
+                />
                 <input required type="tel" className="w-full p-2 border rounded-xl bg-white" placeholder="رقم تليفون الأب *" value={newMember.father_phone} onChange={e => setNewMember({ ...newMember, father_phone: e.target.value })} />
               </div>
 
@@ -2841,6 +2851,14 @@ export default function ServantDashboard({
                   <input required placeholder="الثالث *" className="p-2 border rounded-xl bg-white" value={newMember.mother_third} onChange={e => setNewMember({ ...newMember, mother_third: e.target.value })} />
                   <input required placeholder="الرابع *" className="p-2 border rounded-xl bg-white" value={newMember.mother_fourth} onChange={e => setNewMember({ ...newMember, mother_fourth: e.target.value })} />
                 </div>
+                <ParentMatchSuggest
+                  kind="mother"
+                  names={[newMember.mother_first, newMember.mother_second, newMember.mother_third, newMember.mother_fourth]}
+                  users={users}
+                  linkedId={newMember.mother_id}
+                  onLink={(u) => { const t = String(u.full_name || '').trim().split(/\s+/); setNewMember({ ...newMember, mother_id: u.id, mother_first: t[0] || '', mother_second: t[1] || '', mother_third: t[2] || '', mother_fourth: t.slice(3).join(' '), mother_phone: u.phone || newMember.mother_phone }); }}
+                  onUnlink={() => setNewMember({ ...newMember, mother_id: '' })}
+                />
                 <input required type="tel" className="w-full p-2 border rounded-xl bg-white" placeholder="رقم تليفون الأم *" value={newMember.mother_phone} onChange={e => setNewMember({ ...newMember, mother_phone: e.target.value })} />
               </div>
 
