@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { supabase } from './lib/supabase';
+import { syncUserAssignments } from './lib/serviceLinks';
 import { startUserSession, endUserSession } from './lib/activityLogger';
 import { resolveScreens, getScreenAccess, SCREEN_LABELS, SCREEN_ORDER } from './lib/permissions';
 import {
@@ -1056,7 +1057,7 @@ function AppInner() {
     const payload = buildUserPayload(u);
     if (await isUsernameTaken(payload.username)) return alert(USERNAME_TAKEN_MSG);
     const { data, error } = await saveUserRow((b) => supabase.from('church_users').insert([b]).select().single(), payload);
-    if (!error && data) { setUsers(prev => [...prev, data]); alert('تم الحفظ بنجاح!'); }
+    if (!error && data) { setUsers(prev => [...prev, data]); syncUserAssignments({ user: data, groups: serviceGroups, classes: churchServices }).catch(() => {}); alert('تم الحفظ بنجاح!'); }
     else alert(isDuplicateUsernameError(error) ? USERNAME_TAKEN_MSG : 'خطأ: ' + (error?.message || 'حاول مرة أخرى'));
   };
 
@@ -1067,6 +1068,7 @@ function AppInner() {
     if (!error && data) {
       setUsers(prev => prev.map(item => (item.id === updated.id ? data : item)));
       if (currentUser?.id === updated.id) setCurrentUser(data);
+      syncUserAssignments({ user: data, groups: serviceGroups, classes: churchServices }).catch(() => {});
       alert('تم التعديل بنجاح!');
     } else alert(isDuplicateUsernameError(error) ? USERNAME_TAKEN_MSG : 'خطأ في التعديل: ' + error?.message);
   };

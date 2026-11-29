@@ -10,6 +10,7 @@ import {
   buildServiceHierarchy
 } from '../../utils/churchHierarchy';
 import PriestTransferPanel from './PriestTransferPanel';
+import { syncGroupAssignments, syncClassAssignments } from '../../lib/serviceLinks';
 import { ServiceGroupForm, ClassesForm, ServicesQuickList, cohortScheduleSummary } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
 
@@ -149,13 +150,18 @@ export default function AdminServicesSection({
         }
         setGrpForm({ ...emptyGroup, sort_order: cleanExisting.length + 2 });
       }
+      const link = await syncGroupAssignments({ group: data, cohortData: cohortSched, users });
+      const linkMsg = link.missingTable
+        ? ' — الربط بالأشخاص متوقف: شغّل ملف service_links.sql في Supabase مرة واحدة.'
+        : link.error ? ` — تعذر ربط الأشخاص: ${link.error.message}`
+        : ` — 🔗 اتربط ${link.linked} شخص بالخدمة${link.unmatched.length ? `. مش لاقي حساب بالاسم ده في النظام: ${link.unmatched.join('، ')}` : ''}`;
       setFlash(
-        `تم حفظ "${data.group_name}" ✅` +
+        `تم حفظ "${data.group_name}" ✅` + linkMsg +
         (data.has_classes !== false && !editingGrpId ? ' — تقدر تضيف فصولها من الجهة التانية.' : '') +
         (missingCols.includes('service_type') ? ' (نوع الخدمة ما اتحفظش: شغّل ملف service_type.sql في Supabase مرة واحدة.)' : '') +
         (missingCols.includes('cohort_schedules') ? ' (مواعيد البنين والبنات ما اتحفظوش: شغّل ملف cohort_schedules.sql في Supabase مرة واحدة.)' : '')
       );
-      setTimeout(() => setFlash(''), 7000);
+      setTimeout(() => setFlash(''), link.unmatched.length ? 15000 : 7000);
       if (onRefresh) await onRefresh();
     }
   };
@@ -177,13 +183,24 @@ export default function AdminServicesSection({
     if (!chosen) { alert('أضف أولاً خدمة لها فصول ثم اخترها هنا'); return false; }
     if (!names.length) { alert('اكتب اسم فصل واحد على الأقل'); return false; }
     const keep = { ...emptyService, stage_name: chosen, academic_year: srvForm.academic_year || '', priest_id: srvForm.priest_id || '' };
+    const grpForClass = effectiveGroups.find(g => g.group_name === chosen);
+    const linkClass = (cls) => syncClassAssignments({ cls, groupId: grpForClass?.id || null, users });
+    let linkNote = '';
     if (editingSrvId) {
-      await persistServiceUpdate({ ...buildClassPayload(names[0]), id: editingSrvId });
+      const payload = { ...buildClassPayload(names[0]), id: editingSrvId };
+      await persistServiceUpdate(payload);
+      const r = await linkClass(payload);
+      if (r.unmatched?.length) linkNote = ` — مش لاقي حساب بالاسم ده: ${r.unmatched.join('، ')}`;
       setEditingSrvId(null);
     } else {
-      for (const n of names) await onAddService(buildClassPayload(n));
-      setFlash(`تم حفظ ${names.length} ${names.length === 1 ? 'فصل' : 'فصول'} ✅`);
-      setTimeout(() => setFlash(''), 5000);
+      const unmatched = [];
+      for (const n of names) {
+        const created = await onAddService(buildClassPayload(n));
+        if (created) { const r = await linkClass(created); unmatched.push(...(r.unmatched || [])); }
+      }
+      if (unmatched.length) linkNote = ` — مش لاقي حساب بالاسم ده: ${[...new Set(unmatched)].join('، ')}`;
+      setFlash(`تم حفظ ${names.length} ${names.length === 1 ? 'فصل' : 'فصول'} ✅${linkNote}`);
+      setTimeout(() => setFlash(''), linkNote ? 12000 : 5000);
     }
     setSrvForm(keep);
     return true;
