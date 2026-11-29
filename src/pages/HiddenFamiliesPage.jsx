@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activityLogger';
+import { buildColumns, exportCsv, printFamiliesSheet, printFamilyFile, ageFromDob } from '../lib/familiesPrint';
 import {
   ShieldAlert, UserPlus, Search, Lock, Paperclip, Upload,
-  Eye, ExternalLink, Edit3, Trash2, Send, CheckCircle2, X, Layers
+  Eye, ExternalLink, Edit3, Trash2, Send, CheckCircle2, X, Layers, Printer, FileSpreadsheet, LayoutGrid, Table2
 } from 'lucide-react';
 
 const ATTACHMENT_TYPES = ['صورة بطاقة', 'عقد إيجار', 'تحاليل وأشعة', 'إيصال كهرباء ومرافق', 'أخرى'];
@@ -65,6 +66,9 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
   const [confForm, setConfForm] = useState(emptyConfidential());
   const [linkSearch, setLinkSearch] = useState('');
   const [needFilter, setNeedFilter] = useState('all');
+  const [viewMode, setViewMode] = useState('cards'); // cards | table
+  const [includeConf, setIncludeConf] = useState(false);
+  const [sortBy, setSortBy] = useState('case'); // case | need | aid | name
   const [editingFamId, setEditingFamId] = useState(null);
   const [tempChild, setTempChild] = useState({
     child_name: '', dob: '', stage: '', marital_status: 'أعزب', has_disability: false, disability_details: ''
@@ -475,12 +479,61 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
     });
   }, [families, catFilter, searchQ, needFilter, confMap]);
 
+
+  const sortedFamilies = useMemo(() => {
+    const arr = [...filteredFamilies];
+    if (sortBy === 'aid') arr.sort((a, b) => (Number(b.monthly_aid_amount) || 0) - (Number(a.monthly_aid_amount) || 0));
+    else if (sortBy === 'name') arr.sort((a, b) => String(a.head_name || '').localeCompare(String(b.head_name || ''), 'ar'));
+    else arr.sort((a, b) => (Number(a.case_number) || 0) - (Number(b.case_number) || 0));
+    return arr;
+  }, [filteredFamilies, sortBy]);
+
+  const totals = useMemo(() => ({
+    families: filteredFamilies.length,
+    kids: filteredFamilies.reduce((s, f) => s + (f.children || []).length, 0),
+    expenses: filteredFamilies.reduce((s, f) => s + (Number(f.monthly_expenses) || 0), 0),
+    aid: filteredFamilies.reduce((s, f) => s + (Number(f.monthly_aid_amount) || 0), 0)
+  }), [filteredFamilies]);
+
+  const sheetCols = () => buildColumns({
+    priestsList,
+    attachments: familyAttachments,
+    confidential: canSeeConfidential && includeConf ? confMap : null,
+    users, needTypes: NEED_TYPES, needLevels: NEED_LEVELS
+  });
+  const filterNote = () => [catFilter !== 'all' ? `التصنيف: ${catFilter}` : '', searchQ.trim() ? `بحث: ${searchQ.trim()}` : '', needFilter !== 'all' ? `احتياج: ${NEED_TYPES.find(t => t.key === needFilter)?.label}` : ''].filter(Boolean).join(' • ');
+  const handlePrintSheet = () => {
+    if (sortedFamilies.length === 0) return alert('لا توجد أسر للطباعة.');
+    printFamiliesSheet(sortedFamilies, sheetCols(), { filterNote: filterNote(), confidential: canSeeConfidential && includeConf });
+  };
+  const handleExportExcel = () => {
+    if (sortedFamilies.length === 0) return alert('لا توجد أسر للتصدير.');
+    exportCsv(sortedFamilies, sheetCols(), `الاسر_المستترة_${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+  const handlePrintOne = (f) => {
+    const c = canSeeConfidential ? confMap[String(f.id)] : null;
+    printFamilyFile(f, {
+      attachments: familyAttachments.filter(a => a.family_id === f.id),
+      priestName: priestsList.find(pr => pr.id === f.priest_id)?.full_name || '',
+      confidential: c || null,
+      linkedName: c?.linked_user_id ? users.find(u => u.id === c.linked_user_id)?.full_name || '' : '',
+      needTypes: NEED_TYPES, needLevels: NEED_LEVELS
+    });
+  };
+  const levelStyle = (name = '') => {
+    if (name.includes('إخوة')) return { bar: 'bg-rose-500', badge: 'bg-rose-100 text-rose-800', ring: 'border-rose-200' };
+    if (name.includes('مستتر')) return { bar: 'bg-amber-500', badge: 'bg-amber-100 text-amber-900', ring: 'border-amber-200' };
+    if (name.includes('متوسط')) return { bar: 'bg-orange-400', badge: 'bg-orange-100 text-orange-900', ring: 'border-orange-200' };
+    if (name.includes('مستقر')) return { bar: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-900', ring: 'border-emerald-200' };
+    return { bar: 'bg-slate-400', badge: 'bg-slate-100 text-slate-800', ring: 'border-slate-200' };
+  };
+
   const pendingRequestsCount = editRequests.filter(r => r.status !== 'done').length;
 
   return (
     <div className="space-y-3 text-xs md:text-sm" dir="rtl">
       {/* هيدر وتنبيه الصلاحية */}
-      <div className="bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 sm:p-5 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3">
+      <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 sm:p-5 rounded-3xl flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-lg font-black text-amber-200 flex items-center gap-2">
             🕊️ خدمة الأسر المستترة — بحث الحالة والرعاية
@@ -546,144 +599,217 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
       <div className="max-h-[calc(100dvh-255px)] overflow-y-auto pr-1 space-y-3">
         {tab === 'list' && (
           <div className="space-y-3">
-            <div className="bg-white p-3 rounded-2xl border flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-52">
-                <Search size={14} className="absolute right-3 top-3 text-gray-400" />
-                <input
-                  placeholder="ابحث برقم الحالة أو الاسم أو التليفون أو المنطقة..."
-                  className="w-full pr-8 pl-3 py-2 bg-[#fbfaf7] border rounded-xl text-xs outline-none focus:border-[#7a1c24]"
-                  value={searchQ}
-                  onChange={e => setSearchQ(e.target.value)}
-                />
+            {/* ملخص الأرقام */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              {[
+                { l: 'عدد الأسر', v: totals.families, c: 'from-[#7a1c24] to-[#5c1319]', i: '🏠' },
+                { l: 'عدد الأبناء', v: totals.kids, c: 'from-indigo-600 to-indigo-800', i: '🧒' },
+                { l: 'مصاريف الشهر (ج.م)', v: totals.expenses.toLocaleString('en-US'), c: 'from-slate-600 to-slate-800', i: '🧾' },
+                { l: 'الدعم المطلوب (ج.م)', v: totals.aid.toLocaleString('en-US'), c: 'from-amber-600 to-amber-800', i: '🤝' }
+              ].map(t => (
+                <div key={t.l} className={`bg-linear-to-br ${t.c} text-white rounded-2xl p-3 shadow-sm`}>
+                  <div className="text-[11px] font-bold text-white/80 flex items-center gap-1">{t.i} {t.l}</div>
+                  <div className="text-xl md:text-2xl font-black mt-0.5">{t.v}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* بحث وفلاتر وأدوات */}
+            <div className="bg-white p-3 rounded-2xl border shadow-2xs space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-52">
+                  <Search size={14} className="absolute right-3 top-3 text-gray-400" />
+                  <input
+                    placeholder="ابحث برقم الحالة أو الاسم أو التليفون أو المنطقة..."
+                    className="w-full pr-8 pl-3 py-2 bg-[#fbfaf7] border rounded-xl text-xs outline-none focus:border-[#7a1c24]"
+                    value={searchQ}
+                    onChange={e => setSearchQ(e.target.value)}
+                  />
+                </div>
+                <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="px-2.5 py-2 border rounded-xl bg-white text-xs font-bold">
+                  <option value="case">ترتيب: رقم الحالة</option>
+                  <option value="name">ترتيب: الاسم</option>
+                  <option value="aid">ترتيب: الأكثر احتياجًا للدعم</option>
+                </select>
+                <div className="flex rounded-xl border overflow-hidden">
+                  <button type="button" onClick={() => setViewMode('cards')} className={`px-3 py-2 text-xs font-black flex items-center gap-1 cursor-pointer ${viewMode === 'cards' ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}><LayoutGrid size={13} /> بطاقات</button>
+                  <button type="button" onClick={() => setViewMode('table')} className={`px-3 py-2 text-xs font-black flex items-center gap-1 cursor-pointer ${viewMode === 'table' ? 'bg-[#7a1c24] text-white' : 'bg-white text-gray-700'}`}><Table2 size={13} /> جدول</button>
+                </div>
               </div>
+
               <div className="flex gap-1.5 overflow-x-auto pb-0.5 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setCatFilter('all')}
-                  className={`px-3 py-1.5 rounded-xl border shrink-0 cursor-pointer ${
-                    catFilter === 'all' ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'
-                  }`}
-                >
+                <button type="button" onClick={() => setCatFilter('all')} className={`px-3 py-1.5 rounded-xl border shrink-0 cursor-pointer ${catFilter === 'all' ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'}`}>
                   الكل ({families.length})
                 </button>
                 {categoryNames.map(cat => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCatFilter(cat.name)}
-                    className={`px-3 py-1.5 rounded-xl border shrink-0 cursor-pointer ${
-                      catFilter === cat.name ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'
-                    }`}
-                  >
+                  <button key={cat.id} type="button" onClick={() => setCatFilter(cat.name)} className={`px-3 py-1.5 rounded-xl border shrink-0 whitespace-nowrap cursor-pointer ${catFilter === cat.name ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'}`}>
                     {cat.icon} {cat.name} ({families.filter(f => f.poverty_level === cat.name).length})
                   </button>
                 ))}
               </div>
+
+              {canSeeConfidential && (
+                <div className="flex gap-2 overflow-x-auto pb-0.5">
+                  <button type="button" onClick={() => setNeedFilter('all')} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === 'all' ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>كل الاحتياجات</button>
+                  {NEED_TYPES.map(t => {
+                    const n = families.filter(f => confMap[String(f.id)]?.care_profile?.needs?.[t.key]?.on).length;
+                    return <button key={t.key} type="button" onClick={() => setNeedFilter(t.key)} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === t.key ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>{t.icon} {t.label} ({n})</button>;
+                  })}
+                </div>
+              )}
+
+              {/* الطباعة والتصدير */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
+                <button type="button" onClick={handlePrintSheet} className="px-4 py-2 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm">
+                  <Printer size={14} /> طباعة الشيت كامل (PDF)
+                </button>
+                <button type="button" onClick={handleExportExcel} className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm">
+                  <FileSpreadsheet size={14} /> تصدير Excel
+                </button>
+                {canSeeConfidential && (
+                  <label className="flex items-center gap-1.5 text-[11px] font-black text-purple-900 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 cursor-pointer">
+                    <input type="checkbox" checked={includeConf} onChange={e => setIncludeConf(e.target.checked)} />
+                    🔒 إضافة أعمدة الملف السري للطباعة والتصدير
+                  </label>
+                )}
+                <span className="text-[11px] text-gray-500 font-bold mr-auto">يطبع/يصدّر الأسر الظاهرة حاليًا ({sortedFamilies.length}) بحسب البحث والفلتر.</span>
+              </div>
             </div>
 
-            {canSeeConfidential && (
-              <div className="flex gap-2 overflow-x-auto pb-0.5">
-                <button type="button" onClick={() => setNeedFilter('all')} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === 'all' ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>كل الاحتياجات</button>
-                {NEED_TYPES.map(t => {
-                  const n = families.filter(f => confMap[String(f.id)]?.care_profile?.needs?.[t.key]?.on).length;
-                  return <button key={t.key} type="button" onClick={() => setNeedFilter(t.key)} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === t.key ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>{t.icon} {t.label} ({n})</button>;
-                })}
-              </div>
-            )}
             {loading ? (
               <div className="bg-white p-8 rounded-3xl border text-center text-gray-500 font-bold">جاري التحميل...</div>
-            ) : filteredFamilies.length === 0 ? (
-              <div className="bg-white p-8 rounded-3xl border text-center text-gray-400 font-bold">
+            ) : sortedFamilies.length === 0 ? (
+              <div className="bg-white p-10 rounded-3xl border text-center text-gray-400 font-bold">
+                <div className="text-4xl mb-2">🕊️</div>
                 لا توجد أسر مطابقة للبحث الحالي
               </div>
+            ) : viewMode === 'table' ? (
+              <div className="bg-white rounded-2xl border shadow-2xs overflow-auto max-h-[62dvh]">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead className="sticky top-0 z-10">
+                    <tr className="bg-[#7a1c24] text-white font-black">
+                      {['#', 'الاسم', 'التليفون', 'المنطقة', 'العمل', 'الزوج/ة', 'التصنيف', 'مصاريف', 'دعم', 'أبناء', ''].map(h => <th key={h} className="p-2.5 whitespace-nowrap">{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedFamilies.map((f, i) => (
+                      <tr key={f.id} className={`border-b ${i % 2 ? 'bg-[#fbfaf7]' : 'bg-white'} hover:bg-amber-50/50`}>
+                        <td className="p-2.5 font-black text-[#7a1c24]">#{f.case_number}</td>
+                        <td className="p-2.5 font-black whitespace-nowrap">{f.head_name}</td>
+                        <td className="p-2.5 whitespace-nowrap">{f.phone || '—'}</td>
+                        <td className="p-2.5">{f.area || '—'}</td>
+                        <td className="p-2.5">{f.job || '—'}</td>
+                        <td className="p-2.5">{f.spouse_full_name || '—'}</td>
+                        <td className="p-2.5"><span className={`px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${levelStyle(f.poverty_level).badge}`}>{f.poverty_level}</span></td>
+                        <td className="p-2.5 whitespace-nowrap">{(Number(f.monthly_expenses) || 0).toLocaleString('en-US')}</td>
+                        <td className="p-2.5 font-black text-red-700 whitespace-nowrap">{(Number(f.monthly_aid_amount) || 0).toLocaleString('en-US')}</td>
+                        <td className="p-2.5 text-center">{(f.children || []).length}</td>
+                        <td className="p-2.5"><button type="button" onClick={() => setInspectFamily(f)} className="px-2.5 py-1 bg-indigo-50 text-indigo-900 rounded-lg font-bold cursor-pointer">فتح</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
-              <div className="grid gap-3">
-                {filteredFamilies.map(f => {
+              <div className="grid gap-3 lg:grid-cols-2">
+                {sortedFamilies.map(f => {
                   const famAtts = familyAttachments.filter(a => a.family_id === f.id);
                   const assignedPriest = priestsList.find(p => p.id === f.priest_id);
+                  const ls = levelStyle(f.poverty_level);
+                  const kids = f.children || [];
+                  const c = canSeeConfidential ? confMap[String(f.id)] : null;
+                  const needs = Object.entries(c?.care_profile?.needs || {}).filter(([, v]) => v?.on);
+                  const linked = c?.linked_user_id ? users.find(u => u.id === c.linked_user_id) : null;
                   return (
-                    <div key={f.id} className="bg-white p-4 rounded-2xl border space-y-2.5 shadow-2xs">
-                      <div className="flex flex-wrap justify-between items-start gap-2">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="px-2.5 py-0.5 bg-gray-900 text-white rounded text-xs font-black">#{f.case_number}</span>
-                            <strong className="text-base text-gray-900">{f.head_name}</strong>
-                            <span className="px-2.5 py-0.5 bg-red-100 text-red-800 rounded text-xs font-bold">{f.poverty_level}</span>
-                            {assignedPriest && (
-                              <span className="px-2.5 py-0.5 bg-amber-100 text-amber-950 rounded text-[11px] font-bold">
-                                ✝ {assignedPriest.full_name}
-                              </span>
-                            )}
+                    <div key={f.id} className={`relative bg-white rounded-3xl border ${ls.ring} shadow-sm hover:shadow-md transition overflow-hidden`}>
+                      <div className={`absolute top-0 bottom-0 right-0 w-1.5 ${ls.bar}`} />
+                      <div className="p-4 pr-5 space-y-3">
+                        <div className="flex items-start gap-3">
+                          <div className="w-11 h-11 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#5c1319] text-amber-200 flex items-center justify-center text-lg font-black shrink-0 shadow-sm">
+                            {(f.head_name || '؟').trim().charAt(0)}
                           </div>
-                          {canSeeConfidential && (() => {
-                            const c = confMap[String(f.id)];
-                            const needs = Object.entries(c?.care_profile?.needs || {}).filter(([, v]) => v?.on);
-                            const linked = c?.linked_user_id ? users.find(u => u.id === c.linked_user_id) : null;
-                            if (needs.length === 0 && !linked) return null;
-                            return (
-                              <div className="flex flex-wrap gap-1.5">
-                                {needs.map(([k, v]) => {
-                                  const t = NEED_TYPES.find(x => x.key === k);
-                                  const lv = NEED_LEVELS.find(x => x.id === v.level) || NEED_LEVELS[0];
-                                  return <span key={k} className={`px-2 py-0.5 rounded-full text-[10px] font-black ${lv.cls}`}>{t?.icon} {t?.label} • {lv.label}</span>;
-                                })}
-                                {linked && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900">🔗 {linked.full_name}{linked.detailed_stage ? ` (${linked.detailed_stage})` : ''}</span>}
-                              </div>
-                            );
-                          })()}
-                          <p className="text-xs text-gray-600">
-                            📞 {f.phone} • 📍 {f.area} • 💼 {f.job || '—'}
-                            {f.spouse_full_name && ` • 💍 الزوج/الزوجة: ${f.spouse_full_name}`}
-                          </p>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <strong className="text-base text-gray-900 leading-tight">{f.head_name}</strong>
+                              <span className="px-2 py-0.5 bg-gray-900 text-white rounded-lg text-[10px] font-black">#{f.case_number}</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${ls.badge}`}>{f.poverty_level}</span>
+                              {assignedPriest && <span className="px-2.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-950 rounded-full text-[10px] font-bold">✝ {assignedPriest.full_name}</span>}
+                              {f.housing && <span className="px-2.5 py-0.5 bg-slate-50 border text-slate-700 rounded-full text-[10px] font-bold">🏠 {f.housing}</span>}
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5 items-center">
-                          <button
-                            type="button"
-                            onClick={() => setInspectFamily(f)}
-                            className="px-3 py-1.5 bg-indigo-50 text-indigo-900 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer"
-                          >
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px] text-gray-700 font-bold">
+                          <div className="flex items-center gap-1.5 truncate"><span>📞</span><span dir="ltr" className="truncate">{f.phone || '—'}</span></div>
+                          <div className="flex items-center gap-1.5 truncate"><span>📍</span><span className="truncate">{f.area || '—'}</span></div>
+                          <div className="flex items-center gap-1.5 truncate"><span>💼</span><span className="truncate">{f.job || '—'}{f.dob ? ` • ${ageFromDob(f.dob)} سنة` : ''}</span></div>
+                          <div className="flex items-center gap-1.5 truncate"><span>💍</span><span className="truncate">{f.spouse_full_name || '—'}</span></div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className="rounded-2xl bg-slate-50 border p-2 text-center"><div className="text-[10px] text-gray-500 font-bold">مصاريف الشهر</div><div className="text-sm font-black text-gray-900">{(Number(f.monthly_expenses) || 0).toLocaleString('en-US')}<span className="text-[10px] font-bold text-gray-500"> ج.م</span></div></div>
+                          <div className="rounded-2xl bg-red-50 border border-red-100 p-2 text-center"><div className="text-[10px] text-red-600 font-bold">الدعم المطلوب</div><div className="text-sm font-black text-red-700">{(Number(f.monthly_aid_amount) || 0).toLocaleString('en-US')}<span className="text-[10px] font-bold"> ج.م</span></div></div>
+                          <div className="rounded-2xl bg-indigo-50 border border-indigo-100 p-2 text-center"><div className="text-[10px] text-indigo-600 font-bold">الأبناء</div><div className="text-sm font-black text-indigo-900">{kids.length}</div></div>
+                        </div>
+
+                        {(f.house_needs || f.case_notes) && (
+                          <div className="text-[11.5px] bg-[#fbfaf7] border rounded-2xl px-3 py-2 text-gray-700 leading-relaxed">
+                            <span className="text-gray-500 font-black">احتياجات البيت: </span>{f.house_needs || f.case_notes}
+                          </div>
+                        )}
+
+                        {kids.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {kids.slice(0, 6).map((k, i) => (
+                              <span key={i} className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${k.has_disability ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+                                {k.child_name}{ageFromDob(k.dob) !== '' ? ` • ${ageFromDob(k.dob)}` : ''}{k.has_disability ? ' ⚠️' : ''}
+                              </span>
+                            ))}
+                            {kids.length > 6 && <span className="px-2 py-0.5 text-[10px] font-bold text-gray-500">+{kids.length - 6}</span>}
+                          </div>
+                        )}
+
+                        {(needs.length > 0 || linked) && (
+                          <div className="flex flex-wrap gap-1.5 p-2 rounded-2xl bg-purple-50/70 border border-purple-200">
+                            <span className="text-[10px] font-black text-purple-900 flex items-center gap-1"><Lock size={10} /> سري:</span>
+                            {needs.map(([k, v]) => {
+                              const t = NEED_TYPES.find(x => x.key === k);
+                              const lv = NEED_LEVELS.find(x => x.id === v.level) || NEED_LEVELS[0];
+                              return <span key={k} className={`px-2 py-0.5 rounded-full text-[10px] font-black ${lv.cls}`}>{t?.icon} {t?.label} • {lv.label}</span>;
+                            })}
+                            {linked && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900">🔗 {linked.full_name}{linked.detailed_stage ? ` (${linked.detailed_stage})` : ''}</span>}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t">
+                          <button type="button" onClick={() => setInspectFamily(f)} className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer">
                             <Paperclip size={13} /> التفاصيل والمرفقات ({famAtts.length})
                           </button>
-
+                          <button type="button" onClick={() => handlePrintOne(f)} className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer">
+                            <Printer size={13} /> طباعة الملف
+                          </button>
                           {canEditOrDelete ? (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => openEditForAuthorized(f)}
-                                className="px-3 py-1.5 bg-gray-100 hover:bg-amber-100 text-gray-800 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer"
-                              >
+                              <button type="button" onClick={() => openEditForAuthorized(f)} className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-950 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer">
                                 <Edit3 size={13} /> تعديل
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteForAuthorized(f)}
-                                className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer"
-                              >
+                              <button type="button" onClick={() => handleDeleteForAuthorized(f)} className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer mr-auto">
                                 <Trash2 size={13} /> حذف
                               </button>
                             </>
                           ) : (
                             <button
                               type="button"
-                              onClick={() => {
-                                setRequestModalFamily(f);
-                                setRequestType('edit');
-                                setRequestDetails('');
-                              }}
-                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-black text-xs flex items-center gap-1 cursor-pointer"
+                              onClick={() => { setRequestModalFamily(f); setRequestType('edit'); setRequestDetails(''); }}
+                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-black text-xs flex items-center gap-1 cursor-pointer mr-auto"
                               title="لا يمكن للخادم التعديل أو المسح مباشرة؛ أرسل طلباً للأب الكاهن أو الأدمن"
                             >
                               <Lock size={12} /> طلب تعديل / حذف
                             </button>
                           )}
                         </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2 bg-[#fbfaf7] p-2.5 rounded-xl border text-xs">
-                        <div><span className="text-gray-500 block">مصاريف البيت:</span><strong>{f.monthly_expenses || 0} ج.م</strong></div>
-                        <div><span className="text-gray-500 block">الدعم المطلوب:</span><strong className="text-red-700">{f.monthly_aid_amount || 0} ج.م</strong></div>
-                        <div><span className="text-gray-500 block">احتياجات البيت:</span><strong>{f.house_needs || f.case_notes || '—'}</strong></div>
                       </div>
                     </div>
                   );
@@ -1002,7 +1128,10 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               <h3 className="text-base font-black text-[#7a1c24]">
                 ملف الأسرة: {inspectFamily.head_name} (#{inspectFamily.case_number})
               </h3>
-              <button type="button" onClick={() => setInspectFamily(null)} className="p-1.5 bg-gray-100 rounded-xl cursor-pointer"><X size={16} /></button>
+              <div className="flex items-center gap-1.5">
+                <button type="button" onClick={() => handlePrintOne(inspectFamily)} className="px-3 py-1.5 bg-[#7a1c24] text-white rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer"><Printer size={13} /> طباعة الملف</button>
+                <button type="button" onClick={() => setInspectFamily(null)} className="p-1.5 bg-gray-100 rounded-xl cursor-pointer"><X size={16} /></button>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 bg-[#fbfaf7] p-3 rounded-2xl border">
               <div>📞 التليفون: {inspectFamily.phone}</div>
@@ -1010,6 +1139,12 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               <div>💼 العمل: {inspectFamily.job || '—'}</div>
               <div>🏠 السكن: {inspectFamily.housing || '—'}</div>
               <div>💍 الزوج/الزوجة: {inspectFamily.spouse_full_name || '—'}</div>
+              <div>🎓 المؤهل: {inspectFamily.head_qualification || '—'}</div>
+              <div>🎂 السن: {ageFromDob(inspectFamily.dob) || '—'}</div>
+              <div>📞 تليفون الزوج/ة: {inspectFamily.spouse_phone || '—'}</div>
+              <div>🏷️ التصنيف: {inspectFamily.poverty_level || '—'}</div>
+              <div className="col-span-2">🧰 احتياجات البيت: {inspectFamily.house_needs || '—'}</div>
+              <div className="col-span-2">📝 ملاحظات البحث: {inspectFamily.case_notes || '—'}</div>
               <div>💰 المصاريف / الدعم: {inspectFamily.monthly_expenses || 0} / {inspectFamily.monthly_aid_amount || 0} ج.م</div>
             </div>
             {(inspectFamily.children || []).length > 0 && (
