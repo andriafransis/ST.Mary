@@ -123,7 +123,7 @@ export async function syncUserAssignments({ user, groups = [], classes = [] }) {
   // أدوار إضافية في خدمات تانية (من فورم الحساب)
   const extras = [];
   (Array.isArray(user.permissions?.extra_assignments) ? user.permissions.extra_assignments : []).forEach((e) => {
-    if (!['member', 'servant', 'vice', 'head', 'priest'].includes(e?.role)) return;
+    if (!['member', 'servant', 'vice', 'head', 'priest', 'guardian', 'worker'].includes(e?.role)) return;
     const c = e.class_name ? classes.find((x) => norm(x.class_name) === norm(e.class_name)) : null;
     const g = (e.group_name && groups.find((x) => svcMatch(x.group_name, e.group_name))) || (c && groups.find((x) => norm(x.group_name) === norm(c.stage_name))) || null;
     if (!g && !c) return;

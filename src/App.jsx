@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { useRoleLabels, roleDisplayLabel } from './lib/roleLabels';
 import { supabase } from './lib/supabase';
 import { syncUserAssignments } from './lib/serviceLinks';
 import { startUserSession, endUserSession } from './lib/activityLogger';
@@ -102,7 +103,7 @@ const ROLE_TEXT = {
   priest: '✝ أب كاهن',
   head_servant: '⭐ أمين الخدمة',
   vice_head_servant: '🌟 مساعد أمين الخدمة',
-  servant: '📖 خادم مرحلة',
+  servant: '📖 خادم',
   meeting_servant: '🎤 خادم اجتماع',
   mercy_servant: '🤝 خادم إخوة رب',
   member: '👤 مخدوم (شعب)',
@@ -217,6 +218,7 @@ const isDuplicateUsernameError = (error) =>
   error?.code === '23505' || /duplicate key|unique constraint/i.test(error?.message || '');
 
 function AppInner() {
+  const roleLabelsCfg = useRoleLabels();
   const [currentUser, setCurrentUser] = useState(() => readUserSnapshot());
   const [authView, setAuthView] = useState(() => {
     try {
@@ -1544,7 +1546,7 @@ function AppInner() {
                   )}
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/85 truncate" data-tagline={_churchTagline}>
-                  {currentUser.permissions?.custom_role_label || ROLE_TEXT[currentUser.role] || currentUser.role} • {churchName}
+                  {currentUser.permissions?.custom_role_label || (roleLabelsCfg.builtins?.[currentUser.role]?.label ? roleDisplayLabel(roleLabelsCfg, currentUser.role, currentUser.permissions) : (ROLE_TEXT[currentUser.role] || currentUser.role))} • {churchName}
                 </p>
               </div>
             </div>

@@ -1054,6 +1054,7 @@ export default function AdminDashboard({
           services={services}
           onClose={() => setShowModal(false)}
           onSubmit={handleSubmitUserForm}
+          canManageRoleLabels={isAdmin}
         />
       )}
     </div>

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import RoleLabelsManager from './RoleLabelsManager';
+import { useRoleLabels, getRoleOptions, selectValueFor } from '../../lib/roleLabels';
 import ExtraAssignmentsEditor from './ExtraAssignmentsEditor';
 import { supabase } from '../../lib/supabase';
 import {
@@ -219,8 +221,11 @@ export default function UserFormModal({
   deaconRanksTable = [],
   onClose,
   onSubmit,
-  onVisitorSuccess
+  onVisitorSuccess,
+  canManageRoleLabels = false
 }) {
+  const roleLabelsCfg = useRoleLabels();
+  const [showRoleLabels, setShowRoleLabels] = useState(false);
   const [submittingVisitor, setSubmittingVisitor] = useState(false);
   const [visitorStatus, setVisitorStatus] = useState({ type: '', msg: '' });
   const [nameError, setNameError] = useState('');
@@ -395,7 +400,7 @@ export default function UserFormModal({
 
   // خانة "الخدمة" للمخدوم: أسماء الخدمات بس (من غير السنين)، ومعاها القيمة الحالية لو قديمة عشان ما تتمسحش
   const memberServiceOptions = [...new Set([
-    ...(Array.isArray(effectiveGroups) ? effectiveGroups : []).filter(g => g?.has_classes !== false).map(g => g.group_name).filter(Boolean),
+    ...(Array.isArray(effectiveGroups) ? effectiveGroups : []).map(g => g.group_name).filter(Boolean),
     ...(formData?.detailed_stage && !String(formData.detailed_stage).includes(',') ? [formData.detailed_stage] : [])
   ])];
 
@@ -493,7 +498,7 @@ export default function UserFormModal({
     setFormData({ ...formData, [fieldName]: next.join(', ') });
   };
 
-  const handleRoleChange = (nextRole) => {
+  const handleRoleChange = (nextRole, extraPerms = null) => {
     const isObserver = nextRole === 'site_visitor';
     const isServant = SERVANT_ROLES.includes(nextRole);
     const nextGuardianType =
@@ -509,6 +514,7 @@ export default function UserFormModal({
 
     setFormData({
       ...formData,
+      ...(extraPerms ? { permissions: { ...(formData.permissions || {}), ...extraPerms } } : {}),
       role: nextRole,
       is_site_observer: isObserver,
       is_parish: nextRole === 'parish' || nextRole === 'parent' || Boolean(formData.is_parish),
@@ -945,25 +951,37 @@ export default function UserFormModal({
           {/* الدور والصفة + النوع + الحالة الاجتماعية */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
-              <label className="block mb-1">الصفة / الدور *</label>
+              <label className="mb-1 flex items-center justify-between">
+                <span>الصفة / الدور *</span>
+                {canManageRoleLabels && !isVisitorMode && (
+                  <button type="button" onClick={() => setShowRoleLabels(true)} className="text-[10px] font-black text-[#7a1c24] underline cursor-pointer">⚙️ إدارة المسميات</button>
+                )}
+              </label>
               <select
                 className="w-full p-2.5 border rounded-xl bg-white"
-                value={formData.role || 'member'}
-                onChange={e => handleRoleChange(e.target.value)}
+                value={selectValueFor(roleLabelsCfg, formData.role || 'member', formData.permissions)}
+                onChange={e => {
+                  const v = e.target.value;
+                  if (v.startsWith('custom:')) {
+                    const c = (roleLabelsCfg.custom || []).find(x => x.id === v.slice(7));
+                    if (!c) return;
+                    handleRoleChange(c.base, { custom_role_id: c.id, custom_role_label: c.label });
+                  } else {
+                    handleRoleChange(v, { custom_role_id: '', custom_role_label: '' });
+                  }
+                }}
               >
-                <option value="member">مخدوم</option>
-                <option value="servant">خادم مرحلة</option>
-                <option value="head_servant">خادم (أمين خدمة)</option>
-                <option value="vice_head_servant">خادم (مساعد أمين خدمة)</option>
-                <option value="meeting_servant">خادم اجتماع</option>
-                <option value="mercy_servant">خادم إخوة رب</option>
-                <option value="parent">ولي أمر (شعب)</option>
-                <option value="parish">شعب (رعية)</option>
-                <option value="worker">عامل / فراش كنيسة</option>
-                <option value="site_visitor">زائر / متفرج على الموقع فقط (خارج الخدمة)</option>
-                {!isVisitorMode && <option value="priest">أب كاهن</option>}
-                {!isVisitorMode && <option value="admin">سوبر أدمن</option>}
+                {getRoleOptions(roleLabelsCfg, { currentRole: formData.role, currentCustomId: formData.permissions?.custom_role_id })
+                  .filter(o => !(isVisitorMode && (o.base === 'priest' || o.base === 'admin')))
+                  .map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                {isVisitorMode && <option value="site_visitor">زائر / متفرج على الموقع فقط (خارج الخدمة)</option>}
+                {/* أدوار قديمة: بتظهر بس لو الحساب الحالي مسجّل بيها عشان ما تتغيرش بالغلط */}
+                {formData.role === 'meeting_servant' && <option value="meeting_servant">خادم اجتماع (قديم)</option>}
+                {formData.role === 'mercy_servant' && <option value="mercy_servant">خادم إخوة رب (قديم)</option>}
+                {formData.role === 'parish' && <option value="parish">شعب (رعية) (قديم)</option>}
+                {formData.role === 'site_visitor' && !isVisitorMode && <option value="site_visitor">زائر (قديم)</option>}
               </select>
+              {showRoleLabels && <RoleLabelsManager onClose={() => setShowRoleLabels(false)} />}
             </div>
 
             <div>

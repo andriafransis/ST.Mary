@@ -6,6 +6,8 @@ export const EXTRA_ROLE_OPTIONS = [
   { value: 'vice', label: 'مساعد أمين خدمة' },
   { value: 'head', label: 'أمين خدمة' },
   { value: 'priest', label: 'كاهن' },
+  { value: 'guardian', label: 'ولي أمر' },
+  { value: 'worker', label: 'عامل (كنيسة)' },
 ];
 
 // أدوار إضافية للشخص في خدمات تانية (غير خدمته الأساسية). كل صف = خدمة + فصل (اختياري) + دور الشخص فيها.
