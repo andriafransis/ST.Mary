@@ -225,3 +225,58 @@ html, body { touch-action: manipulation; }
 
 /* عناوين أي جدول في البرنامج: بولد، أكبر شوية، ومتوسّطة */
 table thead th { text-align: center !important; font-weight: 900 !important; font-size: 1.08em; vertical-align: middle; }
+
+/* ===== Priest area skin: consistent professional look for every priest screen ===== */
+.priest-skin { animation: priestFade .25s ease-out; }
+@keyframes priestFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.priest-skin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.priest-skin select,
+.priest-skin textarea {
+  border-color: #e5e7eb;
+  border-radius: 0.8rem;
+  background-color: #fafafa;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.priest-skin input:not([type="checkbox"]):not([type="radio"]):focus,
+.priest-skin select:focus,
+.priest-skin textarea:focus {
+  outline: none;
+  background-color: #fff;
+  border-color: #7a1c24;
+  box-shadow: 0 0 0 3px rgba(122, 28, 36, .12);
+}
+.priest-skin input::placeholder, .priest-skin textarea::placeholder { color: #9ca3af; font-weight: 700; }
+
+/* cards */
+.priest-skin .rounded-3xl.border,
+.priest-skin .rounded-2xl.border { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(122,28,36,.05); }
+
+/* primary buttons */
+.priest-skin button[class*="bg-[#7a1c24]"]:not([class*="hover:bg"]) { background-image: linear-gradient(to left, #7a1c24, #a02a35); box-shadow: 0 2px 8px rgba(122,28,36,.25); }
+.priest-skin button { transition: transform .12s, box-shadow .15s, background-color .15s, opacity .15s; }
+.priest-skin button:active:not(:disabled) { transform: scale(.97); }
+
+/* tables */
+.priest-skin table { border-collapse: separate; border-spacing: 0; }
+.priest-skin thead th {
+  background: linear-gradient(to left, #7a1c24, #962733) !important;
+  color: #fff !important;
+  text-align: center !important;
+  font-weight: 900 !important;
+  border-color: #5a1219 !important;
+  padding-top: .7rem; padding-bottom: .7rem;
+  position: sticky; top: 0;
+}
+.priest-skin thead th:first-child { border-top-right-radius: .8rem; }
+.priest-skin thead th:last-child { border-top-left-radius: .8rem; }
+.priest-skin tbody tr:nth-child(even) td { background-color: #faf6f6; }
+.priest-skin tbody tr:hover td { background-color: #f6eaec; }
+.priest-skin tbody td { vertical-align: middle; }
+
+/* headings & labels */
+.priest-skin h3 { letter-spacing: -.01em; }
+.priest-skin .overflow-x-auto { border-radius: 1rem; scrollbar-width: thin; }
+
+/* modals */
+.priest-skin .fixed.inset-0 > div { box-shadow: 0 25px 60px rgba(0,0,0,.25); }

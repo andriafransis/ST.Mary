@@ -894,18 +894,42 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     </div>
   );
 
-  const renderTopBar = (title) => (
-    <div className="relative overflow-hidden flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm mb-4 print:hidden">
-      <span className="absolute top-0 right-0 left-0 h-1 bg-linear-to-l from-[#7a1c24] via-[#b23a46] to-amber-400" />
-      <div className="flex items-center gap-3 flex-wrap pt-1">
-        <button type="button" onClick={goBackToHub} className="px-4 py-2.5 bg-gray-100 hover:bg-[#f9ecee] hover:text-[#7a1c24] active:scale-95 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer transition">
-          <ArrowRight size={16} /> رجوع لكروت أبونا
-        </button>
-        <h2 className="text-base md:text-xl font-black text-[#7a1c24]">{title}</h2>
+  const TOPBAR_SUBS = {
+    service_hub: 'شيت التسلسل والافتقاد، الالتزام والكفاءة، وجدول الخدمة',
+    confessions: 'مواعيد الاعتراف، الملفات الروحية، ومتابعة وافتقاد المعترفين',
+    family_visitation: 'بيانات الأسر وأفرادها وتواريخ الميلاد ومتابعة الافتقاد',
+    event_invitations: 'دعوات VIP وعامة بكود QR، الكراسي، ومتابعة الدخول',
+    certificates: 'شهادات المعمودية والشمامسة وكارت خلو الموانع',
+    masses: 'جدولة القداسات وتحديد الكاهن الخادم أو الشريك والفئة',
+    personal: 'دعوات الشعب، الصلوات والمناسبات، والرحلات والمؤتمرات',
+    cases: 'بحث الحالات والأسر وتصنيفها والمرفقات وطلبات الأسر المستترة',
+    edu_center: 'جدول الدروس والمراحل والمواد والأسعار والحضور',
+    joseph_arimathea: 'حالات الوفاة والطقوس والصناديق وخط سير السائق'
+  };
+  const renderTopBar = (title) => {
+    const parts = String(title || '').trim().split(/\s+/);
+    const icon = parts[0] || '📌';
+    const text = parts.slice(1).join(' ') || title;
+    const accent = (typeof HUB_ACCENTS !== 'undefined' && HUB_ACCENTS[activeCard]) || 'from-[#7a1c24] to-[#b23a46]';
+    return (
+      <div className={`relative overflow-hidden rounded-3xl bg-linear-to-l ${accent} text-white p-4 md:p-5 shadow-lg mb-4 print:hidden`}>
+        <div className="absolute -left-6 -bottom-8 text-[130px] opacity-10 leading-none select-none pointer-events-none">{icon}</div>
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <button type="button" onClick={goBackToHub} className="px-3.5 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur active:scale-95 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer transition">
+              <ArrowRight size={16} /> رجوع لكروت أبونا
+            </button>
+            <span className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur text-2xl flex items-center justify-center shadow-inner">{icon}</span>
+            <div>
+              <h2 className="text-base md:text-xl font-black leading-tight">{text}</h2>
+              {TOPBAR_SUBS[activeCard] && <p className="text-xs text-white/80 font-bold mt-0.5">{TOPBAR_SUBS[activeCard]}</p>}
+            </div>
+          </div>
+          {renderBellPanel()}
+        </div>
       </div>
-      {renderBellPanel()}
-    </div>
-  );
+    );
+  };
 
   const calcAge = (dob) => {
     if (!dob) return '—';
@@ -1829,7 +1853,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     const displayedBdays = bdayTab === 'week' ? weekBirthdays : monthBirthdays;
 
     return (
-      <div className="space-y-3 text-sm md:text-base">
+      <div className="priest-skin space-y-3 text-sm md:text-base">
         {renderQuickNavBar()}
 
         <MyServiceLinks user={priest} />
@@ -1993,7 +2017,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
   }
 
   return (
-    <div className="space-y-3 text-sm md:text-base">
+    <div className="priest-skin space-y-3 text-sm md:text-base">
       {renderQuickNavBar()}
 
       <div ref={scrollBoxRef} className="space-y-4">
@@ -2042,7 +2066,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               {renderTopBar(currentCardMeta ? `🏫 ${currentCardMeta.title}` : '🏫 الخدمة ومدارس الأحد')}
               {activeServiceCard && (
                 <div>
-                  <button type="button" onClick={() => { setActiveServiceCard(null); setSelectedStage(null); setServiceSubCard('menu'); setSelectedClass(null); }} className="px-4 py-2 bg-white border hover:bg-gray-50 rounded-xl font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer">
+                  <button type="button" onClick={() => { setActiveServiceCard(null); setSelectedStage(null); setServiceSubCard('menu'); setSelectedClass(null); }} className="px-4 py-2.5 bg-white border border-gray-200 shadow-sm hover:bg-[#f9ecee] hover:text-[#7a1c24] rounded-xl font-black text-sm inline-flex items-center gap-1.5 cursor-pointer">
                     ← رجوع لكروت الخدمة ومدارس الأحد ({threeServiceCards.length} كروت)
                   </button>
                 </div>
@@ -2053,9 +2077,10 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                     const Icon = card.icon;
                     const tabKey = serviceTabMap[card.id];
                     return (
-                      <button key={card.id} type="button" onClick={() => setActiveServiceCard(tabKey)} className={`${card.color} border-2 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-4 cursor-pointer`}>
-                        <div className="flex justify-between items-start w-full">
-                          <span className="p-3 bg-[#f9ecee] text-[#7a1c24] rounded-2xl flex items-center gap-1">
+                      <button key={card.id} type="button" onClick={() => setActiveServiceCard(tabKey)} className="group relative overflow-hidden bg-white border border-gray-200 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24] transition flex flex-col justify-between gap-4 cursor-pointer">
+                        <span className="absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l from-sky-500 via-[#7a1c24] to-amber-400" />
+                        <div className="flex justify-between items-start w-full pt-1">
+                          <span className="p-3 bg-linear-to-br from-[#7a1c24] to-[#b23a46] text-white rounded-2xl flex items-center gap-1 shadow-md group-hover:scale-105 transition">
                             {card.emoji && <span className="text-lg">{card.emoji}</span>}
                             <Icon size={24} />
                           </span>
@@ -2063,7 +2088,8 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                         </div>
                         <div>
                           <h3 className="text-lg font-black text-gray-900">{card.title}</h3>
-                          <p className="text-sm text-gray-600 mt-1">{card.desc}</p>
+                          <p className="text-sm text-gray-600 font-bold mt-1 leading-relaxed">{card.desc}</p>
+                          <span className="inline-flex mt-3 text-xs font-black text-[#7a1c24]">فتح ←</span>
                         </div>
                       </button>
                     );
@@ -2599,34 +2625,68 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
           </div>
         )}
 
-        {activeCard === 'masses' && (
+        {activeCard === 'masses' && (() => {
+          const upcomingMasses = masses.filter(mm => (mm.mass_date || '') >= todayISO);
+          const lbl = 'block text-[11px] font-black text-gray-500 mb-1';
+          return (
           <div className="space-y-4">
             {renderTopBar('⛪ جدول قداسات أبونا')}
-            <form onSubmit={handleSaveMass} className="bg-white p-4 rounded-3xl border space-y-3 font-bold">
-              <div className="grid md:grid-cols-4 gap-2">
-                <input required placeholder="اسم القداس *" className="p-2.5 border rounded-xl" value={massForm.mass_name} onChange={e => setMassForm({ ...massForm, mass_name: e.target.value })} />
-                <select className="p-2.5 border rounded-xl bg-amber-50" value={massForm.priest_role} onChange={e => setMassForm({ ...massForm, priest_role: e.target.value })}><option value="كاهن خادم">✝ كاهن خادم</option><option value="كاهن شريك">🕊️ كاهن شريك</option></select>
-                <input required type="date" className="p-2.5 border rounded-xl" value={massForm.mass_date} onChange={e => setMassForm({ ...massForm, mass_date: e.target.value })} />
-                <input required placeholder="الوقت *" className="p-2.5 border rounded-xl" value={massForm.mass_time} onChange={e => setMassForm({ ...massForm, mass_time: e.target.value })} />
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { l: 'إجمالي القداسات', v: masses.length, c: 'text-[#7a1c24] bg-[#f9ecee] border-[#e8c9cd]' },
+                { l: 'قداسات قادمة', v: upcomingMasses.length, c: 'text-emerald-800 bg-emerald-50 border-emerald-200' },
+                { l: 'معتذر عنها', v: masses.filter(mm => !mm.is_available).length, c: 'text-red-700 bg-red-50 border-red-200' }
+              ].map(st => (
+                <div key={st.l} className={`rounded-2xl border p-3 ${st.c}`}>
+                  <div className="text-[11px] font-black">{st.l}</div>
+                  <div className="text-2xl font-black">{st.v}</div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleSaveMass} className="bg-white p-4 md:p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3 font-bold">
+              <h3 className="text-base font-black text-[#7a1c24] border-b pb-2 flex items-center gap-2">{editingMassId ? '✏️ تعديل قداس' : '➕ إضافة قداس جديد'}</h3>
+              <div className="grid md:grid-cols-4 gap-3">
+                <label><span className={lbl}>اسم القداس *</span><input required placeholder="مثال: القداس الإلهي" className="w-full p-2.5 border rounded-xl" value={massForm.mass_name} onChange={e => setMassForm({ ...massForm, mass_name: e.target.value })} /></label>
+                <label><span className={lbl}>دور الكاهن</span><select className="w-full p-2.5 border rounded-xl bg-amber-50" value={massForm.priest_role} onChange={e => setMassForm({ ...massForm, priest_role: e.target.value })}><option value="كاهن خادم">✝ كاهن خادم</option><option value="كاهن شريك">🕊️ كاهن شريك</option></select></label>
+                <label><span className={lbl}>التاريخ *</span><input required type="date" className="w-full p-2.5 border rounded-xl" value={massForm.mass_date} onChange={e => setMassForm({ ...massForm, mass_date: e.target.value })} /></label>
+                <label><span className={lbl}>الوقت *</span><input required placeholder="07:00 ص" className="w-full p-2.5 border rounded-xl" value={massForm.mass_time} onChange={e => setMassForm({ ...massForm, mass_time: e.target.value })} /></label>
               </div>
-              <div className="grid md:grid-cols-3 gap-2">
-                <input required placeholder="الكنيسة *" className="p-2.5 border rounded-xl" value={massForm.church_name} onChange={e => setMassForm({ ...massForm, church_name: e.target.value })} />
-                <select className="p-2.5 border rounded-xl" value={massForm.target_audience} onChange={e => setMassForm({ ...massForm, target_audience: e.target.value })}>{MASS_AUDIENCES.map((a, i) => <option key={i} value={a}>{a}</option>)}</select>
-                <button type="submit" className="bg-[#7a1c24] text-white rounded-xl p-2.5">{editingMassId ? 'حفظ التعديل' : '+ إضافة قداس'}</button>
+              <div className="grid md:grid-cols-3 gap-3 items-end">
+                <label><span className={lbl}>الكنيسة *</span><input required placeholder="اسم الكنيسة" className="w-full p-2.5 border rounded-xl" value={massForm.church_name} onChange={e => setMassForm({ ...massForm, church_name: e.target.value })} /></label>
+                <label><span className={lbl}>الفئة المستهدفة</span><select className="w-full p-2.5 border rounded-xl" value={massForm.target_audience} onChange={e => setMassForm({ ...massForm, target_audience: e.target.value })}>{MASS_AUDIENCES.map((a, i) => <option key={i} value={a}>{a}</option>)}</select></label>
+                <div className="flex gap-2">
+                  <button type="submit" className="flex-1 bg-linear-to-l from-[#7a1c24] to-[#a02a35] hover:opacity-90 text-white rounded-xl p-2.5 font-black shadow-md cursor-pointer">{editingMassId ? 'حفظ التعديل' : '+ إضافة قداس'}</button>
+                  {editingMassId && <button type="button" onClick={() => { setEditingMassId(null); setMassForm(emptyMass); }} className="px-4 border rounded-xl cursor-pointer">إلغاء</button>}
+                </div>
               </div>
             </form>
+            {masses.length === 0 && <div className="p-8 text-center text-gray-400 bg-white rounded-3xl border border-dashed">لا توجد قداسات مسجلة بعد.</div>}
+            <div className="grid lg:grid-cols-2 gap-3">
             {masses.map(m => (
-              <div key={m.id} className="bg-white p-4 rounded-2xl border flex justify-between items-center gap-2">
-                <div><span className="px-2.5 py-0.5 bg-amber-100 rounded text-xs ml-2">{m.priest_role}</span><span className="px-2.5 py-0.5 bg-blue-100 rounded text-xs ml-2">{m.target_audience}</span><strong className="text-base">{m.mass_name} — {m.church_name}</strong><p className="text-sm text-gray-600 mt-1">📅 {m.mass_date} • ⏰ {m.mass_time}</p></div>
-                <div className="flex gap-1.5">
-                  <button type="button" onClick={() => { setEditingMassId(m.id); setMassForm({ ...m }); scrollPanelTop(); }} className="p-2.5 bg-gray-100 rounded-xl"><Edit3 size={15} /></button>
-                  <button type="button" onClick={() => toggleMassAvailability(m)} className={`px-3 py-1.5 rounded-xl font-bold text-xs ${m.is_available ? 'bg-green-100' : 'bg-red-100'}`}>{m.is_available ? 'متاح' : 'معتذر'}</button>
-                  <button type="button" onClick={() => deleteMass(m.id)} className="p-2.5 bg-red-50 text-red-700 rounded-xl"><Trash2 size={15} /></button>
+              <div key={m.id} className={`relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border shadow-sm flex justify-between items-center gap-3 ${m.is_available ? 'border-gray-200' : 'border-red-300 bg-red-50/40'}`}>
+                <span className={`absolute right-0 top-0 bottom-0 w-1.5 ${m.is_available ? (m.priest_role === 'كاهن شريك' ? 'bg-blue-500' : 'bg-amber-400') : 'bg-red-500'}`} />
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-indigo-500 to-indigo-800 text-2xl flex items-center justify-center shadow">⛪</span>
+                  <div className="min-w-0">
+                    <strong className="text-base block truncate">{m.mass_name} — {m.church_name}</strong>
+                    <div className="flex flex-wrap gap-1 my-1">
+                      <span className="px-2 py-0.5 bg-amber-100 text-amber-900 rounded-lg text-[11px] font-black">{m.priest_role}</span>
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-900 rounded-lg text-[11px] font-black">{m.target_audience}</span>
+                    </div>
+                    <p className="text-sm text-gray-600 font-bold">📅 {m.mass_date} • ⏰ {m.mass_time}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1.5 shrink-0">
+                  <button type="button" onClick={() => { setEditingMassId(m.id); setMassForm({ ...m }); scrollPanelTop(); }} className="p-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl cursor-pointer"><Edit3 size={15} /></button>
+                  <button type="button" onClick={() => toggleMassAvailability(m)} className={`px-3 py-1.5 rounded-xl font-black text-xs cursor-pointer ${m.is_available ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{m.is_available ? 'متاح' : 'معتذر'}</button>
+                  <button type="button" onClick={() => deleteMass(m.id)} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
                 </div>
               </div>
             ))}
+            </div>
           </div>
-        )}
+          );
+        })()}
 
         {activeCard === 'personal' && (
           <div className="space-y-4">
