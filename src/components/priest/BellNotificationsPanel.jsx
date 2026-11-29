@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabase';
 import {
   Bell,
@@ -56,6 +57,22 @@ function formatDateTimeAr(val) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+
+// تنظيف نص التنبيه: لو مخزّن كـ JSON نعرض النص بس، ونخفي أي كلمة مرور
+function cleanNotifMessage(raw) {
+  let txt = String(raw || '');
+  const t = txt.trim();
+  if (t.startsWith('{') && t.endsWith('}')) {
+    try {
+      const o = JSON.parse(t);
+      txt = String(o.text || o.message || o.body || '');
+    } catch { /* keep raw */ }
+  }
+  return txt
+    .replace(/(كلمة\s*(?:المرور|السر)\s*[:：]\s*)\S+/g, '$1••••')
+    .replace(/"password"\s*:\s*"[^"]*"/g, '"password":"••••"');
 }
 
 export default function BellNotificationsPanel({
@@ -616,7 +633,7 @@ export default function BellNotificationsPanel({
       icon: '✨',
       title: sp.title || 'تنبيه خاص',
       sub: [
-        sp.message || sp.body || sp.description || '',
+        cleanNotifMessage(sp.message || sp.body || sp.description || ''),
         sp.created_by_name ? `✍️ ${sp.created_by_name}` : '',
         sp.created_at ? `🕒 ${formatDateTimeAr(sp.created_at)}` : ''
       ]
@@ -999,7 +1016,7 @@ export default function BellNotificationsPanel({
         </button>
       </div>
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start justify-center p-4 pt-16 z-80">
           <div className="bg-white text-gray-900 rounded-3xl w-full max-w-xl p-5 space-y-4 shadow-2xl max-h-[82dvh] overflow-y-auto">
             <div className="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
@@ -1151,8 +1168,8 @@ export default function BellNotificationsPanel({
             )}
           </div>
         </div>
-      )}
-      {composeOpen && (
+      , document.body)}
+      {composeOpen && createPortal(
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-90">
           <div className="bg-white text-gray-900 rounded-3xl w-full max-w-md p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2">
@@ -1209,7 +1226,7 @@ export default function BellNotificationsPanel({
             </button>
           </div>
         </div>
-      )}
+      , document.body)}
     </div>
   );
 }
