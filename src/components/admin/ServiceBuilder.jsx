@@ -159,11 +159,38 @@ function TagInput({ items, onChange, placeholder, tone }) {
   );
 }
 
+// ميعاد (أيام + من/إلى) — بيتكرر للبنين والبنات لو الخدمة مقسّمة
+function ScheduleFields({ value, onChange }) {
+  const days = String(value.service_day || '').split(/[،,]/).map((x) => x.trim()).filter(Boolean);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1">
+        {DAYS.map((d) => {
+          const on = days.includes(d);
+          return (
+            <button key={d} type="button" onClick={() => onChange({ ...value, service_day: (on ? days.filter((x) => x !== d) : [...days, d]).join('، ') })} className={`px-3 py-1.5 rounded-full text-[12px] font-black border cursor-pointer ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 border-gray-300'}`}>{d}</button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div><label className={labelCls}>من الساعة</label><input type="time" value={value.start_time || ''} onChange={(e) => onChange({ ...value, start_time: e.target.value })} className={inputCls} /></div>
+        <div><label className={labelCls}>إلى الساعة</label><input type="time" value={value.end_time || ''} onChange={(e) => onChange({ ...value, end_time: e.target.value })} className={inputCls} /></div>
+      </div>
+    </div>
+  );
+}
+
+// نص مختصر للميعاد (بيتخزن في service_day عشان أي شاشة قديمة تعرضه)
+export const scheduleText = (s = {}) => [s.service_day, s.start_time && s.end_time ? `${s.start_time}–${s.end_time}` : s.start_time].filter(Boolean).join(' ');
+export const cohortScheduleSummary = (cs = {}) => [
+  scheduleText(cs.boys) && `♂️ بنين: ${scheduleText(cs.boys)}`,
+  scheduleText(cs.girls) && `♀️ بنات: ${scheduleText(cs.girls)}`
+].filter(Boolean).join(' • ');
+
 // ───────── ① فورم الخدمة / الاجتماع ─────────
 export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, servantsList = [], saving }) {
   const stages = normalizeGroupStages(form.stagesText);
   const servants = splitList(form.servants_names);
-  const days = String(form.service_day || '').split(/[،,]/).map((x) => x.trim()).filter(Boolean);
   const set = (patch) => setForm({ ...form, ...patch });
 
   return (
@@ -243,20 +270,33 @@ export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, s
         </Section>
       )}
 
-      <Section icon={<Clock size={14} />} title="المواعيد">
-        <div className="flex flex-wrap gap-1">
-          {DAYS.map((d) => {
-            const on = days.includes(d);
-            return (
-              <button key={d} type="button" onClick={() => set({ service_day: (on ? days.filter((x) => x !== d) : [...days, d]).join('، ') })} className={`px-3 py-1.5 rounded-full text-[12px] font-black border cursor-pointer ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 border-gray-300'}`}>{d}</button>
-            );
-          })}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div><label className={labelCls}>من الساعة</label><input type="time" value={form.start_time || ''} onChange={(e) => set({ start_time: e.target.value })} className={inputCls} /></div>
-          <div><label className={labelCls}>إلى الساعة</label><input type="time" value={form.end_time || ''} onChange={(e) => set({ end_time: e.target.value })} className={inputCls} /></div>
-        </div>
-      </Section>
+      {form.has_classes && form.gender_target === SPLIT_GENDER ? (() => {
+        const cs = form.cohort_schedules || {};
+        const setCs = (k, v) => set({ cohort_schedules: { ...cs, [k]: v } });
+        return (
+          <Section icon={<Clock size={14} />} title="مواعيد الدفعتين" hint="كل دفعة ليها يومها وساعتها لوحدها">
+            <div className="space-y-3">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-2.5 space-y-1.5">
+                <label className={labelCls}>♂️ ميعاد دفعة البنين</label>
+                <ScheduleFields value={cs.boys || {}} onChange={(v) => setCs('boys', v)} />
+              </div>
+              <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={`${labelCls} mb-0`}>♀️ ميعاد دفعة البنات</label>
+                  {scheduleText(cs.boys) && (
+                    <button type="button" onClick={() => setCs('girls', { ...cs.boys })} className="px-2.5 py-1 rounded-lg bg-white border border-pink-300 text-pink-900 text-[11px] font-black cursor-pointer">⧉ نفس ميعاد البنين</button>
+                  )}
+                </div>
+                <ScheduleFields value={cs.girls || {}} onChange={(v) => setCs('girls', v)} />
+              </div>
+            </div>
+          </Section>
+        );
+      })() : (
+        <Section icon={<Clock size={14} />} title="المواعيد">
+          <ScheduleFields value={form} onChange={(v) => set({ service_day: v.service_day, start_time: v.start_time, end_time: v.end_time })} />
+        </Section>
+      )}
 
       <Section icon={<Users size={14} />} title="المسؤولين" hint="اختيار من الخدام أو كتابة اسم">
         <div>

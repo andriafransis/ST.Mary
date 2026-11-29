@@ -10,7 +10,7 @@ import {
   buildServiceHierarchy
 } from '../../utils/churchHierarchy';
 import PriestTransferPanel from './PriestTransferPanel';
-import { ServiceGroupForm, ClassesForm, ServicesQuickList } from './ServiceBuilder';
+import { ServiceGroupForm, ClassesForm, ServicesQuickList, cohortScheduleSummary } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
 
 export default function AdminServicesSection({
@@ -93,6 +93,8 @@ export default function AdminServicesSection({
     e.preventDefault();
     if (requireAdminGuard && !requireAdminGuard(editingGrpId ? 'edit' : 'add')) return;
     const stagesArr = normalizeGroupStages(grpForm.stagesText);
+    const isSplit = Boolean(grpForm.has_classes) && grpForm.gender_target === 'مقسمة (بنين / بنات)';
+    const cohortSched = isSplit && grpForm.cohort_schedules ? grpForm.cohort_schedules : null;
     const payload = {
       group_name: grpForm.group_name.trim(),
       icon: grpForm.icon.trim() || (grpForm.has_classes ? '🏫' : '🕊️'),
@@ -100,11 +102,13 @@ export default function AdminServicesSection({
       has_classes: Boolean(grpForm.has_classes),
       head_servant_name: grpForm.head_servant_name.trim(),
       servants_names: grpForm.servants_names.trim(),
-      service_day: grpForm.service_day.trim(),
-      start_time: grpForm.start_time || '',
-      end_time: grpForm.end_time || '',
+      // الخدمة المقسّمة: ملخص المواعيد (بنين/بنات) بيتخزن كنص في service_day عشان أي شاشة تعرضه
+      service_day: (cohortSched ? cohortScheduleSummary(cohortSched) : grpForm.service_day).trim(),
+      start_time: cohortSched ? '' : (grpForm.start_time || ''),
+      end_time: cohortSched ? '' : (grpForm.end_time || ''),
       stages: stagesArr,
       service_type: (grpForm.service_type || '').trim() || null,
+      cohort_schedules: cohortSched,
       sort_order: Number(grpForm.sort_order || dbServiceGroups.length + 1)
     };
     if (!payload.group_name) return alert('اكتب اسم الخدمة أو الاجتماع');
@@ -114,13 +118,17 @@ export default function AdminServicesSection({
       : supabase.from('service_groups').insert([body]).select().single());
 
     setSavingGroup(true);
-    let missingTypeCol = false;
-    let { data, error } = await run(payload);
-    if (error && /service_type/i.test(error.message || '')) {
-      // عمود نوع الخدمة لسه متضافش في الداتابيز: احفظ باقي البيانات وبلّغ الأدمن
-      const { service_type, ...rest } = payload;
-      missingTypeCol = Boolean(service_type);
-      ({ data, error } = await run(rest));
+    // أعمدة اختيارية لسه ممكن تكون ناقصة في الداتابيز: احفظ باقي البيانات وبلّغ الأدمن
+    const missingCols = [];
+    let body = payload;
+    let { data, error } = await run(body);
+    for (const col of ['service_type', 'cohort_schedules']) {
+      if (error && new RegExp(col).test(error.message || '')) {
+        const { [col]: dropped, ...rest } = body;
+        if (dropped) missingCols.push(col);
+        body = rest;
+        ({ data, error } = await run(body));
+      }
     }
     setSavingGroup(false);
     if (error) return alert((editingGrpId ? 'خطأ في التعديل: ' : 'خطأ في الإضافة: ') + error.message);
@@ -141,7 +149,8 @@ export default function AdminServicesSection({
       setFlash(
         `تم حفظ "${data.group_name}" ✅` +
         (data.has_classes !== false && !editingGrpId ? ' — تقدر تضيف فصولها من الجهة التانية.' : '') +
-        (missingTypeCol ? ' (نوع الخدمة ما اتحفظش: شغّل ملف service_type.sql في Supabase مرة واحدة.)' : '')
+        (missingCols.includes('service_type') ? ' (نوع الخدمة ما اتحفظش: شغّل ملف service_type.sql في Supabase مرة واحدة.)' : '') +
+        (missingCols.includes('cohort_schedules') ? ' (مواعيد البنين والبنات ما اتحفظوش: شغّل ملف cohort_schedules.sql في Supabase مرة واحدة.)' : '')
       );
       setTimeout(() => setFlash(''), 7000);
       if (onRefresh) await onRefresh();
@@ -397,7 +406,8 @@ export default function AdminServicesSection({
               has_classes: grp.has_classes !== false,
               head_servant_name: grp.head_servant_name || '',
               servants_names: grp.servants_names || '',
-              service_day: grp.service_day || '',
+              service_day: grp.cohort_schedules ? '' : (grp.service_day || ''),
+              cohort_schedules: grp.cohort_schedules || null,
               start_time: grp.start_time || '',
               end_time: grp.end_time || '',
               service_type: grp.service_type || '',
@@ -512,7 +522,8 @@ export default function AdminServicesSection({
                 has_classes: grp.has_classes !== false,
                 head_servant_name: grp.head_servant_name || '',
                 servants_names: grp.servants_names || '',
-                service_day: grp.service_day || '',
+                service_day: grp.cohort_schedules ? '' : (grp.service_day || ''),
+              cohort_schedules: grp.cohort_schedules || null,
                 start_time: grp.start_time || '',
                 end_time: grp.end_time || '',
                 service_type: grp.service_type || '',
@@ -632,7 +643,8 @@ export default function AdminServicesSection({
                               has_classes: grp.has_classes !== false,
                               head_servant_name: grp.head_servant_name || '',
                               servants_names: grp.servants_names || '',
-                              service_day: grp.service_day || '',
+                              service_day: grp.cohort_schedules ? '' : (grp.service_day || ''),
+              cohort_schedules: grp.cohort_schedules || null,
                               start_time: grp.start_time || '',
                               end_time: grp.end_time || '',
                               service_type: grp.service_type || '',
