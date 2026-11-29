@@ -23,7 +23,7 @@ export const MOBILE_NAV_META = {
 };
 
 const HOME_ORDER = ['admin_panel', 'priest_panel', 'servant_panel', 'member_panel', 'parent_panel'];
-const FILL_ORDER = ['approvals', 'public_page', 'trips_office', 'deacons', 'edu_center', 'certs'];
+const FILL_ORDER = ['approvals', 'trips_office', 'deacons', 'edu_center', 'certs'];
 
 // أهم ٤ شاشات للشخص: شاشته الرئيسية أولًا، ثم الأكثر استخدامًا لو متاحة له
 export function pickPrimaryScreens(availableIds, count = 4) {
@@ -32,7 +32,7 @@ export function pickPrimaryScreens(availableIds, count = 4) {
   const home = HOME_ORDER.find((id) => have.has(id));
   // المخدوم: الكنيسة ← خدماتي ← التعليمي ← يوسف الرامي
   if (home === 'member_panel') {
-    const memberTabs = ['public_page', 'member_panel', 'edu_center', 'joseph_arimathea'].filter((id) => have.has(id));
+    const memberTabs = ['member_panel', 'edu_center', 'joseph_arimathea'].filter((id) => have.has(id));
     availableIds.forEach((id) => { if (memberTabs.length < count && !memberTabs.includes(id)) memberTabs.push(id); });
     return memberTabs.slice(0, count);
   }
