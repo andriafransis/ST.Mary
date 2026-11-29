@@ -2089,6 +2089,20 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
             }, 'confessions')
           ].filter(c => c.isActive !== false && isCardAllowedForRole(c.allowedRoles, priest?.role || 'priest', priest?.role === 'admin'));
 
+          const overdueCount = myConfessors.filter(mo => {
+            const d = spiritualNotes.find(n => n.member_id === mo.id)?.last_confession_date;
+            return d && Math.floor((Date.now() - new Date(d).getTime()) / 86400000) > confessionIntervalDays;
+          }).length;
+          const upcomingBookings = confessionBookings.filter(b => b.booking_date >= todayISO && b.status === 'محجوز').length;
+          const upcomingSlots = confessionSlots.filter(sl => sl.slot_date >= todayISO && !sl.is_cancelled).length;
+          const confStats = [
+            { label: 'معترفون', value: myConfessors.length, icon: '🙏', tone: 'text-[#7a1c24] bg-[#f9ecee] border-[#e8c9cd]' },
+            { label: 'متأخرون عن الاعتراف', value: overdueCount, icon: '⚠️', tone: overdueCount ? 'text-red-700 bg-red-50 border-red-200' : 'text-gray-600 bg-gray-50 border-gray-200' },
+            { label: 'حجوزات قادمة', value: upcomingBookings, icon: '📌', tone: 'text-blue-800 bg-blue-50 border-blue-200' },
+            { label: 'جلسات قادمة', value: upcomingSlots, icon: '📅', tone: 'text-emerald-800 bg-emerald-50 border-emerald-200' }
+          ];
+          const menuAccent = { priest_conf_slots: 'from-blue-500 to-blue-700', priest_conf_list: 'from-[#7a1c24] to-[#b23a46]', priest_conf_visitations: 'from-amber-500 to-orange-600' };
+
           const filteredConfessors = myConfessors.filter(mObj => {
             if (confessorOriginFilter === 'inside' && mObj.is_church_member === false) return false;
             if (confessorOriginFilter === 'outside' && mObj.is_church_member !== false) return false;
@@ -2103,54 +2117,71 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
             <div className="space-y-4">
               {renderTopBar('🙏 الاعترافات والمتابعة الروحية')}
 
-              <div className="bg-amber-50 border-2 border-amber-300 p-4 rounded-3xl flex flex-wrap justify-between items-center gap-3">
-                <div>
-                  <strong className="text-sm font-black text-amber-950 block">⏱️ تحديد مدة الاعتراف الدورية لكل الشعب</strong>
-                  <p className="text-xs text-amber-900">
-                    كل معترف يتجاوز هذه المدة يظهر عليه تنبيه «متأخر عن الاعتراف» لمتابعته وافتقاده، وتظهر المدة في صفحة المخدوم.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveConfessionInterval(45)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer border ${
-                      confessionIntervalDays === 45 ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-800'
-                    }`}
-                  >
-                    كل شهر ونصف (45 يوم)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSaveConfessionInterval(60)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer border ${
-                      confessionIntervalDays === 60 ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-800'
-                    }`}
-                  >
-                    كل شهرين (60 يوم)
-                  </button>
-                  <input
-                    type="number"
-                    min="7"
-                    max="180"
-                    className="w-20 p-2 border rounded-xl bg-white text-xs font-black text-center"
-                    value={confessionIntervalDays}
-                    onChange={e => handleSaveConfessionInterval(e.target.value)}
-                  />
-                  <span className="text-xs font-bold text-gray-700">{savingInterval ? 'جاري الحفظ...' : 'يوم'}</span>
-                </div>
-              </div>
-
               {confSubView === 'menu' && (
-                <div className="grid sm:grid-cols-3 gap-4">
-                  {confMenuCards.map(mc => (
-                    <button key={mc.id} type="button" onClick={() => setConfSubView(mc.view)} className={`bg-white border-2 ${mc.color} hover:border-[#7a1c24] p-4 md:p-6 rounded-3xl text-right shadow-sm space-y-2 transition cursor-pointer`}>
-                      <span className="text-4xl block">{mc.icon}</span>
-                      <h3 className="text-lg font-black text-gray-900">{mc.title}</h3>
-                      <p className="text-sm text-gray-600">{mc.desc}</p>
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#7a1c24] via-[#8f2530] to-[#5c1319] text-white p-5 md:p-6 shadow-md">
+                    <div className="absolute -left-6 -top-6 text-[120px] opacity-10 select-none leading-none">✝</div>
+                    <h3 className="text-lg md:text-xl font-black">سر التوبة والاعتراف</h3>
+                    <p className="text-xs md:text-sm text-white/80 mt-1 font-bold">مواعيد الاعتراف، ملفات المعترفين الروحية، ومتابعتهم وافتقادهم في مكان واحد.</p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mt-4">
+                      {confStats.map(st => (
+                        <div key={st.label} className={`rounded-2xl border px-3 py-2.5 bg-white ${st.tone}`}>
+                          <div className="text-[11px] font-black flex items-center gap-1"><span>{st.icon}</span>{st.label}</div>
+                          <div className="text-2xl font-black leading-tight">{st.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-amber-200 rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="w-10 h-10 shrink-0 rounded-2xl bg-amber-100 text-xl flex items-center justify-center">⏱️</span>
+                      <div>
+                        <strong className="text-sm font-black text-gray-900 block">مدة الاعتراف الدورية لكل الشعب</strong>
+                        <p className="text-xs text-gray-600 font-bold mt-0.5">
+                          من يتجاوز المدة يظهر عليه تنبيه «متأخر عن الاعتراف» لمتابعته، وتظهر المدة في صفحة المخدوم.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-1.5">
+                      {[[30, 'شهر'], [45, 'شهر ونصف'], [60, 'شهرين'], [90, '3 شهور']].map(([d, lbl]) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => handleSaveConfessionInterval(d)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition ${
+                            Number(confessionIntervalDays) === d ? 'bg-[#7a1c24] text-white shadow' : 'bg-white text-gray-800 hover:bg-amber-100'
+                          }`}
+                        >
+                          {lbl} <span className="opacity-70">({d})</span>
+                        </button>
+                      ))}
+                      <div className="flex items-center gap-1 px-1">
+                        <input
+                          type="number"
+                          min="7"
+                          max="180"
+                          className="w-16 p-1.5 border rounded-xl bg-white text-xs font-black text-center"
+                          value={confessionIntervalDays}
+                          onChange={e => handleSaveConfessionInterval(e.target.value)}
+                        />
+                        <span className="text-xs font-bold text-gray-700">{savingInterval ? 'حفظ...' : 'يوم'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    {confMenuCards.map(mc => (
+                      <button key={mc.id} type="button" onClick={() => setConfSubView(mc.view)} className="group relative overflow-hidden bg-white border border-gray-200 hover:border-[#7a1c24] hover:shadow-lg hover:-translate-y-0.5 p-5 rounded-3xl text-right shadow-sm transition cursor-pointer">
+                        <span className={`absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-l ${menuAccent[mc.id] || 'from-gray-400 to-gray-600'}`} />
+                        <span className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${menuAccent[mc.id] || 'from-gray-400 to-gray-600'} text-3xl flex items-center justify-center shadow-md`}>{mc.icon}</span>
+                        <h3 className="text-lg font-black text-gray-900 mt-3">{mc.title}</h3>
+                        <p className="text-sm text-gray-600 font-bold mt-1 leading-relaxed">{mc.desc}</p>
+                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-black text-[#7a1c24] group-hover:gap-2 transition-all">فتح ←</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
 
               {confSubView === 'slots' && (
