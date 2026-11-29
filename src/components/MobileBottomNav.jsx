@@ -9,7 +9,7 @@ const STEP = 32;        // الزاوية بين كل أيقونة والتان�
 const DISC = 176;       // نصف قطر خلفية العجلة
 const PX_PER_STEP = 62; // كام بكسل سحب = أيقونة واحدة
 
-export default function MobileBottomNav({ items: rawItems, config }) {
+export default function MobileBottomNav({ items: rawItems, config, embedded = false }) {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -40,7 +40,7 @@ export default function MobileBottomNav({ items: rawItems, config }) {
   const active = labelled.find(i => i.on);
   const n = items.length;
   const clamp = (v) => Math.max(0, Math.min(n - 1, v));
-  const dialOnly = config?.mode === 'dial';
+  const dialOnly = config?.mode !== 'bar';
   const right = dialOnly ? [] : primary.slice(0, 2);
   const left = dialOnly ? [] : primary.slice(2, 4);
   const dialCfg = config?.dial || {};
@@ -110,8 +110,8 @@ export default function MobileBottomNav({ items: rawItems, config }) {
 
   return (
     <>
-      {open && <button type="button" aria-label="إغلاق" onClick={() => setOpen(false)} className="lg:hidden fixed inset-0 z-40 bg-black/65 cursor-default" />}
-      <nav ref={navRef} className={`lg:hidden fixed bottom-0 inset-x-0 z-50 ${dialOnly ? 'pointer-events-none' : 'bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.12)]'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {open && <button type="button" aria-label="إغلاق" onClick={() => setOpen(false)} className={`${embedded ? 'absolute' : 'lg:hidden fixed'} inset-0 z-40 bg-black/65 cursor-default`} />}
+      <nav ref={navRef} className={`${embedded ? 'absolute' : 'lg:hidden fixed'} bottom-0 inset-x-0 z-50 ${dialOnly ? 'pointer-events-none' : 'bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.12)]'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className={dialOnly ? 'flex justify-center items-end' : 'grid grid-cols-5 max-w-lg mx-auto items-end'}>
           {right.map(it => <Tab key={it.key} it={it} />)}
 

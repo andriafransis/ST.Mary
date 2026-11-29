@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp, ArrowDown, Eye, EyeOff, RotateCcw, Save, Smartphone } from 'lucide-react';
 import { useMobileNavConfig, saveMobileNavConfig } from '../../lib/mobileNavConfig';
-import { MOBILE_NAV_META, ALL_NAV_IDS, defaultRoleSetup } from '../../lib/mobileNav';
+import { MOBILE_NAV_META, ALL_NAV_IDS, HOME_ORDER, defaultRoleSetup } from '../../lib/mobileNav';
+import MobileBottomNav from '../MobileBottomNav';
 
 const ROLES = [
   { id: 'member_panel', label: 'المخدوم' },
@@ -12,13 +13,33 @@ const ROLES = [
   { id: 'other', label: 'أي دور آخر' }
 ];
 
-export default function MobileNavEditor() {
+// معاينة حيّة لشاشة «بعد تسجيل الدخول»: نفس الزر الدايري والعجلة الحقيقيين بإعدادات المسودة
+export function NavLivePreview({ cfg, role }) {
+  const avail = [...(role === 'other' ? [] : [role]), ...ALL_NAV_IDS.filter(i => !HOME_ORDER.includes(i) && i !== 'public_page')];
+  const items = avail.map((id, i) => ({ key: id, id, Icon: MOBILE_NAV_META[id].icon, short: MOBILE_NAV_META[id].short, on: i === 0, badge: 0, go: () => {} }));
+  const home = MOBILE_NAV_META[avail[0]];
+  return (
+    <div className="bg-white p-4 rounded-3xl border shadow-sm xl:sticky xl:top-20">
+      <p className="text-[11px] font-black text-gray-500 mb-2">👁️ معاينة حيّة — شاشة المستخدم بعد الدخول (دور: {ROLES.find(r => r.id === role)?.label}). اضغط الدايرة وجرّب العجلة.</p>
+      <div dir="rtl" className="relative mx-auto overflow-hidden rounded-[2rem] border-[6px] border-gray-800 bg-[#f6f4ef]" style={{ width: 340, height: 640 }}>
+        <div className="bg-linear-to-l from-[#5c1319] to-[#7a1c24] text-white px-4 py-3 text-xs font-black">⛪ كنيسة السيدة العذراء — {home?.title}</div>
+        <div className="p-3 space-y-2">
+          {[0, 1, 2, 3].map(i => <div key={i} className="h-16 rounded-2xl bg-white border shadow-2xs" />)}
+        </div>
+        <MobileBottomNav items={items} config={cfg} embedded />
+      </div>
+    </div>
+  );
+}
+
+export default function MobileNavEditor({ onDraft }) {
   const saved = useMobileNavConfig();
   const [role, setRole] = useState('member_panel');
   const [cfg, setCfg] = useState(saved);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { setCfg(saved); }, [saved]);
+  useEffect(() => { onDraft?.(cfg, role); /* eslint-disable-next-line */ }, [cfg, role]);
 
   const def = defaultRoleSetup(role);
   const cur = cfg.roles?.[role] || {};
@@ -68,20 +89,7 @@ export default function MobileNavEditor() {
         </div>
       </div>
 
-      {/* معاينة */}
-      <div className="bg-gray-100 rounded-3xl border p-4">
-        <p className="text-[11px] font-black text-gray-500 mb-2">معاينة الشريط</p>
-        <div className="max-w-sm mx-auto bg-white rounded-2xl border shadow grid grid-cols-5 items-end py-2" dir="rtl">
-          {[tabs[0], tabs[1]].map((id, i) => <PreviewTab key={'r' + i} id={id} label={id && labelOf(id)} />)}
-          <div className="flex flex-col items-center -mt-6">
-            <span className="w-14 h-14 rounded-full bg-[#7a1c24] text-white flex items-center justify-center border-4 border-white shadow-lg text-xl">⛪</span>
-            <span className="text-[10px] font-black text-[#7a1c24]">الكنيسة</span>
-          </div>
-          {[tabs[2], tabs[3]].map((id, i) => <PreviewTab key={'l' + i} id={id} label={id && labelOf(id)} />)}
-        </div>
-      </div>
-
-      <div className="bg-white rounded-3xl border shadow-sm p-5 space-y-3">
+      {cfg.mode === 'bar' && <div className="bg-white rounded-3xl border shadow-sm p-5 space-y-3">
         <h4 className="font-black text-sm">① الأربع صفحات الثابتة في الشريط</h4>
         <p className="text-[11px] text-gray-500 font-bold">ترتيبهم من اليمين لليسار حوالين زر الكنيسة (٢ يمين و٢ شمال).</p>
         <div className="grid grid-cols-2 gap-2">
@@ -95,10 +103,10 @@ export default function MobileNavEditor() {
             </label>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="bg-white rounded-3xl border shadow-sm p-5 space-y-3">
-        <h4 className="font-black text-sm">② ترتيب العجلة وأسماء الصفحات</h4>
+        <h4 className="font-black text-sm">ترتيب العجلة وأسماء الصفحات</h4>
         <p className="text-[11px] text-gray-500 font-bold">الأول في القائمة هو الأول في العجلة. غيّر الاسم المختصر اللي بيظهر تحت الأيقونة، أو اخفي الصفحة من العجلة.</p>
         <div className="space-y-1.5">
           {order.map((id, i) => {
@@ -121,14 +129,14 @@ export default function MobileNavEditor() {
       </div>
 
       <div className="bg-white rounded-3xl border shadow-sm p-5 space-y-3">
-        <h4 className="font-black text-sm">③ شكل الشريط والزر الدايري (لكل الأدوار)</h4>
+        <h4 className="font-black text-sm">شكل الزر الدايري (لكل الأدوار)</h4>
         <div className="flex flex-wrap gap-2">
-          {[{ id: 'bar', label: 'شريط سفلي + الدايرة' }, { id: 'dial', label: 'الدايرة وحدها (من غير شريط)' }].map(m => (
+          {[{ id: 'dial', label: 'الدايرة وحدها (الأساسي)' }, { id: 'bar', label: 'شريط سفلي + الدايرة (قديم)' }].map(m => (
             <button key={m.id} type="button" onClick={() => setCfg(c => ({ ...c, mode: m.id }))}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer border ${(cfg.mode || 'bar') === m.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700'}`}>{m.label}</button>
+              className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer border ${(cfg.mode || 'dial') === m.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700'}`}>{m.label}</button>
           ))}
         </div>
-        {cfg.mode === 'dial' && <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 font-bold">في وضع الدايرة وحدها، كل صفحات الدور (حسب صلاحياته) بتظهر جوه العجلة، والأربع صفحات الثابتة في ① مش بتظهر كأزرار.</p>}
+        {cfg.mode !== 'bar' && <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 font-bold">في وضع الدايرة وحدها، كل صفحات الدور (حسب صلاحياته) بتظهر جوه العجلة، ومفيش شريط سفلي.</p>}
         <div className="grid sm:grid-cols-3 gap-3 items-end">
           <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">لون الزر</span>
             <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cfg.dial?.color || '#7a1c24'} onChange={e => setCfg(c => ({ ...c, dial: { ...c.dial, color: e.target.value } }))} />

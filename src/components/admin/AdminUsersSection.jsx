@@ -19,6 +19,10 @@ export default function AdminUsersSection({
   searchQ,
   setSearchQ,
   isAdmin,
+  canAdd = true,
+  canEdit = true,
+  canDelete = true,
+  isSuperAdmin = true,
   currentUserId,
   getPriestCoverage,
   onOpenAdd,
@@ -83,9 +87,11 @@ export default function AdminUsersSection({
             >
               <ArrowLeftRight size={14} /> نقل جماعي للمخدومين
             </button>
-            <button onClick={onOpenAdd} className="px-3.5 py-2 bg-[#7a1c24] text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow cursor-pointer">
-              <UserPlus size={15} /> {addButtonLabel}
-            </button>
+            {canAdd && (
+              <button onClick={onOpenAdd} className="px-3.5 py-2 bg-[#7a1c24] text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow cursor-pointer">
+                <UserPlus size={15} /> {addButtonLabel}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -178,14 +184,14 @@ export default function AdminUsersSection({
                           <ArrowLeftRight size={12} /> نقل
                         </button>
                       )}
-                      <button
+                      {isSuperAdmin && <button
                         onClick={() => onGoToPermissions(u.id)}
                         className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <ShieldCheck size={12} /> الصلاحيات
-                      </button>
-                      <button onClick={() => onOpenEdit(u)} className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-bold flex items-center gap-1 cursor-pointer"><Edit3 size={12} /> تعديل</button>
-                      {u.id !== currentUserId && (
+                      </button>}
+                      {canEdit && <button onClick={() => onOpenEdit(u)} className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl font-bold flex items-center gap-1 cursor-pointer"><Edit3 size={12} /> تعديل</button>}
+                      {canDelete && u.id !== currentUserId && (
                         <button onClick={() => onDeleteUser(u.id)} className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl font-bold flex items-center gap-1 cursor-pointer"><Trash2 size={12} /> حذف</button>
                       )}
                     </div>

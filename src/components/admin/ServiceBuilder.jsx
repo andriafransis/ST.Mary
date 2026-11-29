@@ -247,7 +247,8 @@ export function ServiceGroupForm({ form, setForm, editing, onSubmit, onCancel, s
 // ───────── ② فورم الفصول (إضافة عدة فصول مرة واحدة) ─────────
 export function ClassesForm({
   groupsWithClasses, srvForm, setSrvForm, editingSrvId, years, priestsList = [],
-  classesHere = [], priestName, onSubmitMany, onCancelEdit, onEditClass, onDeleteClass
+  classesHere = [], priestName, onSubmitMany, onCancelEdit, onEditClass, onDeleteClass,
+  canEdit = true, canDelete = true
 }) {
   const [bulk, setBulk] = useState('');
   const taRef = useRef(null);
@@ -345,8 +346,8 @@ export function ClassesForm({
                   <p className="text-[10px] font-bold text-gray-500 truncate">{[priestName(c.priest_id), c.meeting_time].filter(Boolean).join(' • ')}</p>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button type="button" onClick={() => onEditClass(c)} className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>
-                  <button type="button" onClick={() => onDeleteClass(c)} className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer" title="مسح"><Trash2 size={13} /></button>
+                  {canEdit && <button type="button" onClick={() => onEditClass(c)} className="p-1.5 rounded-lg bg-gray-100 hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>}
+                  {canDelete && <button type="button" onClick={() => onDeleteClass(c)} className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer" title="مسح"><Trash2 size={13} /></button>}
                 </div>
               </li>
             ))}
@@ -358,7 +359,7 @@ export function ClassesForm({
 }
 
 // ───────── قائمة الخدمات المضافة (تعديل / مسح سريع) ─────────
-export function ServicesQuickList({ groups, services, onEdit, onDelete, onPickForClasses }) {
+export function ServicesQuickList({ groups, services, onEdit, onDelete, onPickForClasses, canEdit = true, canDelete = true }) {
   if (!groups.length) return null;
   return (
     <Section icon={<Layers size={14} />} title={`الخدمات المضافة (${groups.length})`} hint="تعديل أو مسح أي خدمة من هنا">
@@ -376,8 +377,8 @@ export function ServicesQuickList({ groups, services, onEdit, onDelete, onPickFo
                 </p>
               </div>
               {g.has_classes !== false && <button type="button" onClick={() => onPickForClasses(g)} className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-900 text-[11px] font-black cursor-pointer">+ فصل</button>}
-              <button type="button" onClick={() => onEdit(g, i)} className="p-1.5 rounded-lg bg-white border hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>
-              <button type="button" onClick={() => onDelete(g)} className="p-1.5 rounded-lg bg-white border text-red-700 hover:bg-red-50 cursor-pointer" title="مسح"><Trash2 size={13} /></button>
+              {canEdit && <button type="button" onClick={() => onEdit(g, i)} className="p-1.5 rounded-lg bg-white border hover:bg-amber-100 cursor-pointer" title="تعديل"><Edit3 size={13} /></button>}
+              {canDelete && <button type="button" onClick={() => onDelete(g)} className="p-1.5 rounded-lg bg-white border text-red-700 hover:bg-red-50 cursor-pointer" title="مسح"><Trash2 size={13} /></button>}
             </li>
           );
         })}

@@ -11,6 +11,8 @@ export default function AdminEventsSection({
   events = [],
   priestsList = [],
   isAdmin,
+  canEdit = true,
+  canDelete = true,
   requireAdminGuard,
   onAddEvent,
   onUpdateEvent,
@@ -24,7 +26,7 @@ export default function AdminEventsSection({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (requireAdminGuard && !requireAdminGuard()) return;
+    if (requireAdminGuard && !requireAdminGuard(editingEvId ? 'edit' : 'add')) return;
     const payload = { ...evForm, event_type: evForm.event_type || types[0] || 'موعد' };
     if (editingEvId) {
       onUpdateEvent({ ...payload, id: editingEvId });
@@ -112,10 +114,10 @@ export default function AdminEventsSection({
                 <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black text-[10px] mb-1">{ev.event_type}</span>
                 <strong className="block text-sm text-gray-900">{ev.title}</strong>
               </div>
-              {isAdmin && (
+              {isAdmin && (canEdit || canDelete) && (
                 <div className="flex gap-1 shrink-0">
-                  <button type="button" onClick={() => { setEditingEvId(ev.id); setEvForm({ ...emptyEvent, ...ev }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-2 bg-gray-100 hover:bg-amber-100 rounded-lg cursor-pointer" title="تعديل"><Edit3 size={13} /></button>
-                  <button type="button" onClick={() => { if (confirm(`مسح "${ev.title}"؟`)) onDeleteEvent(ev.id); }} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg cursor-pointer" title="مسح"><Trash2 size={13} /></button>
+                  {canEdit && <button type="button" onClick={() => { setEditingEvId(ev.id); setEvForm({ ...emptyEvent, ...ev }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-2 bg-gray-100 hover:bg-amber-100 rounded-lg cursor-pointer" title="تعديل"><Edit3 size={13} /></button>}
+                  {canDelete && <button type="button" onClick={() => { if (requireAdminGuard && !requireAdminGuard('delete')) return; if (confirm(`مسح "${ev.title}"؟`)) onDeleteEvent(ev.id); }} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg cursor-pointer" title="مسح"><Trash2 size={13} /></button>}
                 </div>
               )}
             </div>

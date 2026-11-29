@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 // الشكل: { roles: { [homeScreenId|'other']: { tabs: [ids], order: [ids], hidden: [ids] } }, labels: { [id]: 'اسم' } }
 const KIND = 'mobile_nav_config';
 const hexc = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : '');
-const EMPTY = { roles: {}, labels: {}, mode: 'bar', dial: { color: '', ring: '', shadow: true } };
+const EMPTY = { roles: {}, labels: {}, mode: 'dial', dial: { color: '', ring: '', shadow: true } };
 let cache = null;
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(cache));
@@ -18,7 +18,7 @@ const sanitize = (c) => {
   });
   const labels = {};
   Object.entries(c?.labels || {}).forEach(([k, v]) => { const t = String(v || '').trim().slice(0, 14); if (t) labels[k] = t; });
-  const mode = c?.mode === 'dial' ? 'dial' : 'bar';
+  const mode = c?.mode === 'bar' ? 'bar' : 'dial';
   const dial = { color: hexc(c?.dial?.color), ring: hexc(c?.dial?.ring), shadow: c?.dial?.shadow !== false };
   return { roles, labels, mode, dial };
 };

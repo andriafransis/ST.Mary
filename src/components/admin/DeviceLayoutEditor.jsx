@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown, Eye, EyeOff, Save, RotateCcw, Smartphone, Monitor, Upload, Plus, Trash2 } from 'lucide-react';
 import { useServiceCards, saveServiceCards } from '../../lib/serviceCards';
 import { useDeviceLayout, saveDeviceLayout, EMPTY_BG, EMPTY_CARD, bgStyle, defaultCardColors } from '../../lib/deviceLayout';
-import MobileNavEditor from './MobileNavEditor';
+import MobileNavEditor, { NavLivePreview } from './MobileNavEditor';
 import LiveStreamEditor from './LiveStreamEditor';
 import { uploadChurchMedia } from '../../lib/mediaUpload';
 import { baseCards } from './ServiceCardsEditor';
@@ -45,6 +45,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
   const [form, setForm] = useState({ icon: '📌', title: '', url: '' });
   const [sub, setSub] = useState('home');
   const [sel, setSel] = useState('');
+  const [navDraft, setNavDraft] = useState({ cfg: { roles: {}, labels: {}, mode: 'dial', dial: {} }, role: 'member_panel' });
   useEffect(() => { setSc(savedShared); }, [savedShared]);
   const [all, setAll] = useState(saved);
   const [msg, setMsg] = useState('');
@@ -148,7 +149,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
         </div>
       )}
 
-      {isMobile && sub === 'services' && <MobileNavEditor />}
+      {isMobile && sub === 'services' && <MobileNavEditor onDraft={(cfg, role) => setNavDraft({ cfg, role })} />}
 
       {(!isMobile || sub === 'home') && (<>
       <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-3">
@@ -265,7 +266,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
       </div>
       </>)}
     </div>
-    <LivePreview device={device} draft={all} cards={sc} />
+    {isMobile && sub === 'services' ? <NavLivePreview cfg={navDraft.cfg} role={navDraft.role} /> : <LivePreview device={device} draft={all} cards={sc} />}
     </div>
   );
 }
