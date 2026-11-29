@@ -8,6 +8,8 @@ import {
   CARDS_UPDATED_EVENT
 } from '../components/NestedCardsBuilder';
 import AgpeyaPanel from '../components/AgpeyaPanel';
+import RichTextEditor from '../components/RichTextEditor';
+import RichText from '../components/RichText';
 import {
   Calendar, Plus, Trash2, Edit3, BookOpen, HeartHandshake, Save,
   ArrowRight, Church, ScrollText, Upload, BookMarked, X
@@ -910,19 +912,18 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                 <Save size={15} /> {savingBook ? 'جاري الحفظ...' : 'حفظ في الداتابيز'}
               </button>
             </div>
-            <textarea
-              rows="14"
+            <RichTextEditor
+              minHeight={320}
               placeholder="اكتب أو الصق نص هذا القسم الطقسي هنا..."
-              className="w-full p-3 border rounded-2xl font-normal text-sm leading-loose"
               value={bookText}
-              onChange={e => setBookText(e.target.value)}
+              onChange={setBookText}
             />
           </form>
         ) : (
           <div className="bg-white p-4 md:p-6 rounded-3xl border shadow-sm space-y-3">
             <h3 className="text-lg font-black text-[#7a1c24] border-b pb-2">{activeBookMeta?.title}</h3>
             {bookText ? (
-              <div className="text-sm leading-loose whitespace-pre-line text-gray-800">{bookText}</div>
+              <div className="text-sm leading-loose text-gray-800"><RichText value={bookText} /></div>
             ) : (
               <p className="text-gray-500 text-center py-6">لم يُضف محتوى ({activeBookMeta?.title}) من قِبل الإدارة بعد.</p>
             )}
@@ -1035,15 +1036,15 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
           </div>
 
           <div className="grid md:grid-cols-2 gap-3">
-            <div><label className="block mb-1 text-[#7a1c24]">🕯️ إنجيل عشية</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.vespers_gospel} onChange={e => setKatForm({ ...katForm, vespers_gospel: e.target.value })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">🌅 إنجيل باكر</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.matins_gospel} onChange={e => setKatForm({ ...katForm, matins_gospel: e.target.value })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 البولس</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.pauline} onChange={e => setKatForm({ ...katForm, pauline: e.target.value })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 الكاثوليكون</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.catholic} onChange={e => setKatForm({ ...katForm, catholic: e.target.value })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 الإبركسيس</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.praxis} onChange={e => setKatForm({ ...katForm, praxis: e.target.value })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📖 السنكسار</label><textarea disabled={!canEdit} rows="3" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.synaxarium} onChange={e => setKatForm({ ...katForm, synaxarium: e.target.value })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">🕯️ إنجيل عشية</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.vespers_gospel} onChange={v => setKatForm({ ...katForm, vespers_gospel: v })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">🌅 إنجيل باكر</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.matins_gospel} onChange={v => setKatForm({ ...katForm, matins_gospel: v })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">📜 البولس</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.pauline} onChange={v => setKatForm({ ...katForm, pauline: v })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">📜 الكاثوليكون</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.catholic} onChange={v => setKatForm({ ...katForm, catholic: v })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">📜 الإبركسيس</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.praxis} onChange={v => setKatForm({ ...katForm, praxis: v })} /></div>
+            <div><label className="block mb-1 text-[#7a1c24]">📖 السنكسار</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.synaxarium} onChange={v => setKatForm({ ...katForm, synaxarium: v })} /></div>
           </div>
 
-          <div><label className="block mb-1 text-[#7a1c24]">✝ المزمور وإنجيل القداس</label><textarea disabled={!canEdit} rows="4" className="w-full p-2.5 border rounded-xl font-normal" value={katForm.liturgy_psalm_gospel} onChange={e => setKatForm({ ...katForm, liturgy_psalm_gospel: e.target.value })} /></div>
+          <div><label className="block mb-1 text-[#7a1c24]">✝ المزمور وإنجيل القداس</label><RichTextEditor compact readOnly={!canEdit} minHeight={112} value={katForm.liturgy_psalm_gospel} onChange={v => setKatForm({ ...katForm, liturgy_psalm_gospel: v })} /></div>
         </form>
 
         {renderDynamicCardModal()}
