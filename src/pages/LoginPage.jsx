@@ -276,7 +276,7 @@ export default function LoginPage({
         </form>
         </div>
       </div>
-      <p className="text-[11px] text-white/60 font-bold">Created by Andrea Fransis</p>
+      <p className="text-[11px] text-white/60 font-bold">Created by Andrea Francis</p>
     </div>
   );
 }
