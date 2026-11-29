@@ -1,3 +1,4 @@
+import { sectionAccess, cardVisibleFor, hasSectionsConfig } from '../lib/adminSections';
 import ScrollRow from '../components/ScrollRow';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
@@ -94,9 +95,16 @@ export default function AdminDashboard({
   const [dbServiceGroups, setDbServiceGroups] = useState([]);
   const [roleTemplatesCount, setRoleTemplatesCount] = useState(0);
 
-  const requireAdminGuard = () => {
+  const secEdit = (key) => isAdmin || sectionAccess(effectiveUser, key).edit;
+  const canSvc = secEdit('services');
+  const canEvents = secEdit('events');
+  const canUsersSec = secEdit('users');
+  const canCardsSec = secEdit('cards');
+
+  const requireAdminGuard = (section) => {
+    if (section && secEdit(section)) return true;
     if (!isAdmin) {
-      alert('🔒 غير مسموح! التعديل وإدارة الصلاحيات متاح للسوبر أدمن فقط.');
+      alert(section ? '🔒 غير مسموح! مفيش عندك صلاحية تعديل في القسم ده.' : '🔒 غير مسموح! التعديل وإدارة الصلاحيات متاح للسوبر أدمن فقط.');
       return false;
     }
     return true;
@@ -332,7 +340,7 @@ export default function AdminDashboard({
 
   const handleSubmitUserForm = async (e, builtPayload) => {
     e.preventDefault();
-    if (!requireAdminGuard()) return;
+    if (!requireAdminGuard('users')) return;
 
     if (!formData.first_name || !formData.second_name || !formData.third_name || !formData.fourth_name) {
       alert('يجب إدخال الاسم الرباعي كاملاً (الأول، الثاني، الثالث، الرابع)!');
@@ -475,7 +483,7 @@ export default function AdminDashboard({
           innerCount: countChildrenInKey(`builtin:${c.id}`)
         };
       })
-      .filter(c => c.is_active !== false && !c.parent_key && c.placement_screen === screenKey && isRoleAllowedForCard(c.allowed_roles));
+      .filter(c => c.is_active !== false && !c.parent_key && c.placement_screen === screenKey && isRoleAllowedForCard(c.allowed_roles) && cardVisibleFor(effectiveUser, c.id, { canExtractSheet }));
 
     const nestedForScreen = activeNestedRows
       .filter(row => {
@@ -557,7 +565,7 @@ export default function AdminDashboard({
     setActiveCard(card.id);
   };
 
-  const quickNavTabs = [
+  const allQuickNavTabs = [
     { id: 'hub', label: '🏠 الإدارة' },
     { id: 'setup_hub', label: '🛠️ SETUP' },
     { id: 'users', label: '👥 الحسابات' },
@@ -566,6 +574,13 @@ export default function AdminDashboard({
     { id: 'nested_cards', label: '🧩 الكروت' },
     { id: 'roles_permissions', label: '🔐 الصلاحيات' }
   ];
+  const quickNavTabs = allQuickNavTabs.filter(t => {
+    if (isAdmin || !hasSectionsConfig(effectiveUser)) return true;
+    const map = { setup_hub: ['users', 'cards'], users: ['users'], services: ['services'], events: ['events'], nested_cards: ['cards'] };
+    if (t.id === 'hub') return true;
+    if (t.id === 'roles_permissions') return false;
+    return (map[t.id] || []).some(k => sectionAccess(effectiveUser, k).view);
+  });
 
   const renderQuickNavBar = () => (
     <div className="bg-white px-1 py-1 rounded-2xl border shadow-2xs print:hidden"><ScrollRow className="app-tabs px-8 py-1 flex items-center gap-1.5 overflow-x-auto">
@@ -761,7 +776,7 @@ export default function AdminDashboard({
             {renderTopBack('🧩 إضافة وتعديل كروت (كروت جوا كروت وصلاحيات الظهور)')}
             <NestedCardsBuilder
               currentUser={effectiveUser}
-              isAdmin={isAdmin}
+              isAdmin={canCardsSec}
               rootParentId={nestedRootId}
               title="إدارة الكروت المتداخلة وصلاحيات الظهور"
               hubCards={rawAdminCards}
@@ -813,7 +828,7 @@ export default function AdminDashboard({
               setUserSubTab={setUserSubTab}
               searchQ={searchQ}
               setSearchQ={setSearchQ}
-              isAdmin={isAdmin}
+              isAdmin={canUsersSec}
               currentUserId={currentUserId}
               getPriestCoverage={getPriestCoverage}
               onOpenAdd={openAdd}
@@ -851,8 +866,8 @@ export default function AdminDashboard({
             <AdminEventsSection
               priestsList={priestsList}
               events={events}
-              isAdmin={isAdmin}
-              requireAdminGuard={requireAdminGuard}
+              isAdmin={canEvents}
+              requireAdminGuard={() => requireAdminGuard('events')}
               onAddEvent={onAddEvent}
               onUpdateEvent={onUpdateEvent}
               onDeleteEvent={onDeleteEvent}
@@ -874,8 +889,8 @@ export default function AdminDashboard({
               assignableUsersList={assignableUsersList}
               availableServantServices={availableServantServices}
               effectiveUser={effectiveUser}
-              isAdmin={isAdmin}
-              requireAdminGuard={requireAdminGuard}
+              isAdmin={canSvc}
+              requireAdminGuard={() => requireAdminGuard('services')}
               persistUserUpdate={persistUserUpdate}
               persistServiceUpdate={persistServiceUpdate}
               getPriestCoverage={getPriestCoverage}

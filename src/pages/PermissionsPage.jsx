@@ -1,3 +1,4 @@
+import { ADMIN_SECTIONS } from '../lib/adminSections';
 import GroupMembersPanel from '../components/admin/GroupMembersPanel';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
@@ -764,6 +765,42 @@ export default function PermissionsPage({
     setSelectedUser(updatedUser);
   };
 
+  const toggleAdminSection = (secKey, action, checked) => {
+    if (!isAdmin || !selectedUser) return;
+    const prevSections = selectedUser.permissions?.admin_sections || {};
+    const prevRow = prevSections[secKey] || {};
+    const nextRow = { ...prevRow, [action]: checked };
+    if (action === 'edit' && checked) nextRow.view = true;
+    if (action === 'view' && !checked) nextRow.edit = false;
+    const nextSections = { ...prevSections, [secKey]: nextRow };
+
+    // أي قسم متعلّم يستلزم إن الشخص يقدر يفتح لوحة الإدارة نفسها
+    const anyOn = Object.values(nextSections).some((r) => r && (r.view || r.edit));
+    const map = { ...(selectedUser.permissions?.screen_permissions || {}) };
+    const overrides = { ...(selectedUser.permissions?.manual_overrides || {}) };
+    if (anyOn) {
+      const adm = { ...normalizeScreenPermRow(map.admin_panel), view: true };
+      map.admin_panel = adm;
+      overrides.admin_panel = adm;
+    }
+    setSelectedUser({
+      ...selectedUser,
+      permissions: {
+        ...selectedUser.permissions,
+        admin_sections: nextSections,
+        screen_permissions: map,
+        manual_overrides: overrides,
+        allowed_screens: extractAllowedScreensFromMap(map)
+      }
+    });
+  };
+
+  const clearAdminSections = () => {
+    if (!isAdmin || !selectedUser) return;
+    const { admin_sections, ...rest } = selectedUser.permissions || {};
+    setSelectedUser({ ...selectedUser, permissions: rest });
+  };
+
   const toggleUserScreenAction = (screenId, actionKey, checked) => {
     if (!isAdmin || !selectedUser) return;
     const currentMap = { ...(selectedUser.permissions?.screen_permissions || {}) };
@@ -1421,6 +1458,38 @@ export default function PermissionsPage({
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div className="bg-amber-50/50 p-3.5 rounded-2xl border-2 border-amber-300 space-y-2.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <strong className="text-amber-950 block">🛠️ أقسام لوحة الإدارة (إدّي الشخص قسم معيّن بدل الأدمن كله)</strong>
+                      <p className="text-[11px] text-amber-900 font-bold mt-0.5">
+                        {selectedUser.permissions?.admin_sections
+                          ? 'الشخص هيشوف في لوحة الإدارة الأقسام المعلّمة بس. "يشوف" = يفتح القسم، "يعدّل" = يضيف ويعدّل ويمسح فيه.'
+                          : 'لسه مفيش أقسام مخصصة: لو الشخص يفتح لوحة الإدارة بيشوفها قراءة فقط. علّم أي قسم تحت علشان تحصر وصوله عليه وتديله تعديل.'}
+                      </p>
+                    </div>
+                    {selectedUser.permissions?.admin_sections && (
+                      <button type="button" onClick={clearAdminSections} className="px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-[11px] font-black text-amber-900 cursor-pointer">إلغاء التخصيص</button>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {ADMIN_SECTIONS.map((sec) => {
+                      const row = selectedUser.permissions?.admin_sections?.[sec.key] || {};
+                      return (
+                        <div key={sec.key} className="bg-white rounded-2xl border border-amber-200 p-2.5 space-y-1">
+                          <div className="text-[12px] font-black text-gray-900">{sec.label}</div>
+                          <div className="text-[10px] font-bold text-gray-500">{sec.hint}</div>
+                          <div className="flex gap-3 pt-0.5 text-[11px] font-black">
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-[#7a1c24]" checked={Boolean(row.view || row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'view', e.target.checked)} /> يشوف</label>
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-[#7a1c24]" checked={Boolean(row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'edit', e.target.checked)} /> يعدّل</label>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] font-bold text-amber-900">الصلاحيات واللوجات وفحص الداتابيز بتفضل للسوبر أدمن بس. اضغط «حفظ صلاحيات الشخص» بعد التعليم.</p>
                 </div>
 
                 <div className="bg-emerald-50/40 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
