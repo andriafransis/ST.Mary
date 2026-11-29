@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { uploadChurchMedia } from '../lib/mediaUpload';
 import { toCopticDate } from '../utils/copticDate';
 import {
   Search, Printer, Plus, Trash2, Award, Droplets, X,
@@ -107,6 +108,25 @@ const classifyMarriageBucket = (maritalStr = '') => {
   return 'unmarried';
 };
 
+// ضغط صورة الشخص قبل الرفع (أقصى ضلع 640px، JPEG)
+async function compressPhoto(file, maxSide = 640, quality = 0.85) {
+  if (!file || !file.type?.startsWith('image/')) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const ratio = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * ratio);
+    const h = Math.round(bmp.height * ratio);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+    if (!blob) return file;
+    return new File([blob], `person_${Date.now()}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export default function CertificatesRegistry({ users = [], currentUser = null, onRefresh, initialTab = 'baptism' }) {
   const [tab, setTab] = useState(initialTab || 'baptism');
   const [searchQ, setSearchQ] = useState('');
@@ -136,6 +156,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
   const [printBaptism, setPrintBaptism] = useState(null);
   const [printOrdination, setPrintOrdination] = useState(null);
   const [printClearance, setPrintClearance] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [showDesignPanel, setShowDesignPanel] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -187,6 +208,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
 
   const emptyClearance = {
     national_id: '',
+    photo_url: '',
     full_name: '',
     gender: 'ذكر',
     dob: '',
@@ -566,6 +588,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
         priest_id: matchedPriest?.id || updatable.priest_id || currentUser?.id || null,
         priest_name: (updatable.priest_name || currentUser?.full_name || '').trim()
       };
+      if (!payload.photo_url) delete payload.photo_url;
       const { data, error } = await supabase
         .from('impediment_clearances')
         .update(payload)
@@ -622,6 +645,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
       priest_id: matchedPriest?.id || currentUser?.id || null,
       priest_name: (clearanceForm.priest_name || currentUser?.full_name || '').trim()
     };
+    if (!payload.photo_url) delete payload.photo_url;
 
     const { data, error } = await supabase
       .from('impediment_clearances')
@@ -1061,6 +1085,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
                   <div className="grid sm:grid-cols-2 gap-2">
                     {verifyResults.map(c => (
                       <div key={c.national_id} className="bg-white p-3 rounded-xl border border-red-200 space-y-1">
+                        {c.photo_url && <img src={c.photo_url} alt={c.full_name} className="w-16 h-20 object-cover rounded-lg border float-left ml-0 mr-2" />}
                         <div className="flex justify-between items-start gap-2">
                           <strong className="text-sm text-[#7a1c24]">{c.full_name}</strong>
                           <span className="px-2 py-0.5 bg-gray-900 text-white rounded text-[10px] font-black">
@@ -1151,6 +1176,46 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
                 ))}
               </div>
             )}
+
+            <div className="flex flex-wrap items-center gap-3 p-3 bg-amber-50/50 border border-amber-200 rounded-2xl">
+              <div className="w-20 h-24 rounded-xl border-2 border-dashed border-amber-300 bg-white overflow-hidden flex items-center justify-center text-gray-400 text-[10px] text-center shrink-0">
+                {clearanceForm.photo_url ? <img src={clearanceForm.photo_url} alt="صورة الشخص" className="w-full h-full object-cover" /> : '📷 صورة الشخص'}
+              </div>
+              <div className="space-y-1.5 min-w-0">
+                <div className="text-[11px] font-black text-[#7a1c24]">صورة الشاب / البنت صاحب الشهادة</div>
+                <div className="flex flex-wrap gap-2">
+                  <label className="px-3 py-2 bg-[#7a1c24] text-white rounded-xl text-xs font-black cursor-pointer">
+                    {uploadingPhoto ? 'جاري الرفع...' : (clearanceForm.photo_url ? 'تغيير الصورة' : 'رفع / تصوير')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="user"
+                      className="hidden"
+                      disabled={uploadingPhoto}
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!f) return;
+                        setUploadingPhoto(true);
+                        try {
+                          const small = await compressPhoto(f);
+                          const url = await uploadChurchMedia(small, 'clearance-photos');
+                          if (url) setClearanceForm(prev => ({ ...prev, photo_url: url }));
+                        } catch (err) {
+                          alert('تعذر رفع الصورة: ' + (err?.message || err));
+                        } finally {
+                          setUploadingPhoto(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  {clearanceForm.photo_url && (
+                    <button type="button" onClick={() => setClearanceForm(prev => ({ ...prev, photo_url: '' }))} className="px-3 py-2 bg-gray-100 rounded-xl text-xs font-bold cursor-pointer">إزالة</button>
+                  )}
+                </div>
+                <p className="text-[10px] text-gray-500">بتتضغط تلقائياً وبتظهر في نتيجة الاستعلام وعلى الشهادة المطبوعة.</p>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
@@ -1822,6 +1887,11 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
                 </p>
 
                 <div className={`bg-white border-2 border-[#e6dfd3] rounded-2xl p-3.5 md:p-5 sm:p-6 max-w-4xl mx-auto text-right grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 ${fp.fields}`}>
+                  {printClearance.photo_url && (
+                    <div className="sm:col-span-2 flex justify-center">
+                      <img src={printClearance.photo_url} alt={printClearance.full_name} className="w-24 h-32 object-cover rounded-lg border-2" style={{ borderColor: design.accentColor }} />
+                    </div>
+                  )}
                   <p className="sm:col-span-2 text-center border-b border-gray-100 pb-2.5">
                     <strong className="text-gray-600 ml-2">الاسم بالكامل:</strong>
                     <span className={`font-black ${fp.mainName}`} style={{ color: design.themeColor }}>{printClearance.full_name}</span>
