@@ -36,7 +36,7 @@ const ParentDashboard = lazy(() => import('./pages/ParentDashboard'));
 const DeaconSchedule = lazy(() => import('./pages/DeaconSchedule'));
 const CertificatesRegistry = lazy(() => import('./pages/CertificatesRegistry'));
 import { ensurePushSubscription, removePushSubscription } from './lib/pushSubscribe';
-import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check } from 'lucide-react';
+import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, ChevronDown } from 'lucide-react';
 
 const SAVED_USER_KEY = 'church_app_logged_user_id';
 const USER_SNAPSHOT_KEY = 'church_app_user_snapshot';
@@ -549,6 +549,7 @@ function AppInner() {
 
   const badgeCountRef = useRef(0);
   const navRowRef = useRef(null);
+  const [navOpenGroup, setNavOpenGroup] = useState('');
 
   // تحديث الرقم الفعلي على أيقونة التطبيق من بره + عنوان المتصفح باستمرار
   useEffect(() => {
@@ -1633,58 +1634,64 @@ function AppInner() {
           </div>
 
           <div className="bg-[#5a1218]/75 border-t border-white/10 relative">
-            <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-col gap-1.5">
-              {navGroupsView.map((g, gi) => (
-                <div key={g.id} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-black text-amber-200/80 w-14 shrink-0">{g.label}</span>
-                  {g.screens.map(scr => {
-                    const isActive = !extraScreen && currentScr === scr;
-                    return (
-                      <button
-                        key={scr}
-                        type="button"
-                        data-nav-active={isActive ? '1' : undefined}
-                        onClick={() => selectScreen(scr)}
-                        className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition ${
-                          isActive ? 'bg-amber-400 text-[#4a0e13] shadow-sm font-black' : 'bg-white/10 hover:bg-white/20 text-white/95'
-                        }`}
-                      >
-                        <span>{APP_SCREEN_LABELS[scr] || scr}</span>
-                        {scr === 'approvals' && pendingCount > 0 && (
-                          <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{pendingCount}</span>
-                        )}
-                        {scr === 'parent_panel' && myPendingChildRequests.length > 0 && (
-                          <span className="px-1.5 py-0.5 bg-emerald-600 text-white rounded-full text-[10px] font-black">{myPendingChildRequests.length}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                  {g.extras && (
-                    <>
-                      <button
-                        type="button"
-                        data-nav-active={extraScreen === 'edu_center' ? '1' : undefined}
-                        onClick={() => selectExtra('edu_center')}
-                        className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition ${
-                          extraScreen === 'edu_center' ? 'bg-amber-400 text-[#4a0e13] shadow-sm font-black' : 'bg-white/10 hover:bg-white/20 text-white/95'
-                        }`}
-                      >
-                        <GraduationCap size={14} /> {canManageEduCenter ? 'إدارة المركز التعليمي' : 'المركز التعليمي'}
-                      </button>
-                      <button
-                        type="button"
-                        data-nav-active={extraScreen === 'joseph_arimathea' ? '1' : undefined}
-                        onClick={() => selectExtra('joseph_arimathea')}
-                        className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition ${
-                          extraScreen === 'joseph_arimathea' ? 'bg-amber-400 text-[#4a0e13] shadow-sm font-black' : 'bg-red-600/80 hover:bg-red-600 text-white'
-                        }`}
-                      >
-                        <HeartHandshake size={14} /> يوسف الرامي
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
+            <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center gap-2">
+              {navOpenGroup && <button type="button" aria-label="إغلاق" onClick={() => setNavOpenGroup('')} className="fixed inset-0 z-40 cursor-default" />}
+              {navGroupsView.map((g) => {
+                const extraItems = g.extras
+                  ? [
+                      { id: 'edu_center', label: canManageEduCenter ? '🎓 إدارة المركز التعليمي' : '🎓 المركز التعليمي' },
+                      { id: 'joseph_arimathea', label: '🕊️ يوسف الرامي' }
+                    ]
+                  : [];
+                const items = [
+                  ...g.screens.map((scr) => ({ id: scr, label: APP_SCREEN_LABELS[scr] || scr, extra: false })),
+                  ...extraItems.map((x) => ({ ...x, extra: true }))
+                ];
+                const isItemActive = (it) => (it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id));
+                const activeItem = items.find(isItemActive);
+                const open = navOpenGroup === g.id;
+                const badge = (it) => (it.id === 'approvals' && pendingCount > 0 ? pendingCount : it.id === 'parent_panel' && myPendingChildRequests.length > 0 ? myPendingChildRequests.length : 0);
+                const groupBadge = items.reduce((n, it) => n + badge(it), 0);
+                return (
+                  <div key={g.id} className="relative z-50">
+                    <button
+                      type="button"
+                      onClick={() => setNavOpenGroup(open ? '' : g.id)}
+                      aria-expanded={open}
+                      className={`px-4 py-2 rounded-2xl text-xs font-black flex items-center gap-2 cursor-pointer transition ${
+                        activeItem ? 'bg-amber-400 text-[#4a0e13] shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white'
+                      }`}
+                    >
+                      <span>{g.label}</span>
+                      {activeItem && <span className="hidden sm:inline font-bold opacity-80">• {activeItem.label}</span>}
+                      {groupBadge > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{groupBadge}</span>}
+                      <ChevronDown size={14} className={`transition ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && (
+                      <div className="absolute right-0 top-full mt-1.5 min-w-60 max-w-[88vw] bg-[#4a0e13] border border-white/15 rounded-2xl shadow-2xl p-1.5 space-y-0.5">
+                        {items.map((it) => {
+                          const on = isItemActive(it);
+                          const n = badge(it);
+                          return (
+                            <button
+                              key={(it.extra ? 'x-' : 's-') + it.id}
+                              type="button"
+                              data-nav-active={on ? '1' : undefined}
+                              onClick={() => { setNavOpenGroup(''); if (it.extra) selectExtra(it.id); else selectScreen(it.id); }}
+                              className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition ${
+                                on ? 'bg-amber-400 text-[#4a0e13] font-black' : 'text-white/95 hover:bg-white/10'
+                              }`}
+                            >
+                              <span>{it.label}</span>
+                              {n > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{n}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
