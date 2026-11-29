@@ -14,12 +14,21 @@ const ROLE_FILTERS = [
 ];
 const COLS = [
   { id: 'role', label: 'الدور' },
-  { id: 'cls', label: 'الفصل / السنة' },
+  { id: 'cls', label: 'الخدمة / السنة' },
   { id: 'phone', label: 'التليفون' },
   { id: 'parents', label: 'تليفون الأب / الأم' },
   { id: 'address', label: 'العنوان' },
   { id: 'notes', label: 'ملاحظات الافتقاد (فاضي للكتابة)' }
 ];
+
+// العنوان المخزّن ممكن يكون متكرر (اتضاف بين أقواس في كل حفظ): ناخد آخر نسخة مفصّلة بس
+const cleanAddress = (addr) => {
+  const t = String(addr || '').trim();
+  if (!t) return '';
+  const blocks = [...t.matchAll(/\(([^()]*منطقة[^()]*)\)/g)];
+  return blocks.length ? blocks[blocks.length - 1][1].trim() : t;
+};
+const normTxt = (s) => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
 const selCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white text-xs';
 
@@ -77,7 +86,16 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
       const u = userById.get(key) || {};
       const cur = byUser.get(key) || { id: key, name: r.full_name || u.full_name || '—', roles: new Set(), classes: new Set(), u, phone: r.phone || u.phone || '' };
       cur.roles.add(r.role);
-      if (r.class_name) cur.classes.add(r.class_name);
+      // "الخدمة ← السنة" بدل اسم الفصل؛ الفصل بيتضاف بس لو اسمه فيه حاجة زيادة عن السنة (مش مجرد "- اولي")
+      const cls = r.class_id != null ? services.find((c) => String(c.id) === String(r.class_id)) : null;
+      if (cls) {
+        const yr = String(cls.stage_name || '').trim();
+        const rest = normTxt(String(cls.class_name || '').replace(yr, '').replace(/^[\s\-–—:]+/, ''));
+        const extra = rest && !normTxt(yr).includes(rest) ? ` (${rest})` : '';
+        cur.classes.add(`${groupName}${yr ? ` ← ${yr}` : ''}${extra}`);
+      } else if (r.group_name) {
+        cur.classes.add(r.group_name);
+      }
       byUser.set(key, cur);
     });
     let out = [...byUser.values()].map((x) => ({ ...x, roles: [...x.roles], classes: [...x.classes] }));
@@ -85,14 +103,18 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
     if (needle) out = out.filter((x) => `${x.name} ${x.phone} ${x.u.father_phone || ''} ${x.u.mother_phone || ''} ${x.u.address || ''}`.toLowerCase().includes(needle));
     out.sort((a, b) => (a.classes[0] || '').localeCompare(b.classes[0] || '', 'ar') || a.name.localeCompare(b.name, 'ar'));
     return out;
-  }, [rows, allowedRoles, clsId, yearObj, userById, q]);
+  }, [rows, allowedRoles, clsId, yearObj, userById, q, services, groupName]);
 
   const cell = (x, id) => {
     if (id === 'role') return x.roles.map((r) => ROLE_TEXT[r] || r).join('، ');
-    if (id === 'cls') return x.classes.join('، ') || (year || '');
+    if (id === 'cls') {
+      const arr = x.classes;
+      const hasDetailed = arr.some((c) => c.includes(' ← '));
+      return (hasDetailed ? arr.filter((c) => c.includes(' ← ')) : arr).join('، ') || (year || '');
+    }
     if (id === 'phone') return x.phone || '';
     if (id === 'parents') return [x.u.father_phone && `أب: ${x.u.father_phone}`, x.u.mother_phone && `أم: ${x.u.mother_phone}`].filter(Boolean).join(' • ');
-    if (id === 'address') return x.u.address || x.u.sector || '';
+    if (id === 'address') return cleanAddress(x.u.address) || x.u.sector || '';
     return '';
   };
   const activeCols = COLS.filter((c) => cols.includes(c.id));

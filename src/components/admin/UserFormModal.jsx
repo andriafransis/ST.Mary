@@ -155,9 +155,11 @@ function composeFullAddress({ streetName, sector, buildingNo, floorNo, apartment
   if (String(addressNotes || '').trim()) pieces.push(String(addressNotes).trim());
 
   const structured = pieces.join(' - ');
-  if (!manual) return structured;
-  if (!structured) return manual;
-  return manual.includes(structured) ? manual : `${manual} (${structured})`;
+  // نشيل أي أقواس عنوان مفصّل اتضافت في حفظ سابق (عشان العنوان ما يتكررش كل مرة)
+  const base = manual.replace(/\s*\([^()]*منطقة[^()]*\)/g, '').trim();
+  if (!base) return structured;
+  if (!structured) return base;
+  return `${base} (${structured})`;
 }
 
 async function resolveOrCreateStreetId({ streetName, sector }) {
