@@ -802,7 +802,7 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
               <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">النص قبل الاسم</span>
                 <input value={themeDraft.credit_label ?? ''} placeholder="Created by" maxLength={30} onChange={e => setThemeDraft({ ...themeDraft, credit_label: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="auto" /></label>
               <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">الاسم</span>
-                <input value={themeDraft.credit_name ?? ''} placeholder="Andrea Francis" maxLength={40} onChange={e => setThemeDraft({ ...themeDraft, credit_name: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="auto" /></label>
+                <input value={themeDraft.credit_name ?? ''} placeholder="Andria Fransis" maxLength={40} onChange={e => setThemeDraft({ ...themeDraft, credit_name: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="auto" /></label>
               <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">رابط (اختياري)</span>
                 <input value={themeDraft.credit_url ?? ''} placeholder="https://..." onChange={e => setThemeDraft({ ...themeDraft, credit_url: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="ltr" /></label>
             </div>
