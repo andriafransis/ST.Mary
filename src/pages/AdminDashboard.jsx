@@ -770,7 +770,7 @@ export default function AdminDashboard({
         {activeCard === 'master_sheet' && canExtractSheet && (
           <div className="space-y-3">
             {renderTopBack('📋 شيت التسلسل والافتقاد والترحيم')}
-            <MasterCongregationSheet users={users} currentUser={effectiveUser} churchName={churchName} onUpdateUser={onUpdateUser} onRefresh={onRefresh} />
+            <MasterCongregationSheet users={users} services={services} serviceGroups={effectiveGroups} currentUser={effectiveUser} churchName={churchName} onUpdateUser={onUpdateUser} onRefresh={onRefresh} />
           </div>
         )}
 
