@@ -51,6 +51,7 @@ export function roleKeyFor(availableIds) {
 
 // الإعداد الافتراضي لدور (لو الأدمن لسه ما عدّلش): الـ٤ الثابتة + ترتيب العجلة
 export function defaultRoleSetup(roleKey, availableIds = ALL_NAV_IDS) {
-  const avail = roleKey === 'other' ? availableIds : [roleKey, ...availableIds.filter((i) => i !== roleKey)];
+  // نحاكي شخص دوره roleKey: عنده شاشته الرئيسية بس، مش كل الشاشات الرئيسية التانية
+  const avail = [...(roleKey === 'other' ? [] : [roleKey]), ...availableIds.filter((i) => !HOME_ORDER.includes(i))];
   return { tabs: pickPrimaryScreens(avail.filter((i) => i !== 'public_page')), order: [...availableIds], hidden: [] };
 }
