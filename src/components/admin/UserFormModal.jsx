@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ExtraAssignmentsEditor from './ExtraAssignmentsEditor';
 import { supabase } from '../../lib/supabase';
 import {
   DEACON_RANKS,
@@ -1266,6 +1267,16 @@ export default function UserFormModal({
                 </div>
               )}
             </>
+          )}
+
+          {!isObserverVisitor && (
+            <ExtraAssignmentsEditor
+              value={formData.permissions?.extra_assignments}
+              onChange={(rows) => setFormData({ ...formData, permissions: { ...(formData.permissions || {}), extra_assignments: rows } })}
+              groups={effectiveGroups}
+              services={services}
+              getClasses={getClassesForServiceHelper}
+            />
           )}
 
           {/* بيانات الخادم والخدمات المتاحة عنده */}
