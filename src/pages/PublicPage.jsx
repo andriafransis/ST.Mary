@@ -538,8 +538,10 @@ export default function PublicPage({
     ...(theme.ticker_news !== false ? newsItems.map(n => `📰 ${n.title}`) : []),
     ...(theme.ticker_events !== false ? events.map(e => `✨ ${e.title}${e.event_time ? ` — ${e.event_time}` : ''}`) : [])
   ];
+  // نكرر البنود لحد ما الشريط يملأ عرض الصفحة كلها ويلف من أولها لآخرها
+  const tickerFilled = tickerItems.length === 0 ? [] : Array.from({ length: Math.max(1, Math.ceil(8 / tickerItems.length)) }).flatMap(() => tickerItems);
   const tickerSpeed = Math.min(10, Math.max(1, Number(theme.ticker_speed) || 5));
-  const tickerDuration = Math.max(6, Math.round(tickerItems.length * (12.5 / tickerSpeed)));
+  const tickerDuration = Math.max(8, Math.round(Math.max(tickerFilled.length, 8) * (12.5 / tickerSpeed)));
 
   const sectionVisible = (key) => {
     const s = sections.find(x => x.key === key);
@@ -1230,8 +1232,8 @@ export default function PublicPage({
           <div className="relative bg-black/40 border-b border-white/10 py-2 overflow-hidden text-xs md:text-sm font-bold text-amber-200" aria-label="شريط الأخبار">
             <div className="pp-marquee" style={{ animationDuration: `${tickerDuration}s` }}>
               {[0, 1].map(copy => (
-                <div key={copy} className="flex items-center shrink-0" aria-hidden={copy === 1}>
-                  {tickerItems.map((t, i) => (
+                <div key={copy} className="flex items-center shrink-0 justify-around" style={{ minWidth: '100vw' }} aria-hidden={copy === 1}>
+                  {tickerFilled.map((t, i) => (
                     <span key={`${copy}-${i}`} className="px-6 whitespace-nowrap">{t}<span className="mr-6 text-amber-400/60">◆</span></span>
                   ))}
                 </div>
