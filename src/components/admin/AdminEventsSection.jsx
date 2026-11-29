@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarPlus, Edit3, Trash2, Clock, MapPin, UserRound } from 'lucide-react';
 import { emptyEvent } from '../../utils/churchHierarchy';
 import { TypePicker } from './ServiceBuilder';
+import PlacePicker from './PlacePicker';
 import { useEventTypes, saveEventTypes } from '../../lib/eventTypes';
 
 const inputCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/25 focus:border-[#7a1c24]/50';
@@ -70,7 +71,7 @@ export default function AdminEventsSection({
             </div>
             <div>
               <label className={labelCls}>المكان *</label>
-              <input required placeholder="مثال: مذبح مارجرجس" className={inputCls} value={evForm.place} onChange={(e) => set({ place: e.target.value })} />
+              <PlacePicker value={evForm.place} onChange={(v) => set({ place: v })} />
             </div>
             <div>
               <label className={labelCls}>الأب الكاهن المصلي</label>
