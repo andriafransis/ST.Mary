@@ -1,10 +1,70 @@
 import { Printer, X } from 'lucide-react';
 import { logActivity } from '../../lib/activityLogger';
+import { openPrintWindow, escapeHtml as esc } from '../../lib/printWindow';
 import {
   getSeatPositionLabel,
   getSeatFinancials,
   getTripSourceInfo
 } from './BusTripManager';
+
+
+const CSS = `
+@page { size: A4 portrait; margin: 10mm; }
+.page { page-break-after: always; padding: 6px; }
+.page:last-child { page-break-after: auto; }
+.top { display:flex; justify-content:space-between; font-size:11px; color:#4b5563; }
+h2 { text-align:center; color:#7a1c24; font-size:22px; font-weight:900; margin:6px 0 2px; }
+.sub { text-align:center; font-weight:900; font-size:14px; }
+.sub span { color:#7a1c24; }
+.meta { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; font-size:12px; margin:8px 0; padding-bottom:8px; border-bottom:2px solid #7a1c24; }
+.sup { background:#fffbeb; border:2px solid #f59e0b; border-radius:10px; padding:7px 12px; display:flex; justify-content:space-between; font-weight:900; font-size:13px; margin-bottom:8px; }
+table { width:100%; border-collapse:collapse; }
+thead { display: table-header-group; }
+th { background:#f3f4f6; border:1px solid #6b7280; padding:5px 4px; font-size:11px; }
+td { border:1px solid #6b7280; padding:4px; font-size:11px; vertical-align:middle; line-height:1.5; }
+tr { page-break-inside: avoid; }
+td.c { text-align:center; }
+.free { color:#9ca3af; background:#fafafa; }
+.red { color:#b91c1c; font-weight:700; }
+.green { color:#047857; font-weight:700; }
+.sign { display:flex; justify-content:space-between; margin-top:14px; font-weight:700; font-size:12px; }
+`;
+
+export function printBusManifests(state, { priestName = '', todayISO = '' } = {}) {
+  const trip = state.trip || {};
+  const src = getTripSourceInfo(trip);
+  const tripCost = Number(trip.trip_cost ?? trip.cost_per_person ?? 0);
+  const pages = (state.buses || []).map((bus) => {
+    const seats = (bus.seats || []).filter(s => !s.isDoor);
+    const occ = seats.filter(s => s.occupant);
+    const paid = occ.reduce((sum, s) => sum + getSeatFinancials(s, tripCost).paid, 0);
+    const rem = occ.reduce((sum, s) => sum + getSeatFinancials(s, tripCost).remaining, 0);
+    const rows = seats.map((seat) => {
+      const fin = seat.occupant ? getSeatFinancials(seat, tripCost) : null;
+      const methods = fin?.payments?.length ? [...new Set(fin.payments.map(p => p.method))].join('+') : '';
+      const meet = seat.is_member_in_meeting === false ? 'خارج الاجتماع' : seat.meeting_label || 'داخل الاجتماع';
+      const pay = !seat.occupant ? '—'
+        : fin.remaining > 0 ? `<span class="red">دفع ${fin.paid} ${methods ? `(${esc(methods)})` : ''} • باقي ${fin.remaining}ج</span>`
+          : `<span class="green">خالص ${fin.paid}ج ${methods ? `(${esc(methods)})` : ''} ✅</span>`;
+      return `<tr class="${seat.occupant ? '' : 'free'}"><td class="c"><b>${esc(seat.number)}</b></td><td>${esc(getSeatPositionLabel(seat))}</td>
+<td>${seat.occupant ? `<b>${esc(seat.occupant)}</b> <small>(${esc(meet)})</small>` : '— متاح —'}</td>
+<td>${esc(seat.phone || '—')}</td><td>${pay}</td><td class="c">ذهاب ☐ &nbsp; عودة ☐</td></tr>`;
+    }).join('');
+    return `<div class="page">
+<div class="top"><span>المسؤول: <b>${esc(priestName || 'مسؤول الرحلات')}</b></span><span>تاريخ الطباعة: ${esc(todayISO)}</span></div>
+<h2>🚌 كشف ركاب: ${esc(bus.name)}</h2>
+<div class="sub">${esc(trip.activity_kind || 'رحلة')}: ${esc(trip.title)} — <span>${esc(src.label)}</span></div>
+<div class="meta"><span>📅 التاريخ: <b>${esc(trip.event_date || trip.trip_date || '—')}</b></span>
+${(trip.event_time || trip.departure_time) ? `<span>⏰ التحرك: <b>${esc(trip.event_time || trip.departure_time)}</b></span>` : ''}
+<span>💰 الاشتراك: <b>${tripCost} ج.م</b></span><span>💺 المحجوز: <b>${occ.length}/${seats.length}</b></span>
+<span>💵 المحصل: <b>${paid} ج.م</b></span><span>⚠️ المتبقي: <b>${rem} ج.م</b></span></div>
+<div class="sup"><span>🎖️ مشرف الأتوبيس: ${esc(bus.supervisor_name || '............................................')}</span><span>ذهاب ☐ &nbsp;&nbsp; عودة ☐</span></div>
+<table><thead><tr><th style="width:48px">كرسي</th><th style="width:120px">الموقع</th><th>الاسم والانتماء</th><th style="width:90px">التليفون</th><th style="width:130px">الدفع / المتبقي</th><th style="width:90px">الحضور</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="sign"><span>توقيع مشرف الأتوبيس: ................</span><span>توقيع مسؤول الرحلات: ................</span></div>
+</div>`;
+  }).join('');
+  return openPrintWindow(`كشف ${trip.title || 'رحلة'}`, pages, CSS);
+}
 
 export function PrintBusModal({ printBusState, setPrintBusState, priest, todayISO }) {
   if (!printBusState) return null;
@@ -32,7 +92,7 @@ export function PrintBusModal({ printBusState, setPrintBusState, priest, todayIS
                   targetId: printBusState.trip?.id,
                   description: `طبع كشف أتوبيس رحلة: ${printBusState.trip?.title} (${sourceInfo.label})`
                 });
-                window.print();
+                printBusManifests(printBusState, { priestName: priest?.full_name, todayISO });
               }}
               className="px-4 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
             >

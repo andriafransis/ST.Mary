@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/activityLogger';
+import { openPrintWindow, escapeHtml as esc } from '../../lib/printWindow';
 import { Bus, Plus, Printer, Trash2, Phone, MessageCircle, X, Building2 } from 'lucide-react';
 
 export const PAYMENT_METHODS = ['كاش', 'محفظة إلكترونية', 'إنستاباي', 'تحويل بنكي'];
@@ -296,6 +297,32 @@ export function BusVisualizerSection({
     return true;
   });
 
+  const printSummarySheet = () => {
+    const list = filteredPeopleSummary;
+    if (!list.length) return alert('لا توجد بيانات للطباعة.');
+    const sum = (k) => list.reduce((t, p) => t + p[k], 0);
+    const rows = list.map((p, i) => `<tr><td class="c">${i + 1}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.phone || '—')}</td>
+<td>${p.isInside ? esc(`داخل الاجتماع${p.meetingLabel ? ` (${p.meetingLabel})` : ''}`) : 'خارج الاجتماع'}</td>
+<td>${esc(p.seats.map(s => `${s.busName} (#${s.seatNumber})`).join('، '))}</td>
+<td class="c">${p.totalDue}</td><td class="c">${p.totalPaid}</td><td class="c">${p.cashPaid}</td><td class="c">${p.walletPaid}</td>
+<td class="c ${p.totalRemaining > 0 ? 'red' : 'green'}">${p.totalRemaining > 0 ? p.totalRemaining : 'خالص ✅'}</td></tr>`).join('');
+    const title = `كشف الحساب المجمع — ${tripObj?.title || 'الرحلة'}`;
+    openPrintWindow(title, `<div style="padding:6px"><h2>${esc(title)}</h2>
+<div class="meta"><span>👥 ${list.length} شخص</span><span>💵 المحصل: <b>${sum('totalPaid')} ج.م</b></span><span>كاش: <b>${sum('cashPaid')}</b></span><span>محفظة/تحويل: <b>${sum('walletPaid')}</b></span><span>⚠️ المتبقي: <b>${sum('totalRemaining')} ج.م</b></span></div>
+<table><thead><tr><th>#</th><th>الاسم</th><th>التليفون</th><th>الانتماء</th><th>الكراسي</th><th>المطلوب</th><th>المدفوع</th><th>كاش</th><th>محفظة</th><th>المتبقي</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td colspan="5">الإجمالي</td><td class="c">${sum('totalDue')}</td><td class="c">${sum('totalPaid')}</td><td class="c">${sum('cashPaid')}</td><td class="c">${sum('walletPaid')}</td><td class="c">${sum('totalRemaining')}</td></tr></tfoot></table></div>`,
+`@page { size: A4 landscape; margin: 8mm; }
+h2 { text-align:center; color:#7a1c24; font-size:20px; font-weight:900; margin:6px 0; }
+.meta { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; font-size:12px; margin:6px 0 10px; padding-bottom:8px; border-bottom:2px solid #7a1c24; }
+table { width:100%; border-collapse:collapse; } thead { display: table-header-group; }
+th { background:#7a1c24; color:#fff; border:1px solid #5c1319; padding:5px; font-size:11px; }
+td { border:1px solid #9ca3af; padding:4px 5px; font-size:11px; line-height:1.5; } tr { page-break-inside: avoid; }
+tbody tr:nth-child(even) td { background:#faf7f2; } td.c { text-align:center; white-space:nowrap; }
+.red { color:#b91c1c; font-weight:900; } .green { color:#047857; font-weight:900; }
+tfoot td { background:#f3f4f6; font-weight:900; }`);
+  };
+
+
   const getPersonMultiBusSummary = () => {
     const tName = (seatForm.occupant || '').trim();
     const tPhone = (seatForm.phone || '').replace(/\s+/g, '');
@@ -492,6 +519,7 @@ export function BusVisualizerSection({
           </div>
 
           <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={printSummarySheet} className="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-800 text-white flex items-center gap-1 cursor-pointer"><Printer size={13} /> طباعة الكشف المجمع</button>
             {[
               { id: 'all', label: `الكل (${peopleSummary.length})` },
               { id: 'owing', label: `⚠️ عليه باقي (${peopleSummary.filter(p => p.totalRemaining > 0).length})` },
