@@ -17,6 +17,7 @@ import CertificatesRegistry from '../components/CertificatesRegistry';
 import EducationalCenterManager from '../components/EducationalCenterManager';
 import JosephArimatheaManager from '../components/JosephArimatheaManager';
 import MasterCongregationSheet from '../components/MasterCongregationSheet';
+import { useOccasionTypes, FIXED_SCHEDULE_TYPES } from '../lib/occasionTypes';
 import {
   BusVisualizerSection,
   PrintBusModal,
@@ -217,6 +218,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     bus_seats: [createNewBus(1, 'الأتوبيس الأول')], is_public: true, notes: ''
   };
   const [persForm, setPersForm] = useState(emptyPers);
+  const occasionTypes = useOccasionTypes();
   const [editingPersId, setEditingPersId] = useState(null);
   const [viewBusItem, setViewBusItem] = useState(null);
   const [printBusState, setPrintBusState] = useState(null);
@@ -1117,6 +1119,11 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
   };
 
   // ====== 5. الجدول الخاص والرحلات ======
+  const scheduleTypeOptions = [...new Set([
+    ...occasionTypes,
+    ...FIXED_SCHEDULE_TYPES,
+    ...(persForm.event_type ? [formatEventTypeDisplay(persForm.event_type)] : [])
+  ])];
   const isTripOrConf = persForm.event_type === 'رحلة كنسية 🚌' || persForm.event_type === 'مؤتمر روحي 🏕️';
   const isConference = persForm.activity_kind === 'مؤتمر' || persForm.event_type === 'مؤتمر روحي 🏕️';
 
@@ -2546,15 +2553,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                   <div>
                     <label className="block text-xs text-gray-700 mb-1">نوع المناسبة / النشاط *</label>
                     <select className="w-full p-2.5 border rounded-xl" value={formatEventTypeDisplay(persForm.event_type)} onChange={e => { const val = e.target.value; setPersForm({ ...persForm, event_type: val, activity_kind: val === 'مؤتمر روحي 🏕️' ? 'مؤتمر' : val === 'رحلة كنسية 🚌' ? 'رحلة' : persForm.activity_kind }); }}>
-                      <option value="خطوبة 💍">خطوبة 💍</option>
-                      <option value="إكليل (فرح) 👑">إكليل (فرح) 👑</option>
-                      <option value="صلاة طشت 💧">صلاة طشت 💧</option>
-                      <option value="معمودية ✝">معمودية ✝</option>
-                      <option value="صلاة أربعين 🕯️">صلاة أربعين 🕯️</option>
-                      <option value="الذكرى السنوية 🕊️">الذكرى السنوية 🕊️</option>
-                      <option value="رحلة كنسية 🚌">رحلة كنسية 🚌</option>
-                      <option value="مؤتمر روحي 🏕️">مؤتمر روحي 🏕️</option>
-                      <option value="ظرف خاص 📅">ظرف خاص 📅</option>
+                      {scheduleTypeOptions.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div>

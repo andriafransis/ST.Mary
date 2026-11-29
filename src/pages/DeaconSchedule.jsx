@@ -121,6 +121,8 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   });
 
   const [selectedBookKey, setSelectedBookKey] = useState('mass_basil');
+  const [addingBook, setAddingBook] = useState(false);
+  const [newBookTitle, setNewBookTitle] = useState('');
   const [bookText, setBookText] = useState('');
   const [savingBook, setSavingBook] = useState(false);
 
@@ -557,12 +559,82 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     setBookText(found?.sections_text || '');
   }, [selectedBookKey, liturgyBooks]);
 
+  const effectiveBooks = useMemo(() => {
+    const map = new Map();
+    DEFAULT_LITURGY_BOOKS.forEach(b => map.set(b.key, { key: b.key, title: b.title, category: b.category, isDefault: true }));
+    liturgyBooks.forEach(r => {
+      if (r.category === '__hidden__') { map.delete(r.book_key); return; }
+      const prev = map.get(r.book_key);
+      map.set(r.book_key, {
+        key: r.book_key,
+        title: r.book_title || prev?.title || r.book_key,
+        category: prev?.category || r.category,
+        isDefault: Boolean(prev)
+      });
+    });
+    return Array.from(map.values());
+  }, [liturgyBooks]);
+
+  useEffect(() => {
+    const cat = activeCard === 'liturgy' ? 'القداس الإلهي' : activeCard === 'euchologion' ? 'كتاب الخولاجي' : activeCard === 'rituals' ? 'الطقوس الكنسية' : null;
+    if (!cat) return;
+    const inCat = effectiveBooks.filter(b => b.category === cat);
+    if (inCat.length > 0 && !inCat.some(b => b.key === selectedBookKey)) setSelectedBookKey(inCat[0].key);
+  }, [activeCard, effectiveBooks, selectedBookKey]);
+
+  const upsertBookRow = async (row) => {
+    const { data, error } = await supabase.from('liturgy_books').upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'book_key' }).select().single();
+    if (error) { alert('خطأ: ' + error.message); return null; }
+    setLiturgyBooks(prev => [...prev.filter(b => b.book_key !== row.book_key), data]);
+    return data;
+  };
+
+  const handleAddBook = async (category) => {
+    const title = newBookTitle.trim();
+    if (!title || !canEdit) return;
+    const key = `custom_${Date.now()}`;
+    const saved = await upsertBookRow({ book_key: key, book_title: title, category, sections_text: '' });
+    if (saved) {
+      setSelectedBookKey(key);
+      setNewBookTitle('');
+      setAddingBook(false);
+      logActivity({ user: currentUser, actionType: 'إضافة_كتاب_طقسي', targetTable: 'liturgy_books', description: `أضاف (${title}) في ${category}` });
+    }
+  };
+
+  const handleRenameBook = async (meta) => {
+    if (!canEdit || !meta) return;
+    const title = window.prompt('الاسم الجديد:', meta.title);
+    if (!title || !title.trim() || title.trim() === meta.title) return;
+    const existing = liturgyBooks.find(b => b.book_key === meta.key);
+    await upsertBookRow({ book_key: meta.key, book_title: title.trim(), category: existing?.category || meta.category, sections_text: existing?.sections_text || '' });
+  };
+
+  const handleDeleteBook = async (meta, siblings) => {
+    if (!canEdit || !meta) return;
+    if (!window.confirm(`مسح "${meta.title}" بكل نصوصه؟`)) return;
+    if (meta.isDefault) {
+      // كتاب أساسي: بنخفيه (مع الاحتفاظ بنصه في الداتابيز)
+      const existing = liturgyBooks.find(b => b.book_key === meta.key);
+      const ok = await upsertBookRow({ book_key: meta.key, book_title: meta.title, category: '__hidden__', sections_text: existing?.sections_text || '' });
+      if (!ok) return;
+    } else {
+      const { data: gone, error } = await supabase.from('liturgy_books').delete().eq('book_key', meta.key).select('book_key');
+      if (error) return alert('تعذر المسح: ' + error.message);
+      if (!gone || gone.length === 0) return alert('ماتمسحش: مفيش صلاحية حذف على جدول liturgy_books.');
+      setLiturgyBooks(prev => prev.filter(b => b.book_key !== meta.key));
+    }
+    const next = siblings.find(b => b.key !== meta.key);
+    setSelectedBookKey(next?.key || '');
+    logActivity({ user: currentUser, actionType: 'مسح_كتاب_طقسي', targetTable: 'liturgy_books', description: `مسح (${meta.title})` });
+  };
+
   const handleSaveBook = async (e) => {
     e.preventDefault();
     if (!canEdit) return;
     setSavingBook(true);
     try {
-      const meta = DEFAULT_LITURGY_BOOKS.find(b => b.key === selectedBookKey);
+      const meta = effectiveBooks.find(b => b.key === selectedBookKey);
       const payload = {
         book_key: selectedBookKey,
         book_title: meta?.title || selectedBookKey,
@@ -843,8 +915,8 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
         : activeCard === 'euchologion'
           ? 'كتاب الخولاجي'
           : 'الطقوس الكنسية';
-    const filteredBooks = DEFAULT_LITURGY_BOOKS.filter(b => b.category === targetCategory);
-    const activeBookMeta = DEFAULT_LITURGY_BOOKS.find(b => b.key === selectedBookKey) || filteredBooks[0];
+    const filteredBooks = effectiveBooks.filter(b => b.category === targetCategory);
+    const activeBookMeta = filteredBooks.find(b => b.key === selectedBookKey) || filteredBooks[0];
 
     const topBarTitle =
       activeCard === 'liturgy'
@@ -871,6 +943,23 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                   {b.title}
                 </button>
               ))}
+              {canEdit && !addingBook && (
+                <button type="button" onClick={() => setAddingBook(true)} className="px-3.5 py-2 rounded-xl border border-dashed border-emerald-500 text-emerald-800 bg-emerald-50 text-xs font-black cursor-pointer">+ إضافة</button>
+              )}
+              {canEdit && addingBook && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    autoFocus
+                    value={newBookTitle}
+                    onChange={e => setNewBookTitle(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddBook(targetCategory); } if (e.key === 'Escape') { setAddingBook(false); setNewBookTitle(''); } }}
+                    placeholder="اسم الجديد... مثال: صلاة الطشت"
+                    className="p-2 border rounded-xl text-xs bg-white w-52"
+                  />
+                  <button type="button" onClick={() => handleAddBook(targetCategory)} className="px-3 py-2 bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer">حفظ</button>
+                  <button type="button" onClick={() => { setAddingBook(false); setNewBookTitle(''); }} className="px-3 py-2 bg-gray-100 rounded-xl text-xs font-bold cursor-pointer">إلغاء</button>
+                </div>
+              )}
             </div>
 
             {canEdit && (
@@ -908,9 +997,13 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               <strong className="text-base text-[#7a1c24] flex items-center gap-1.5">
                 {activeCard === 'liturgy' ? <Church size={18} /> : activeCard === 'euchologion' ? <BookMarked size={18} /> : <ScrollText size={18} />} {activeBookMeta?.title}
               </strong>
-              <button type="submit" disabled={savingBook} className="px-5 py-2 bg-[#7a1c24] text-white rounded-xl flex items-center gap-1.5 cursor-pointer">
-                <Save size={15} /> {savingBook ? 'جاري الحفظ...' : 'حفظ في الداتابيز'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => handleRenameBook(activeBookMeta)} className="px-3 py-2 bg-amber-50 text-amber-950 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">✏️ تغيير الاسم</button>
+                <button type="button" onClick={() => handleDeleteBook(activeBookMeta, filteredBooks)} className="px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-black cursor-pointer">🗑️ مسح</button>
+                <button type="submit" disabled={savingBook} className="px-5 py-2 bg-[#7a1c24] text-white rounded-xl flex items-center gap-1.5 cursor-pointer">
+                  <Save size={15} /> {savingBook ? 'جاري الحفظ...' : 'حفظ في الداتابيز'}
+                </button>
+              </div>
             </div>
             <RichTextEditor
               minHeight={320}

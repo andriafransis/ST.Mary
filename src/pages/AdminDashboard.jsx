@@ -5,6 +5,7 @@ import AdminDbHealth from '../components/admin/AdminDbHealth';
 import AdminChurchSettingsAndBurial from '../components/AdminChurchSettingsAndBurial';
 import EducationalCenterManager from '../components/EducationalCenterManager';
 import JosephArimatheaManager from '../components/JosephArimatheaManager';
+import AdminOccasionTypes from '../components/admin/AdminOccasionTypes';
 import MasterCongregationSheet, { canExtractMasterSheet } from '../components/MasterCongregationSheet';
 import { DEFAULT_SERVICE_GROUPS, normalizeGroupStages } from '../components/ServiceGroupFeed';
 import NestedCardsBuilder, { loadAdminCardsConfig } from '../components/NestedCardsBuilder';
@@ -406,6 +407,7 @@ export default function AdminDashboard({
     { id: 'users', icon: '👥', title: 'حسابات الكنيسة', desc: 'إدارة الكهنة، الخدام، الشمامسة، المخدومين، وأولياء الأمور ونقلهم فردي وجماعي', count: `${users.length} فرد`, color: 'border-red-200 bg-white' },
     { id: 'roles_permissions', icon: '🔐', title: 'الصلاحيات والأدوار', desc: 'إنشاء قوالب صلاحيات وتحديد مين يشوف ومين يعدل لكل شاشة ولكل فرد', count: `${roleTemplatesCount} قالب • موحّد`, color: 'border-emerald-300 bg-emerald-50/30' },
     { id: 'settings', icon: '⚙️', title: 'الإعدادات وهوية الكنيسة', desc: 'تغيير اسم الكنيسة، الشعار، رفع لوجو الكنيسة وصورة السيدة العذراء، وتليفون الطوارئ', count: 'تخصيص كامل', color: 'border-amber-300 bg-amber-50/40' },
+    { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
     { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
     ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
     ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص ربط الداتابيز', desc: 'يجرّب القراءة من كل جداول التطبيق ويوريك الشغال والناقص' }] : [])
@@ -824,6 +826,13 @@ export default function AdminDashboard({
           <div className="space-y-3">
             {renderTopBack('🎟️ دعوات المناسبات (QR) والكراسي')}
             <PriestInvitationsTab currentUser={effectiveUser} users={users} services={services} />
+          </div>
+        )}
+
+        {activeCard === 'occasion_types' && (
+          <div className="space-y-3">
+            {renderTopBack('🕯️ أنواع المناسبات والصلوات')}
+            <AdminOccasionTypes />
           </div>
         )}
 
