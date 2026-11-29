@@ -621,7 +621,7 @@ function AppInner() {
           if (isNotificationForUser(notif, currentUser)) {
             await showMobileNotification({
               title: notif.title || '🔔 إشعار جديد من الكنيسة',
-              body: notif.type === 'child_link_request' ? 'لديك طلب ربط ابن بانتظار موافقتك' : (notif.message || ''),
+              body: notif.type === 'child_link_request' ? 'لديك طلب ربط ابن بانتظار موافقتك' : (notif.type === 'account_approved' ? 'تم قبول طلب الانضمام. افتح التطبيق للتفاصيل.' : (String(notif.message || '').trim().startsWith('{') ? '' : (notif.message || ''))),
               badgeCount: badgeCountRef.current + 1,
               icon: churchLogoUrl || `${import.meta.env.BASE_URL}icon-192.png`
             });
