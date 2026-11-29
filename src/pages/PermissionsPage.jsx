@@ -769,13 +769,15 @@ export default function PermissionsPage({
     if (!isAdmin || !selectedUser) return;
     const prevSections = selectedUser.permissions?.admin_sections || {};
     const prevRow = prevSections[secKey] || {};
-    const nextRow = { ...prevRow, [action]: checked };
-    if (action === 'edit' && checked) nextRow.view = true;
-    if (action === 'view' && !checked) nextRow.edit = false;
+    // توافق مع القديم: edit لوحدها كانت بتعني إضافة وتعديل
+    const base = { ...prevRow, add: prevRow.add !== undefined ? Boolean(prevRow.add) : Boolean(prevRow.edit) };
+    const nextRow = { ...base, [action]: checked };
+    if (action !== 'view' && checked) nextRow.view = true;
+    if (action === 'view' && !checked) { nextRow.add = false; nextRow.edit = false; nextRow.delete = false; }
     const nextSections = { ...prevSections, [secKey]: nextRow };
 
     // أي قسم متعلّم يستلزم إن الشخص يقدر يفتح لوحة الإدارة نفسها
-    const anyOn = Object.values(nextSections).some((r) => r && (r.view || r.edit));
+    const anyOn = Object.values(nextSections).some((r) => r && (r.view || r.add || r.edit || r.delete));
     const map = { ...(selectedUser.permissions?.screen_permissions || {}) };
     const overrides = { ...(selectedUser.permissions?.manual_overrides || {}) };
     if (anyOn) {
@@ -1466,7 +1468,7 @@ export default function PermissionsPage({
                       <strong className="text-amber-950 block">🛠️ أقسام لوحة الإدارة (إدّي الشخص قسم معيّن بدل الأدمن كله)</strong>
                       <p className="text-[11px] text-amber-900 font-bold mt-0.5">
                         {selectedUser.permissions?.admin_sections
-                          ? 'الشخص هيشوف في لوحة الإدارة الأقسام المعلّمة بس. "يشوف" = يفتح القسم، "يعدّل" = يضيف ويعدّل ويمسح فيه.'
+                          ? 'الشخص هيشوف في لوحة الإدارة الأقسام المعلّمة بس. "يشوف" يفتح القسم، "يضيف" يضيف جديد بس، "يعدّل" يعدّل الموجود، "يمسح" يمسح (سيبها فاضية لو عايز المسح ليك إنت بس).'
                           : 'لسه مفيش أقسام مخصصة: لو الشخص يفتح لوحة الإدارة بيشوفها قراءة فقط. علّم أي قسم تحت علشان تحصر وصوله عليه وتديله تعديل.'}
                       </p>
                     </div>
@@ -1481,9 +1483,11 @@ export default function PermissionsPage({
                         <div key={sec.key} className="bg-white rounded-2xl border border-amber-200 p-2.5 space-y-1">
                           <div className="text-[12px] font-black text-gray-900">{sec.label}</div>
                           <div className="text-[10px] font-bold text-gray-500">{sec.hint}</div>
-                          <div className="flex gap-3 pt-0.5 text-[11px] font-black">
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-[#7a1c24]" checked={Boolean(row.view || row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'view', e.target.checked)} /> يشوف</label>
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-[#7a1c24]" checked={Boolean(row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'edit', e.target.checked)} /> يعدّل</label>
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[11px] font-black">
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-[#7a1c24]" checked={Boolean(row.view || row.add || row.edit || row.delete)} onChange={(e) => toggleAdminSection(sec.key, 'view', e.target.checked)} /> يشوف</label>
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-emerald-700" checked={row.add !== undefined ? Boolean(row.add) : Boolean(row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'add', e.target.checked)} /> يضيف</label>
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-amber-600" checked={Boolean(row.edit)} onChange={(e) => toggleAdminSection(sec.key, 'edit', e.target.checked)} /> يعدّل</label>
+                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" className="accent-red-700" checked={Boolean(row.delete)} onChange={(e) => toggleAdminSection(sec.key, 'delete', e.target.checked)} /> يمسح</label>
                           </div>
                         </div>
                       );

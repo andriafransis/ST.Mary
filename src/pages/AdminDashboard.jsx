@@ -95,16 +95,23 @@ export default function AdminDashboard({
   const [dbServiceGroups, setDbServiceGroups] = useState([]);
   const [roleTemplatesCount, setRoleTemplatesCount] = useState(0);
 
-  const secEdit = (key) => isAdmin || sectionAccess(effectiveUser, key).edit;
-  const canSvc = secEdit('services');
-  const canEvents = secEdit('events');
-  const canUsersSec = secEdit('users');
-  const canCardsSec = secEdit('cards');
+  const secCan = (key, action = 'edit') => isAdmin || Boolean(sectionAccess(effectiveUser, key)[action]);
+  const secAny = (key) => secCan(key, 'add') || secCan(key, 'edit') || secCan(key, 'delete');
+  const canSvc = secAny('services');
+  const canEvents = secAny('events');
+  const canUsersSec = secAny('users');
+  const canCardsSec = secAny('cards');
 
-  const requireAdminGuard = (section) => {
-    if (section && secEdit(section)) return true;
+  const ACTION_LABELS = { add: 'الإضافة', edit: 'التعديل', delete: 'المسح' };
+  const requireSection = (section, action = 'edit') => {
+    if (secCan(section, action)) return true;
+    alert(`🔒 مفيش عندك صلاحية ${ACTION_LABELS[action] || 'التعديل'} في القسم ده. اطلبها من السوبر أدمن.`);
+    return false;
+  };
+
+  const requireAdminGuard = () => {
     if (!isAdmin) {
-      alert(section ? '🔒 غير مسموح! مفيش عندك صلاحية تعديل في القسم ده.' : '🔒 غير مسموح! التعديل وإدارة الصلاحيات متاح للسوبر أدمن فقط.');
+      alert('🔒 غير مسموح! التعديل وإدارة الصلاحيات متاح للسوبر أدمن فقط.');
       return false;
     }
     return true;
@@ -340,7 +347,7 @@ export default function AdminDashboard({
 
   const handleSubmitUserForm = async (e, builtPayload) => {
     e.preventDefault();
-    if (!requireAdminGuard('users')) return;
+    if (!requireSection('users', isEditing ? 'edit' : 'add')) return;
 
     if (!formData.first_name || !formData.second_name || !formData.third_name || !formData.fourth_name) {
       alert('يجب إدخال الاسم الرباعي كاملاً (الأول، الثاني، الثالث، الرابع)!');
@@ -777,6 +784,8 @@ export default function AdminDashboard({
             <NestedCardsBuilder
               currentUser={effectiveUser}
               isAdmin={canCardsSec}
+              canEditCards={secCan('cards', 'edit')}
+              canDeleteCards={secCan('cards', 'delete')}
               rootParentId={nestedRootId}
               title="إدارة الكروت المتداخلة وصلاحيات الظهور"
               hubCards={rawAdminCards}
@@ -829,6 +838,10 @@ export default function AdminDashboard({
               searchQ={searchQ}
               setSearchQ={setSearchQ}
               isAdmin={canUsersSec}
+              canAdd={secCan('users', 'add')}
+              canEdit={secCan('users', 'edit')}
+              canDelete={secCan('users', 'delete')}
+              isSuperAdmin={isAdmin}
               currentUserId={currentUserId}
               getPriestCoverage={getPriestCoverage}
               onOpenAdd={openAdd}
@@ -841,7 +854,7 @@ export default function AdminDashboard({
                 setActiveCard('services');
               }}
               onGoToPermissions={(userId) => { setPermTargetUserId(userId); setActiveCard('roles_permissions'); }}
-              onDeleteUser={onDeleteUser}
+              onDeleteUser={(id) => { if (requireSection('users', 'delete')) onDeleteUser(id); }}
             />
           </div>
         )}
@@ -867,7 +880,9 @@ export default function AdminDashboard({
               priestsList={priestsList}
               events={events}
               isAdmin={canEvents}
-              requireAdminGuard={() => requireAdminGuard('events')}
+              canEdit={secCan('events', 'edit')}
+              canDelete={secCan('events', 'delete')}
+              requireAdminGuard={(a) => requireSection('events', a || 'edit')}
               onAddEvent={onAddEvent}
               onUpdateEvent={onUpdateEvent}
               onDeleteEvent={onDeleteEvent}
@@ -890,7 +905,9 @@ export default function AdminDashboard({
               availableServantServices={availableServantServices}
               effectiveUser={effectiveUser}
               isAdmin={canSvc}
-              requireAdminGuard={() => requireAdminGuard('services')}
+              canEdit={secCan('services', 'edit')}
+              canDelete={secCan('services', 'delete')}
+              requireAdminGuard={(a) => requireSection('services', a || 'edit')}
               persistUserUpdate={persistUserUpdate}
               persistServiceUpdate={persistServiceUpdate}
               getPriestCoverage={getPriestCoverage}
