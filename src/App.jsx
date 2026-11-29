@@ -12,6 +12,7 @@ import BirthdayBanner from './components/BirthdayBanner';
 const EducationalCenterManager = lazy(() => import('./components/EducationalCenterManager'));
 const JosephArimatheaManager = lazy(() => import('./components/JosephArimatheaManager'));
 import ChurchGlobalFooter from './components/ChurchGlobalFooter';
+import FontScaleButton from './components/FontScaleButton';
 import PublicPage from './pages/PublicPage';
 const PublicEditor = lazy(() => import('./pages/PublicEditor'));
 const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage'));
@@ -1559,6 +1560,8 @@ function AppInner() {
                 <Bell size={14} />
                 <span>{notificationStats.total}</span>
               </button>
+
+              <FontScaleButton />
 
               <PasswordChangeButton user={currentUser} compact />
 
