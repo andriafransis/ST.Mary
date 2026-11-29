@@ -1725,7 +1725,7 @@ export default function JosephArimatheaManager({
       </div>
 
       {/* أزرار التبويبات */}
-      <div className="app-tabs bg-white p-2 rounded-2xl border flex items-center gap-1.5 overflow-x-auto text-xs font-black print:hidden">
+      <div className="app-tabs app-tabs-grid bg-white p-2 rounded-2xl border flex items-center gap-1.5 overflow-x-auto text-xs font-black print:hidden">
         {isAdminUser && (
           <button
             type="button"

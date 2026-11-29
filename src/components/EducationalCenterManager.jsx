@@ -662,7 +662,7 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
           </div>
         </div>
 
-        <div className="app-tabs flex items-center gap-1.5 overflow-x-auto w-full p-1.5 rounded-2xl border bg-white">
+        <div className="app-tabs app-tabs-grid flex items-center gap-1.5 overflow-x-auto w-full p-1.5 rounded-2xl border bg-white">
           {canViewSchedule && (
             <button type="button" onClick={() => setTab('schedule')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'schedule' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>📅 جدول الدروس</button>
           )}
