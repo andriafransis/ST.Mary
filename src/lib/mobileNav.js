@@ -8,10 +8,10 @@ export const MOBILE_NAV_META = {
   admin_panel: { icon: LayoutDashboard, short: 'الإدارة', title: 'لوحة الإدارة' },
   priest_panel: { icon: Church, short: 'الكاهن', title: 'لوحة الأب الكاهن' },
   servant_panel: { icon: BookOpen, short: 'الخادم', title: 'لوحة الخادم' },
-  member_panel: { icon: User, short: 'فقرتي', title: 'فقرة المخدوم' },
+  member_panel: { icon: User, short: 'خدماتي', title: 'فقرة المخدوم' },
   parent_panel: { icon: Users, short: 'الأبناء', title: 'متابعة ولي الأمر' },
   edu_center: { icon: GraduationCap, short: 'التعليمي', title: 'المركز التعليمي' },
-  joseph_arimathea: { icon: HeartHandshake, short: 'يوسف', title: 'يوسف الرامي' },
+  joseph_arimathea: { icon: HeartHandshake, short: 'يوسف الرامي', title: 'يوسف الرامي' },
   hidden_families: { icon: HandHeart, short: 'المستترة', title: 'خدمة الأسر المستترة' },
   approvals: { icon: SquareCheckBig, short: 'الطلبات', title: 'طلبات الانضمام' },
   permissions: { icon: ShieldCheck, short: 'الصلاحيات', title: 'إدارة الصلاحيات' },
@@ -30,6 +30,12 @@ export function pickPrimaryScreens(availableIds, count = 4) {
   const have = new Set(availableIds);
   const out = [];
   const home = HOME_ORDER.find((id) => have.has(id));
+  // المخدوم: الكنيسة ← خدماتي ← التعليمي ← يوسف الرامي
+  if (home === 'member_panel') {
+    const memberTabs = ['public_page', 'member_panel', 'edu_center', 'joseph_arimathea'].filter((id) => have.has(id));
+    availableIds.forEach((id) => { if (memberTabs.length < count && !memberTabs.includes(id)) memberTabs.push(id); });
+    return memberTabs.slice(0, count);
+  }
   if (home) out.push(home);
   FILL_ORDER.forEach((id) => { if (out.length < count && have.has(id) && !out.includes(id)) out.push(id); });
   availableIds.forEach((id) => { if (out.length < count && !out.includes(id)) out.push(id); });
