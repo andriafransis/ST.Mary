@@ -218,3 +218,6 @@ body:has(.fixed.inset-0) { overflow: hidden; }
 .rich-content blockquote { border-inline-start: 4px solid #d6b36a; padding-inline-start: .8em; color: #4b5563; margin: .5em 0; }
 .rich-content hr { border: 0; border-top: 1px solid #e5e7eb; margin: .8em 0; }
 .rich-content .rte-img-selected, .rich-content img.rte-img-selected { outline: 3px solid #d97706; outline-offset: 2px; }
+
+/* منع زوم الضغط المزدوج على الموبايل */
+html, body { touch-action: manipulation; }
