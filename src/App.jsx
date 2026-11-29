@@ -39,6 +39,7 @@ import { ensurePushSubscription, removePushSubscription } from './lib/pushSubscr
 import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, ChevronDown, LayoutGrid, LayoutDashboard } from 'lucide-react';
 import { MOBILE_NAV_META } from './lib/mobileNav';
 import MobileBottomNav from './components/MobileBottomNav';
+import { useMobileNavConfig } from './lib/mobileNavConfig';
 
 const SAVED_USER_KEY = 'church_app_logged_user_id';
 const USER_SNAPSHOT_KEY = 'church_app_user_snapshot';
@@ -221,6 +222,7 @@ function AppInner() {
   const [activeScreen, setActiveScreen] = useState('');
   const [extraScreen, setExtraScreen] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileNavConfig = useMobileNavConfig();
 
   const [churchName, setChurchName] = useState(DEFAULT_CHURCH_NAME);
   const [_churchTagline, setChurchTagline] = useState(DEFAULT_TAGLINE);
@@ -1706,7 +1708,7 @@ function AppInner() {
                 go: () => { if (it.extra) selectExtra(it.id); else selectScreen(it.id); }
               };
             });
-            return <MobileBottomNav items={items} />;
+            return <MobileBottomNav items={items} config={mobileNavConfig} />;
           })()}
         </header>
 

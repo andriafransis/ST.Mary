@@ -1,4 +1,5 @@
 import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
+import MobileNavEditor from '../components/admin/MobileNavEditor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
@@ -35,7 +36,7 @@ import {
 import {
   Trash2, Edit3, Plus, Globe, Upload, X, Layers, AlertTriangle, Check, Calendar, Clock,
   Link2, Copy, Eye, EyeOff, Star, ArrowUp, ArrowDown, Search, RefreshCw, Palette,
-  ListOrdered, Database, FileText, Link as LinkIcon, Settings
+  ListOrdered, Database, FileText, Link as LinkIcon, Settings, Smartphone
 } from 'lucide-react';
 
 const SINGLETON_KINDS = ['logo', 'virgin_mary'];
@@ -60,7 +61,8 @@ const TABS = [
   { id: 'sections', label: 'الأقسام والترتيب', icon: <ListOrdered size={15} /> },
   { id: 'theme', label: 'المظهر', icon: <Palette size={15} /> },
   { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> },
-  { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> }
+  { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> },
+  { id: 'mobilenav', label: 'شريط الموبايل', icon: <Smartphone size={15} /> }
 ];
 
 function Toggle({ checked, onChange, label, hint, disabled = false }) {
@@ -452,6 +454,7 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       </div></div>
 
       {tab === 'identity' && <ChurchIdentitySettings />}
+      {tab === 'mobilenav' && <MobileNavEditor />}
 
       {/* ═════════════ تاب المحتوى ═════════════ */}
       {tab === 'content' && (

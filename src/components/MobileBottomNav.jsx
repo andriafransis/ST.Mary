@@ -1,6 +1,6 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
 import { Church, ChevronLeft, ChevronRight } from 'lucide-react';
-import { pickPrimaryScreens } from '../lib/mobileNav';
+import { pickPrimaryScreens, roleKeyFor } from '../lib/mobileNav';
 
 // الشريط السفلي للموبايل: ٤ تبويبات ثابتة + زر «الكنيسة» دائري في النص.
 // الضغط على الزر يفتح عجلة صفحات نصف دائرية: لفّها بإصبعك يمين/شمال وصفحتك تيجي فوق، واضغط عليها تفتح.
@@ -9,7 +9,7 @@ const STEP = 32;        // الزاوية بين كل أيقونة والتان�
 const DISC = 176;       // نصف قطر خلفية العجلة
 const PX_PER_STEP = 62; // كام بكسل سحب = أيقونة واحدة
 
-export default function MobileBottomNav({ items }) {
+export default function MobileBottomNav({ items: rawItems, config }) {
   const [open, setOpen] = useState(false);
   const [cur, setCur] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -18,9 +18,26 @@ export default function MobileBottomNav({ items }) {
   const navRef = useRef(null);
   const g = useRef({ down: false, moved: false, sx: 0, startCur: 0, blockClick: false, wasOpen: false });
 
-  const primaryIds = useMemo(() => pickPrimaryScreens(items.map(i => i.id).filter(id => id !== 'public_page')), [items]);
-  const primary = primaryIds.map(id => items.find(i => i.id === id)).filter(Boolean);
-  const active = items.find(i => i.on);
+  // تطبيق إعدادات الأدمن: أسماء مخصصة، ٤ ثابتة، ترتيب العجلة، إخفاء
+  const roleKey = useMemo(() => roleKeyFor(rawItems.map(i => i.id)), [rawItems]);
+  const setup = config?.roles?.[roleKey];
+  const labelled = useMemo(() => rawItems.map(i => ({ ...i, short: config?.labels?.[i.id] || i.short })), [rawItems, config]);
+  const primary = useMemo(() => {
+    const byId = (id) => labelled.find(i => i.id === id);
+    let ids = (setup?.tabs || []).filter(id => byId(id));
+    const defaults = pickPrimaryScreens(labelled.map(i => i.id).filter(id => id !== 'public_page'));
+    defaults.forEach(id => { if (ids.length < 4 && !ids.includes(id)) ids.push(id); });
+    return ids.slice(0, 4).map(byId);
+  }, [labelled, setup]);
+  const items = useMemo(() => {
+    let list = labelled.filter(i => !(setup?.hidden || []).includes(i.id));
+    if (setup?.order?.length) {
+      const pos = (id) => { const k = setup.order.indexOf(id); return k < 0 ? 999 : k; };
+      list = [...list].sort((a, b) => pos(a.id) - pos(b.id));
+    }
+    return list.length ? list : labelled;
+  }, [labelled, setup]);
+  const active = labelled.find(i => i.on);
   const n = items.length;
   const clamp = (v) => Math.max(0, Math.min(n - 1, v));
   const right = primary.slice(0, 2);

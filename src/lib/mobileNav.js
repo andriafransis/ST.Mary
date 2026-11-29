@@ -22,7 +22,7 @@ export const MOBILE_NAV_META = {
   public_page: { icon: Globe, short: 'الكنيسة', title: 'صفحة الكنيسة العامة' }
 };
 
-const HOME_ORDER = ['admin_panel', 'priest_panel', 'servant_panel', 'member_panel', 'parent_panel'];
+export const HOME_ORDER = ['admin_panel', 'priest_panel', 'servant_panel', 'member_panel', 'parent_panel'];
 const FILL_ORDER = ['approvals', 'trips_office', 'deacons', 'edu_center', 'certs'];
 
 // أهم ٤ شاشات للشخص: شاشته الرئيسية أولًا، ثم الأكثر استخدامًا لو متاحة له
@@ -40,4 +40,17 @@ export function pickPrimaryScreens(availableIds, count = 4) {
   FILL_ORDER.forEach((id) => { if (out.length < count && have.has(id) && !out.includes(id)) out.push(id); });
   availableIds.forEach((id) => { if (out.length < count && !out.includes(id)) out.push(id); });
   return out.slice(0, count);
+}
+
+export const ALL_NAV_IDS = Object.keys(MOBILE_NAV_META);
+
+// مفتاح الدور = أول شاشة رئيسية متاحة، وإلا 'other'
+export function roleKeyFor(availableIds) {
+  return HOME_ORDER.find((id) => availableIds.includes(id)) || 'other';
+}
+
+// الإعداد الافتراضي لدور (لو الأدمن لسه ما عدّلش): الـ٤ الثابتة + ترتيب العجلة
+export function defaultRoleSetup(roleKey, availableIds = ALL_NAV_IDS) {
+  const avail = roleKey === 'other' ? availableIds : [roleKey, ...availableIds.filter((i) => i !== roleKey)];
+  return { tabs: pickPrimaryScreens(avail.filter((i) => i !== 'public_page')), order: [...availableIds], hidden: [] };
 }
