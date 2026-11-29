@@ -583,8 +583,14 @@ export default function PublicPage({
 
   // الضغط على كارت قسم بيفتح «تابة» فيها القسم ده لوحده، بدل ما الصفحة تنزل تحت
   const [openSection, setOpenSection] = useState(null);
+  // بعد فتح تابة: ننزل لحد شريط التابات (تحت الهيدر) بحيث القسم يبان على طول
+  const scrollToTabs = () => setTimeout(() => {
+    const el = document.getElementById('pp-mobile-tabs');
+    if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 56), behavior: 'auto' });
+  }, 30);
   const goTo = (anchor) => {
-    if (!navItems.some(n => n.anchor === anchor)) {
+    const isDesktop = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
+    if (isDesktop || !navItems.some(n => n.anchor === anchor)) {
       const el = document.getElementById(anchor);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -594,15 +600,15 @@ export default function PublicPage({
       else window.history.pushState({ ppView: anchor }, '');
     } catch { /* ignore */ }
     setOpenSection(anchor);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    scrollToTabs();
   };
   const closeSection = () => {
     setOpenSection(null);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    scrollToTabs();
     try { if (window.history.state?.ppView) window.history.back(); } catch { /* ignore */ }
   };
   useEffect(() => {
-    const onPop = () => { setOpenSection(null); window.scrollTo({ top: 0, behavior: 'auto' }); };
+    const onPop = () => { setOpenSection(null); };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -1376,26 +1382,26 @@ export default function PublicPage({
         </div>
       )}
 
+      {/* موبايل: شريط تابات ثابت تحت الهيدر — كل الأقسام ظاهرة من غير سكرول */}
+      {navItems.length > 0 && (
+        <div id="pp-mobile-tabs" className="md:hidden sticky top-14 z-30 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-3 py-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={closeSection}
+              className={`px-3 py-1.5 rounded-full text-[11.5px] font-black cursor-pointer border transition ${!openSection ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200'}`}>🏠 الرئيسية</button>
+            {navItems.map(n => (
+              <button key={n.anchor} type="button" onClick={() => goTo(n.anchor)}
+                className={`px-3 py-1.5 rounded-full text-[11.5px] font-black cursor-pointer border transition ${openSection === n.anchor ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200'}`}>
+                <span aria-hidden>{n.icon}</span> {n.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ───── المحتوى ───── */}
       <main className="max-w-6xl mx-auto w-full px-4 md:px-5 py-10 md:py-14 space-y-12 md:space-y-16 flex-1">
         {openSection && (
-          <>
-            <style>{`header#top{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none}`}</style>
-            <div className="-mt-4 md:-mt-8 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={closeSection} className="px-4 py-2 rounded-xl bg-[#7a1c24] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow">↩ الرئيسية</button>
-                <span className="text-xs font-black text-gray-500">الأقسام:</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {navItems.map(n => (
-                  <button key={n.anchor} type="button" onClick={() => goTo(n.anchor)}
-                    className={`px-3.5 py-2 rounded-full text-xs font-black cursor-pointer border transition ${openSection === n.anchor ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200 hover:bg-gray-50'}`}>
-                    <span aria-hidden>{n.icon}</span> {n.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
+          <style>{`@media (max-width: 767px){ main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`}</style>
         )}
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
