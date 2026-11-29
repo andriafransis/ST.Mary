@@ -37,7 +37,8 @@ const DeaconSchedule = lazy(() => import('./pages/DeaconSchedule'));
 const CertificatesRegistry = lazy(() => import('./pages/CertificatesRegistry'));
 import { ensurePushSubscription, removePushSubscription } from './lib/pushSubscribe';
 import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, ChevronDown, LayoutGrid, LayoutDashboard } from 'lucide-react';
-import { MOBILE_NAV_META, pickPrimaryScreens } from './lib/mobileNav';
+import { MOBILE_NAV_META } from './lib/mobileNav';
+import MobileBottomNav from './components/MobileBottomNav';
 
 const SAVED_USER_KEY = 'church_app_logged_user_id';
 const USER_SNAPSHOT_KEY = 'church_app_user_snapshot';
@@ -1687,89 +1688,25 @@ function AppInner() {
             </div>
           </div>
 
-          {/* موبايل: شريط سفلي ثابت + ورقة «المزيد» بكل الشاشات */}
+          {/* موبايل: شريط سفلي + عجلة صفحات في النص */}
           {(() => {
             const flat = navGroupsView.flatMap(g => [
               ...g.screens.map(scr => ({ id: scr, extra: false })),
               ...(g.extras ? [{ id: 'edu_center', extra: true }, { id: 'joseph_arimathea', extra: true }] : [])
             ]);
-            const metaOf = (it) => MOBILE_NAV_META[it.id] || { icon: LayoutDashboard, short: it.id, title: APP_SCREEN_LABELS[it.id] || it.id };
-            const titleOf = (it) => (it.id === 'edu_center' && canManageEduCenter ? 'إدارة المركز التعليمي' : metaOf(it).title);
-            const keyOf = (it) => (it.extra ? 'x-' : 's-') + it.id;
-            const isOn = (it) => (it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id));
-            const primaryIds = pickPrimaryScreens(flat.map(it => it.id));
-            const primary = primaryIds.map(id => flat.find(it => it.id === id)).filter(Boolean);
-            const activeItem = flat.find(isOn);
-            const activeOutside = Boolean(activeItem) && !primary.includes(activeItem);
-            const badge = (it) => (it.id === 'approvals' ? pendingCount : it.id === 'parent_panel' ? myPendingChildRequests.length : 0);
-            const moreBadge = flat.filter(it => !primary.includes(it)).reduce((n, it) => n + badge(it), 0);
-            const go = (it) => { setMobileMenuOpen(false); if (it.extra) selectExtra(it.id); else selectScreen(it.id); };
-            return (
-              <>
-                {mobileMenuOpen && (
-                  <>
-                    <button type="button" aria-label="إغلاق" onClick={() => setMobileMenuOpen(false)} className="lg:hidden fixed inset-0 z-40 bg-black/55 cursor-default" />
-                    <div className="lg:hidden fixed inset-x-0 bottom-0 z-[45] bg-[#fbf8f3] rounded-t-3xl shadow-2xl px-4 pt-3 pb-28 max-h-[82dvh] overflow-y-auto">
-                      <div className="mx-auto mb-3 w-10 h-1.5 rounded-full bg-gray-300" />
-                      {activeItem && (
-                        <p className="text-[11px] font-black text-gray-500 mb-3">أنت الآن في: <span className="text-[#7a1c24]">{titleOf(activeItem)}</span></p>
-                      )}
-                      <div className="space-y-4">
-                        {navGroupsView.map(g => {
-                          const gItems = flat.filter(it => (it.extra ? g.extras : g.screens.includes(it.id)));
-                          if (gItems.length === 0) return null;
-                          return (
-                            <div key={g.id}>
-                              <p className="text-[11px] text-[#7a1c24] font-black mb-2">{g.label}</p>
-                              <div className="grid grid-cols-3 gap-2">
-                                {gItems.map(it => {
-                                  const on = isOn(it);
-                                  const n = badge(it);
-                                  const Icon = metaOf(it).icon;
-                                  return (
-                                    <button key={keyOf(it)} type="button" onClick={() => go(it)}
-                                      className={`relative flex flex-col items-center justify-center gap-1.5 px-1.5 py-3 rounded-2xl border text-center cursor-pointer transition ${on ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-gray-800 border-gray-200 active:bg-gray-100'}`}>
-                                      <Icon size={22} strokeWidth={2} />
-                                      <span className="text-[11px] font-black leading-tight">{titleOf(it)}</span>
-                                      {n > 0 && <span className="absolute top-1.5 left-1.5 px-1.5 min-w-4 text-center bg-red-600 text-white rounded-full text-[10px] font-black">{n}</span>}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
-                <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.12)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-                  <div className="grid grid-cols-5 max-w-lg mx-auto">
-                    {primary.map(it => {
-                      const on = isOn(it) && !mobileMenuOpen;
-                      const Icon = metaOf(it).icon;
-                      const n = badge(it);
-                      return (
-                        <button key={keyOf(it)} type="button" onClick={() => go(it)} className="relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 cursor-pointer">
-                          <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition ${on ? 'bg-[#7a1c24]/12 text-[#7a1c24]' : 'text-gray-500'}`}>
-                            <Icon size={21} strokeWidth={on ? 2.4 : 1.9} />
-                            {n > 0 && <span className="absolute -top-1 right-1 px-1 min-w-4 text-center bg-red-600 text-white rounded-full text-[9px] font-black">{n}</span>}
-                          </span>
-                          <span className={`text-[10px] leading-tight ${on ? 'font-black text-[#7a1c24]' : 'font-bold text-gray-500'}`}>{metaOf(it).short}</span>
-                        </button>
-                      );
-                    })}
-                    <button type="button" onClick={() => setMobileMenuOpen(prev => !prev)} className="relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 cursor-pointer">
-                      <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition ${mobileMenuOpen || activeOutside ? 'bg-[#7a1c24]/12 text-[#7a1c24]' : 'text-gray-500'}`}>
-                        {mobileMenuOpen ? <X size={21} /> : <LayoutGrid size={21} strokeWidth={activeOutside ? 2.4 : 1.9} />}
-                        {moreBadge > 0 && !mobileMenuOpen && <span className="absolute -top-1 right-1 px-1 min-w-4 text-center bg-red-600 text-white rounded-full text-[9px] font-black">{moreBadge}</span>}
-                      </span>
-                      <span className={`text-[10px] leading-tight ${mobileMenuOpen || activeOutside ? 'font-black text-[#7a1c24]' : 'font-bold text-gray-500'}`}>{activeOutside && !mobileMenuOpen ? metaOf(activeItem).short : 'المزيد'}</span>
-                    </button>
-                  </div>
-                </nav>
-              </>
-            );
+            const items = flat.map(it => {
+              const meta = MOBILE_NAV_META[it.id] || { icon: LayoutDashboard, short: it.id };
+              return {
+                key: (it.extra ? 'x-' : 's-') + it.id,
+                id: it.id,
+                Icon: meta.icon,
+                short: meta.short,
+                on: it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id),
+                badge: it.id === 'approvals' ? pendingCount : it.id === 'parent_panel' ? myPendingChildRequests.length : 0,
+                go: () => { if (it.extra) selectExtra(it.id); else selectScreen(it.id); }
+              };
+            });
+            return <MobileBottomNav items={items} />;
           })()}
         </header>
 
