@@ -58,6 +58,9 @@ const NAV_FALLBACK = {
 
 const CROSS_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M36 22v28M26 32h20' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")`;
 
+// فعالية من نوع قداس/عشية/تسبحة/صلاة → مكانها «مواعيد القداسات» مش الأخبار
+const isMassEvent = (ev) => /قداس|عشية|تسبحة|صلاة|بخور|سهر/.test(String(ev?.event_type || ''));
+
 /* ───────────────────────── مكونات مساعدة ───────────────────────── */
 
 function Reveal({ children, className = '', delay = 0 }) {
@@ -445,6 +448,10 @@ export default function PublicPage({
       const s = getItemSchedule(m);
       rows.push({ id: `c${m.id}`, raw: m, src: 'content', title: m.title, date: s.date, time: s.time, place: m.location, note: m.body, url: m.url });
     });
+    // القداسات المضافة من لوحة الإدارة (جدول الفعاليات) بتظهر هنا مش في الأخبار
+    events.filter(isMassEvent).forEach(ev => {
+      rows.push({ id: `e${ev.id}`, raw: ev, src: 'event', title: ev.title, date: null, time: ev.event_time || '', place: [ev.place, ev.priest_name && `أبونا ${ev.priest_name}`].filter(Boolean).join(' • '), note: ev.event_type && ev.event_type !== ev.title ? ev.event_type : '', url: '' });
+    });
     masses.forEach(m => {
       rows.push({
         id: `p${m.id}`, raw: m, src: 'priest', title: m.mass_name, date: parseISODate(m.mass_date), time: m.mass_time,
@@ -452,7 +459,7 @@ export default function PublicPage({
       });
     });
     return rows;
-  }, [ofKind, masses]);
+  }, [ofKind, masses, events]);
 
   const recurringMasses = massRows.filter(r => !r.date);
   const upcomingMasses = useMemo(
@@ -524,7 +531,7 @@ export default function PublicPage({
 
   const newsCards = useMemo(() => {
     const cards = newsItems.map(n => ({ type: 'news', id: `n${n.id}`, raw: n, ...getItemSchedule(n) }));
-    events.forEach(ev => cards.push({ type: 'event', id: `e${ev.id}`, raw: ev, date: null, time: ev.event_time || '' }));
+    events.filter(ev => !isMassEvent(ev)).forEach(ev => cards.push({ type: 'event', id: `e${ev.id}`, raw: ev, date: null, time: ev.event_time || '' }));
     return cards;
   }, [newsItems, events]);
 
@@ -1431,7 +1438,7 @@ export default function PublicPage({
           const services = [
             ...sectionCards,
             onOpenEdu && theme.show_edu_btn !== false && { key: 'edu', icon: '🎓', title: theme.label_edu || 'المركز التعليمي', hint: 'الدروس والمراحل والمواد والتسجيل', onClick: onOpenEdu, cls: 'from-indigo-600 to-indigo-800' },
-            onOpenJoseph && theme.show_joseph_btn !== false && { key: 'joseph', icon: '🕊️', title: theme.label_joseph || 'خدمة يوسف الرامي', hint: 'خدمة الراقدين والجنازات', onClick: onOpenJoseph, cls: 'from-slate-700 to-slate-900' },
+            onOpenJoseph && theme.show_joseph_btn !== false && { key: 'joseph', icon: '🕊️', title: theme.label_joseph || 'خدمة يوسف الرامي', hint: 'خدمة الراقدين والجنازات', onClick: onOpenJoseph, dark: true, cls: 'from-slate-700 to-slate-900' },
             isLoggedIn && onBackToApp && { key: 'app', icon: '🏠', title: 'العودة لحسابي', hint: 'لوحتك الشخصية والخدمات', onClick: onBackToApp, cls: 'from-emerald-600 to-emerald-800' }
           ].filter(Boolean);
           // تطبيق إعدادات الأدمن: كروت مخصصة، إخفاء، أسماء، ترتيب
@@ -1471,7 +1478,7 @@ export default function PublicPage({
                       )}
                       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                         {rest.map(sv => (
-                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
+                          <button key={sv.key} type="button" onClick={sv.onClick} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
                             <span className="text-2xl leading-none" aria-hidden>{sv.icon}</span>
                             <strong className={`block text-[10.5px] sm:text-xs font-black leading-tight ${sv.gold ? 'text-amber-100' : ''}`}>{sv.title}</strong>
                           </button>
