@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import MyServiceLinks from '../components/MyServiceLinks';
 import {
   Phone, Search, UserPlus, Calendar, MessageSquareText, Layers,
   MessageCircle, Users, MapPin, X, FileSpreadsheet,
@@ -19,18 +20,7 @@ import InvitationScannerModal from '../components/priest/InvitationScannerModal'
 import PriestInvitationsTab from '../components/priest/PriestInvitationsTab';
 import ReceivedInvitationsSection from '../components/ReceivedInvitationsSection';
 
-const STAGE_OPTIONS = [
-  'حضانة',
-  'أولى ابتدائي', 'ثانية ابتدائي', 'ثالثة ابتدائي', 'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي',
-  'أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي',
-  'أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي',
-  'جامعة وخريجين',
-  'حرفيين ومهنيين',
-  'أصحاب معاشات',
-  'اجتماع الأرامل',
-  'إخوة الرب',
-  'اجتماع الصدى'
-];
+const STAGE_OPTIONS = []; // المراحل من الداتابيز فقط
 
 const CORE_SERVICE_GROUPS = []; // الخدمات من الداتابيز فقط
 
@@ -620,6 +610,12 @@ export default function ServantDashboard({
   );
 
   const assignedClass = (servant?.assigned_class || '').trim();
+  // مراحل/سنوات من الداتابيز بس: service_groups.stages + church_services.stage_name (+ مرحلة المخدوم الحالية لو قديمة)
+  const dbStageOptions = [...new Set([
+    ...effectiveGroups.flatMap(g => normalizeGroupStages(g.stages)),
+    ...localServices.map(c => String(c.stage_name || '').trim()).filter(Boolean)
+  ])];
+
   const baseStages = (servant?.service_stage || servant?.detailed_stage || '')
     .split(/[,،]/)
     .map(s => s.trim())
@@ -758,8 +754,8 @@ export default function ServantDashboard({
     church_name: '',
     confession_father: '',
     is_studying: true,
-    detailed_stage: baseStages[0] || 'أولى ابتدائي',
-    service_stage: baseStages[0] || 'أولى ابتدائي',
+    detailed_stage: baseStages[0] || '',
+    service_stage: baseStages[0] || '',
     assigned_class: splitCommaClasses(assignedClass)[0] || '',
     dob: '', address: '',
     confession_status: 'منتظم',
@@ -1459,8 +1455,8 @@ export default function ServantDashboard({
       ...emptyMember,
       gender: defaultGenderForModal,
       assigned_class: selectedClassFilter || matchingClass?.class_name || splitCommaClasses(assignedClass)[0] || '',
-      detailed_stage: selectedYearFilter || (STAGE_OPTIONS.includes(selectedScope) ? selectedScope : (matchingClass?.stage_name || selectedScope || baseStages[0] || 'أولى ابتدائي')),
-      service_stage: selectedYearFilter || (STAGE_OPTIONS.includes(selectedScope) ? selectedScope : (matchingClass?.stage_name || selectedScope || baseStages[0] || 'أولى ابتدائي'))
+      detailed_stage: selectedYearFilter || (STAGE_OPTIONS.includes(selectedScope) ? selectedScope : (matchingClass?.stage_name || selectedScope || baseStages[0] || '')),
+      service_stage: selectedYearFilter || (STAGE_OPTIONS.includes(selectedScope) ? selectedScope : (matchingClass?.stage_name || selectedScope || baseStages[0] || ''))
     });
     setShowAddModal(true);
   };
@@ -2026,6 +2022,8 @@ export default function ServantDashboard({
           </button>
         ))}
       </div>
+
+      <MyServiceLinks user={servant} />
 
       {['search', 'attendance', 'followup', 'cases'].includes(activeTab) && (
         <div className="bg-white p-3 rounded-2xl border border-gray-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
@@ -2817,7 +2815,9 @@ export default function ServantDashboard({
                 <div>
                   <label className="block mb-1">المرحلة *</label>
                   <select className="w-full p-2 border rounded-xl bg-white" value={newMember.detailed_stage} onChange={e => setNewMember({ ...newMember, detailed_stage: e.target.value, service_stage: e.target.value })}>
-                    {STAGE_OPTIONS.map((st, i) => <option key={i} value={st}>{st}</option>)}
+                    <option value="">-- اختر المرحلة --</option>
+                    {dbStageOptions.length === 0 && <option value="" disabled>لا توجد مراحل مضافة في الخدمات بعد</option>}
+                    {dbStageOptions.map((st, i) => <option key={i} value={st}>{st}</option>)}
                   </select>
                 </div>
               </div>

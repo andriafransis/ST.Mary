@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import MyServiceLinks from '../components/MyServiceLinks';
 import { supabase } from '../lib/supabase';
 import ReceivedInvitationsSection from '../components/ReceivedInvitationsSection';
 import BellNotificationsPanel from '../components/priest/BellNotificationsPanel';
@@ -704,6 +705,7 @@ export default function ParentDashboard({
 
   return (
     <div className="space-y-3 text-xs" dir="rtl">
+      <MyServiceLinks user={parent} title="🔗 خدمات أبنائي" />
       {liveInviteToast && (
         <div className="bg-emerald-50 border-2 border-emerald-400 p-3 rounded-2xl flex items-center justify-between gap-2 text-emerald-950 font-black">
           <span>{liveInviteToast}</span>

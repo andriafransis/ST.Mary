@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import MyServiceLinks from '../components/MyServiceLinks';
 import GrowthMemberPanel from '../components/growth/GrowthMemberPanel';
 import VerseBanner from '../components/growth/VerseBanner';
 import QRCode from 'qrcode';
@@ -868,6 +869,7 @@ export default function MemberDashboard({
 
   return (
     <div className="space-y-3 text-xs" dir="rtl">
+      <MyServiceLinks user={member} />
       {showMyQrModal && (
         <MemberPersonalQrModal
           member={member}

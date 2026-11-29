@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import MyServiceLinks from '../components/MyServiceLinks';
 import { supabase } from '../lib/supabase';
 import { startUserSession, logActivity } from '../lib/activityLogger';
 import {
@@ -1816,6 +1817,8 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     return (
       <div className="space-y-3 text-sm md:text-base">
         {renderQuickNavBar()}
+
+        <MyServiceLinks user={priest} />
 
         {liveJosephAlert && (
           <div className="bg-linear-to-r from-red-800 to-[#7a1c24] text-white p-4 rounded-3xl shadow-xl border-2 border-amber-300 flex flex-wrap justify-between items-center gap-3 animate-bounce">

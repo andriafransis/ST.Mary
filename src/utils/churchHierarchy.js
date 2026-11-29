@@ -21,19 +21,8 @@ export const ROLE_LABELS = {
   worker: 'عامل / فراش كنيسة'
 };
 
-export const STAGE_OPTIONS = [
-  'حضانة',
-  'أولى ابتدائي', 'ثانية ابتدائي', 'ثالثة ابتدائي', 'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي',
-  'أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي',
-  'أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي',
-  'جامعة وخريجين',
-  'حرفيين ومهنيين',
-  'أصحاب معاشات',
-  'اجتماع الأرامل',
-  'إخوة الرب',
-  'اجتماع الصدى',
-  'شمامسة وألحان'
-];
+// القايمة دي كانت مكتوبة في الكود. المراحل دلوقتي بتيجي من الداتا بيز بس (service_groups.stages و church_services.stage_name).
+export const STAGE_OPTIONS = [];
 
 export const SERVANT_ROLES = [
   'head_servant',
@@ -47,7 +36,7 @@ export const emptyUser = {
   first_name: '', second_name: '', third_name: '', fourth_name: '',
   gender: 'ذكر',
   username: '', password: '', role: 'member', guardian_type: '',
-  sector: '', detailed_stage: 'أولى ابتدائي', assigned_class: '', family_role: 'ابن/ابنة',
+  sector: '', detailed_stage: '', assigned_class: '', family_role: 'ابن/ابنة',
   member_status: 'active',
   phone: '', whatsapp_sender_phone: '', can_manage_wa_templates: true,
   dob: '', address: '', job_title: '',

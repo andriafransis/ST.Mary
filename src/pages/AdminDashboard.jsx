@@ -229,7 +229,7 @@ export default function AdminDashboard({
     const isServant = SERVANT_ROLES.includes(u.role);
     const currentStages = splitList(u.detailed_stage || u.service_stage);
     const currentClasses = splitList(u.assigned_class);
-    const defaultService = currentStages[0] || availableServantServices[0] || 'أولى ابتدائي';
+    const defaultService = currentStages[0] || availableServantServices[0] || '';
 
     setTransferModal({
       open: true,
@@ -252,7 +252,7 @@ export default function AdminDashboard({
     const pool = kind === 'servant'
       ? users.filter(u => SERVANT_ROLES.includes(u.role))
       : users.filter(u => u.role === 'member');
-    const defaultService = availableServantServices[0] || 'أولى ابتدائي';
+    const defaultService = availableServantServices[0] || '';
 
     setTransferModal({
       open: true,
@@ -311,7 +311,7 @@ export default function AdminDashboard({
       role: u.role || 'member',
       guardian_type: resolvedGuardianType,
       sector: u.sector || '',
-      detailed_stage: u.detailed_stage || u.service_stage || 'أولى ابتدائي',
+      detailed_stage: u.detailed_stage || u.service_stage || '',
       assigned_class: u.assigned_class || '',
       family_role: u.role === 'parent'
         ? (resolvedGuardianType === 'mother' ? 'الأم' : 'الأب')
