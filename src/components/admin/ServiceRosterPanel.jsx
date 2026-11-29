@@ -17,6 +17,7 @@ const COLS = [
   { id: 'cls', label: 'الخدمة / السنة' },
   { id: 'phone', label: 'التليفون' },
   { id: 'parents', label: 'تليفون الأب / الأم' },
+  { id: 'grand', label: 'تليفون الجد والجدة (للتواصل)' },
   { id: 'address', label: 'العنوان' },
   { id: 'notes', label: 'ملاحظات الافتقاد (فاضي للكتابة)' }
 ];
@@ -30,6 +31,30 @@ const cleanAddress = (addr) => {
 };
 const normTxt = (s) => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
+// ألوان مباشرة على الخانة عشان تغلب قاعدة .screen-root thead th في الـ CSS العام
+const HEAD_STYLE = { background: '#7a1c24', color: '#ffffff', borderColor: '#5a1219' };
+
+// تليفون الأب والأم والجد والجدة: من الحسابات المربوطة بالسلسلة
+// (الابن ← father_id/mother_id، والجد والجدة = father_id و mother_id بتوع الأب، وكمان بتوع الأم لو متسجلين)
+// الحقل القديم father_phone/mother_phone جوه حساب الابن بيتستخدم بس لو مفيش حساب مربوط
+const parentPhones = (u, byId) => {
+  const get = (id) => (id ? byId.get(String(id)) : null);
+  const f = get(u.father_id);
+  const m = get(u.mother_id);
+  const ph = (x) => (x?.phone || '').trim();
+  const grand = [
+    ph(get(f?.father_id)) && `جد: ${ph(get(f?.father_id))}`,
+    ph(get(f?.mother_id)) && `جدة: ${ph(get(f?.mother_id))}`,
+    ph(get(m?.father_id)) && `جد (من الأم): ${ph(get(m?.father_id))}`,
+    ph(get(m?.mother_id)) && `جدة (من الأم): ${ph(get(m?.mother_id))}`
+  ].filter(Boolean).join('\n');
+  return {
+    father: f ? ph(f) : (u.father_id ? '' : (u.father_phone || '')),
+    mother: m ? ph(m) : (u.mother_id ? '' : (u.mother_phone || '')),
+    grand
+  };
+};
+
 const selCls = 'w-full p-2.5 border border-gray-200 rounded-xl bg-white text-xs';
 
 // كشف افتقاد لأي خدمة / مرحلة / فصل — من جدول الربط (service_assignments) مع طباعة PDF بجدول كبير
@@ -39,7 +64,7 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
   const [clsId, setClsId] = useState('');
   const [roleFilter, setRoleFilter] = useState('members');
   const [q, setQ] = useState('');
-  const [cols, setCols] = useState(['role', 'cls', 'phone', 'parents', 'address', 'notes']);
+  const [cols, setCols] = useState(['role', 'cls', 'phone', 'parents', 'grand', 'address', 'notes']);
   const [rows, setRows] = useState([]);
   const [state, setState] = useState({ loading: false, error: '' });
 
@@ -100,7 +125,7 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
     });
     let out = [...byUser.values()].map((x) => ({ ...x, roles: [...x.roles], classes: [...x.classes] }));
     const needle = q.trim().toLowerCase();
-    if (needle) out = out.filter((x) => `${x.name} ${x.phone} ${x.u.father_phone || ''} ${x.u.mother_phone || ''} ${x.u.address || ''}`.toLowerCase().includes(needle));
+    if (needle) out = out.filter((x) => `${x.name} ${x.phone} ${parentPhones(x.u, userById).father} ${parentPhones(x.u, userById).mother} ${parentPhones(x.u, userById).grand} ${x.u.address || ''}`.toLowerCase().includes(needle));
     out.sort((a, b) => (a.classes[0] || '').localeCompare(b.classes[0] || '', 'ar') || a.name.localeCompare(b.name, 'ar'));
     return out;
   }, [rows, allowedRoles, clsId, yearObj, userById, q, services, groupName]);
@@ -113,7 +138,8 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
       return (hasDetailed ? arr.filter((c) => c.includes(' ← ')) : arr).join('، ') || (year || '');
     }
     if (id === 'phone') return x.phone || '';
-    if (id === 'parents') return [x.u.father_phone && `أب: ${x.u.father_phone}`, x.u.mother_phone && `أم: ${x.u.mother_phone}`].filter(Boolean).join(' • ');
+    if (id === 'grand') return parentPhones(x.u, userById).grand;
+    if (id === 'parents') { const p = parentPhones(x.u, userById); return [p.father && `أب: ${p.father}`, p.mother && `أم: ${p.mother}`].filter(Boolean).join('\n'); }
     if (id === 'address') return cleanAddress(x.u.address) || x.u.sector || '';
     return '';
   };
@@ -133,7 +159,7 @@ table { width: 100%; border-collapse: collapse; table-layout: auto; } th, td { b
 th { text-align: center; font-size: 13px; font-weight: 900; vertical-align: middle; }
 thead { display: table-header-group; } th { background: #7a1c24; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 tr { page-break-inside: avoid; } td.n, th.n { width: 28px; text-align: center; } td.nm { font-weight: 800; white-space: nowrap; } th.notes { min-width: 170px; }
-tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
+tbody tr { height: 30px; } td { white-space: pre-line; } td.nm { white-space: nowrap; } tbody tr:nth-child(even) td { background: #f9fafb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
     openPrintWindow(`كشف افتقاد ${scopeText}`, html, css);
   };
 
@@ -204,9 +230,9 @@ tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -w
           <table className="w-full text-[11px] border-collapse">
             <thead className="sticky top-0 z-10">
               <tr>
-                <th className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white w-8 text-center text-xs font-black">م</th>
-                <th className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white text-center text-xs font-black">الاسم</th>
-                {activeCols.map((c) => <th key={c.id} className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white text-center text-xs font-black">{c.label}</th>)}
+                <th style={HEAD_STYLE} className="p-2 border w-8 text-center text-xs font-black">م</th>
+                <th style={HEAD_STYLE} className="p-2 border text-center text-xs font-black">الاسم</th>
+                {activeCols.map((c) => <th key={c.id} style={HEAD_STYLE} className="p-2 border text-center text-xs font-black">{c.label}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -214,7 +240,7 @@ tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -w
                 <tr key={x.id} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
                   <td className="p-1.5 border text-center">{i + 1}</td>
                   <td className="p-1.5 border font-black whitespace-nowrap">{x.name}</td>
-                  {activeCols.map((c) => <td key={c.id} className="p-1.5 border font-semibold">{cell(x, c.id)}</td>)}
+                  {activeCols.map((c) => <td key={c.id} className="p-1.5 border font-semibold whitespace-pre-line">{cell(x, c.id)}</td>)}
                 </tr>
               ))}
             </tbody>
