@@ -8,6 +8,29 @@ import {
 
 const ATTACHMENT_TYPES = ['صورة بطاقة', 'عقد إيجار', 'تحاليل وأشعة', 'إيصال كهرباء ومرافق', 'أخرى'];
 
+// الملف السري للحالة: للأب الكاهن فقط
+const NEED_TYPES = [
+  { key: 'financial', label: 'احتياج مادي', icon: '💰' },
+  { key: 'psychological', label: 'احتياج نفسي', icon: '🧠' },
+  { key: 'health', label: 'احتياج صحي', icon: '🩺' },
+  { key: 'educational', label: 'احتياج تعليمي', icon: '🎓' },
+  { key: 'social', label: 'احتياج اجتماعي', icon: '👥' },
+  { key: 'spiritual', label: 'احتياج روحي', icon: '✝' }
+];
+const NEED_LEVELS = [
+  { id: 'normal', label: 'عادي', cls: 'bg-sky-100 text-sky-900' },
+  { id: 'medium', label: 'متوسط', cls: 'bg-amber-100 text-amber-900' },
+  { id: 'urgent', label: 'عاجل', cls: 'bg-red-100 text-red-800' }
+];
+const emptyConfidential = () => ({
+  linked_user_id: '',
+  care_profile: { needs: {}, next_followup: '', private_notes: '' }
+});
+const hasConfidentialContent = (c) =>
+  Boolean(c?.linked_user_id) ||
+  Object.values(c?.care_profile?.needs || {}).some(n => n?.on) ||
+  Boolean(c?.care_profile?.next_followup) || Boolean(String(c?.care_profile?.private_notes || '').trim());
+
 const makeEmptyFamily = () => ({
   priest_id: '',
   head_first: '', head_second: '', head_third: '', head_fourth: '',
@@ -23,6 +46,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
   const isAdmin = currentUser?.role === 'admin';
   const isPriest = currentUser?.role === 'priest';
   const canEditOrDelete = isAdmin || isPriest;
+  const canSeeConfidential = isPriest; // الملف السري: الأب الكاهن فقط
 
   const priestsList = useMemo(() => users.filter(u => u.role === 'priest'), [users]);
 
@@ -37,6 +61,10 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
   const [catFilter, setCatFilter] = useState('all');
 
   const [famForm, setFamForm] = useState(() => makeEmptyFamily());
+  const [confMap, setConfMap] = useState({});
+  const [confForm, setConfForm] = useState(emptyConfidential());
+  const [linkSearch, setLinkSearch] = useState('');
+  const [needFilter, setNeedFilter] = useState('all');
   const [editingFamId, setEditingFamId] = useState(null);
   const [tempChild, setTempChild] = useState({
     child_name: '', dob: '', stage: '', marital_status: 'أعزب', has_disability: false, disability_details: ''
@@ -74,6 +102,14 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
           .order('created_at', { ascending: false })
       ]);
 
+      if (canSeeConfidential) {
+        const cf = await supabase.from('family_confidential').select('*');
+        if (!cf.error && Array.isArray(cf.data)) {
+          const m = {};
+          cf.data.forEach(r => { m[String(r.family_id)] = r; });
+          setConfMap(m);
+        }
+      }
       if (fmRes.data) setFamilies(fmRes.data);
       if (attRes.data) setFamilyAttachments(attRes.data);
       if (catRes.data) setCaseCategories(catRes.data);
@@ -149,6 +185,26 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
     } finally {
       setUploadingAttach(false);
     }
+  };
+
+  const saveConfidential = async (familyId) => {
+    if (!canSeeConfidential || !familyId) return;
+    const hasContent = hasConfidentialContent(confForm);
+    const existing = confMap[String(familyId)];
+    if (!hasContent && !existing) return;
+    const row = {
+      family_id: String(familyId),
+      linked_user_id: confForm.linked_user_id || null,
+      care_profile: confForm.care_profile,
+      updated_by: currentUser?.full_name || '',
+      updated_at: new Date().toISOString()
+    };
+    const { data, error } = await supabase
+      .from('family_confidential')
+      .upsert([row], { onConflict: 'family_id' })
+      .select()
+      .single();
+    if (!error && data) setConfMap(prev => ({ ...prev, [String(familyId)]: data }));
   };
 
   const handleSaveFamily = async (e) => {
@@ -232,8 +288,10 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
           targetId: editingFamId,
           description: `عدّل بيانات الأسرة المستترة: ${head_name}`
         });
+        await saveConfidential(editingFamId);
         setEditingFamId(null);
         setFamForm(makeEmptyFamily());
+        setConfForm(emptyConfidential());
         setTab('list');
         alert('تم تعديل بيانات الأسرة بنجاح ✅');
       } else {
@@ -279,7 +337,9 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
           targetId: fam.id,
           description: `أضاف أسرة في خدمة الأسر المستترة: ${head_name}`
         });
+        await saveConfidential(fam.id);
         setFamForm(makeEmptyFamily());
+        setConfForm(emptyConfidential());
         setTab('list');
         alert('تم حفظ الأسرة وبحث الحالة بنجاح ✅ (لا يمكن التعديل أو المسح بعد الآن إلا بالرجوع للأب الكاهن أو الأدمن)');
       }
@@ -316,6 +376,10 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
       children: f.children || [],
       pendingAttachments: []
     });
+    {
+      const c = confMap[String(f.id)];
+      setConfForm(c ? { linked_user_id: c.linked_user_id || '', care_profile: { ...emptyConfidential().care_profile, ...(c.care_profile || {}) } } : emptyConfidential());
+    }
     setTab('add');
   };
 
@@ -400,6 +464,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
     const q = searchQ.trim().toLowerCase();
     return families.filter(f => {
       if (catFilter !== 'all' && f.poverty_level !== catFilter) return false;
+      if (needFilter !== 'all' && !confMap[String(f.id)]?.care_profile?.needs?.[needFilter]?.on) return false;
       if (!q) return true;
       return (
         String(f.case_number || '') === searchQ.trim() ||
@@ -408,7 +473,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
           .includes(q)
       );
     });
-  }, [families, catFilter, searchQ]);
+  }, [families, catFilter, searchQ, needFilter, confMap]);
 
   const pendingRequestsCount = editRequests.filter(r => r.status !== 'done').length;
 
@@ -453,6 +518,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
           onClick={() => {
             setEditingFamId(null);
             setFamForm(makeEmptyFamily());
+            setConfForm(emptyConfidential());
             setTab('add');
           }}
           className={`px-4 py-2 rounded-xl shrink-0 cursor-pointer flex items-center gap-1.5 ${
@@ -515,6 +581,15 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               </div>
             </div>
 
+            {canSeeConfidential && (
+              <div className="flex gap-2 overflow-x-auto pb-0.5">
+                <button type="button" onClick={() => setNeedFilter('all')} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === 'all' ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>كل الاحتياجات</button>
+                {NEED_TYPES.map(t => {
+                  const n = families.filter(f => confMap[String(f.id)]?.care_profile?.needs?.[t.key]?.on).length;
+                  return <button key={t.key} type="button" onClick={() => setNeedFilter(t.key)} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${needFilter === t.key ? 'bg-purple-900 text-white border-purple-900' : 'bg-white text-gray-700'}`}>{t.icon} {t.label} ({n})</button>;
+                })}
+              </div>
+            )}
             {loading ? (
               <div className="bg-white p-8 rounded-3xl border text-center text-gray-500 font-bold">جاري التحميل...</div>
             ) : filteredFamilies.length === 0 ? (
@@ -540,6 +615,22 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
                               </span>
                             )}
                           </div>
+                          {canSeeConfidential && (() => {
+                            const c = confMap[String(f.id)];
+                            const needs = Object.entries(c?.care_profile?.needs || {}).filter(([, v]) => v?.on);
+                            const linked = c?.linked_user_id ? users.find(u => u.id === c.linked_user_id) : null;
+                            if (needs.length === 0 && !linked) return null;
+                            return (
+                              <div className="flex flex-wrap gap-1.5">
+                                {needs.map(([k, v]) => {
+                                  const t = NEED_TYPES.find(x => x.key === k);
+                                  const lv = NEED_LEVELS.find(x => x.id === v.level) || NEED_LEVELS[0];
+                                  return <span key={k} className={`px-2 py-0.5 rounded-full text-[10px] font-black ${lv.cls}`}>{t?.icon} {t?.label} • {lv.label}</span>;
+                                })}
+                                {linked && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-900">🔗 {linked.full_name}{linked.detailed_stage ? ` (${linked.detailed_stage})` : ''}</span>}
+                              </div>
+                            );
+                          })()}
                           <p className="text-xs text-gray-600">
                             📞 {f.phone} • 📍 {f.area} • 💼 {f.job || '—'}
                             {f.spouse_full_name && ` • 💍 الزوج/الزوجة: ${f.spouse_full_name}`}
@@ -740,6 +831,78 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               ))}
             </div>
 
+            {canSeeConfidential && (
+              <div className="p-3.5 rounded-2xl border-2 border-purple-300 bg-purple-50/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-sm text-purple-950 flex items-center gap-1.5"><Lock size={14} /> الملف السري للحالة</strong>
+                  <span className="px-2.5 py-1 bg-purple-900 text-white rounded-full text-[10px] font-black">🔒 يظهر للأب الكاهن فقط</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] text-gray-700">🔗 ربط الحالة بشخص من الكنيسة (مخدوم / خادم / موظف)</label>
+                  {confForm.linked_user_id ? (
+                    <div className="flex flex-wrap items-center gap-2 p-2.5 bg-white border rounded-xl">
+                      <strong>{users.find(u => u.id === confForm.linked_user_id)?.full_name || 'شخص مرتبط'}</strong>
+                      <span className="text-gray-500 font-normal">{users.find(u => u.id === confForm.linked_user_id)?.detailed_stage || ''}</span>
+                      <button type="button" onClick={() => setConfForm(prev => ({ ...prev, linked_user_id: '' }))} className="mr-auto px-2.5 py-1 bg-gray-100 rounded-lg text-[11px] cursor-pointer">إلغاء الربط</button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <input placeholder="ابحث بالاسم أو التليفون..." className="w-full p-2.5 border rounded-xl bg-white" value={linkSearch} onChange={e => setLinkSearch(e.target.value)} />
+                      {linkSearch.trim().length >= 2 && (
+                        <div className="max-h-40 overflow-y-auto bg-white border rounded-xl divide-y">
+                          {users.filter(u => u.role !== 'admin' && `${u.full_name || ''} ${u.phone || ''}`.includes(linkSearch.trim())).slice(0, 8).map(u => (
+                            <button key={u.id} type="button" onClick={() => { setConfForm(prev => ({ ...prev, linked_user_id: u.id })); setLinkSearch(''); }} className="w-full text-right px-3 py-2 hover:bg-purple-50 cursor-pointer">
+                              {u.full_name} <span className="text-gray-500 font-normal">• {u.detailed_stage || u.role}{u.phone ? ` • ${u.phone}` : ''}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {NEED_TYPES.map(t => {
+                    const n = confForm.care_profile?.needs?.[t.key] || { on: false, level: 'normal', details: '' };
+                    const setN = (patch) => setConfForm(prev => ({
+                      ...prev,
+                      care_profile: { ...prev.care_profile, needs: { ...(prev.care_profile?.needs || {}), [t.key]: { ...n, ...patch } } }
+                    }));
+                    return (
+                      <div key={t.key} className={`p-2.5 rounded-xl border-2 space-y-1.5 ${n.on ? 'bg-white border-purple-400' : 'bg-white/60 border-gray-200'}`}>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={Boolean(n.on)} onChange={e => setN({ on: e.target.checked })} />
+                          <span className="font-black">{t.icon} {t.label}</span>
+                        </label>
+                        {n.on && (
+                          <>
+                            <div className="flex gap-1.5">
+                              {NEED_LEVELS.map(lv => (
+                                <button key={lv.id} type="button" onClick={() => setN({ level: lv.id })} className={`flex-1 px-2 py-1.5 rounded-lg text-[11px] font-black cursor-pointer border ${n.level === lv.id ? `${lv.cls} border-current` : 'bg-gray-50 text-gray-600'}`}>{lv.label}</button>
+                              ))}
+                            </div>
+                            <textarea rows="2" placeholder="تفاصيل الاحتياج..." className="w-full p-2 border rounded-lg font-normal" value={n.details || ''} onChange={e => setN({ details: e.target.value })} />
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] text-gray-700 mb-0.5">📅 موعد المتابعة القادم</label>
+                    <input type="date" className="w-full p-2.5 border rounded-xl bg-white" value={confForm.care_profile?.next_followup || ''} onChange={e => setConfForm(prev => ({ ...prev, care_profile: { ...prev.care_profile, next_followup: e.target.value } }))} />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-gray-700 mb-0.5">📝 ملاحظات سرية</label>
+                    <textarea rows="2" className="w-full p-2.5 border rounded-xl bg-white font-normal" value={confForm.care_profile?.private_notes || ''} onChange={e => setConfForm(prev => ({ ...prev, care_profile: { ...prev.care_profile, private_notes: e.target.value } }))} />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="grid md:grid-cols-2 gap-2">
               <input placeholder="احتياجات البيت..." className="w-full p-2.5 border rounded-xl" value={famForm.house_needs} onChange={e => setFamForm({ ...famForm, house_needs: e.target.value })} />
               <input placeholder="ملخص بحث الحالة والملاحظات..." className="w-full p-2.5 border rounded-xl" value={famForm.case_notes} onChange={e => setFamForm({ ...famForm, case_notes: e.target.value })} />
@@ -752,7 +915,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
               {editingFamId && (
                 <button
                   type="button"
-                  onClick={() => { setEditingFamId(null); setFamForm(makeEmptyFamily()); setTab('list'); }}
+                  onClick={() => { setEditingFamId(null); setFamForm(makeEmptyFamily()); setConfForm(emptyConfidential()); setTab('list'); }}
                   className="px-4 py-2 border rounded-xl cursor-pointer"
                 >
                   إلغاء
