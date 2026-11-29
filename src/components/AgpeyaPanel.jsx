@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { BookOpen, Save, Upload, Edit3, Eye } from 'lucide-react';
+import RichTextEditor from './RichTextEditor';
+import RichText from './RichText';
+import { isEmptyRich } from '../lib/richText';
 
 const AGPEYA_HOURS = [
   { key: 'intro', title: '✝ الصلوات الافتتاحية المشتركة', time: 'تُتلى في بداية كل ساعة' },
@@ -151,7 +154,7 @@ export default function AgpeyaPanel({ canEdit = false }) {
         {/* أزرار ساعات الأجبية */}
         <div className="flex flex-wrap gap-1.5">
           {AGPEYA_HOURS.map(h => {
-            const hasSaved = rows.some(r => r.hour_key === h.key && (r.psalms_text || r.gospel_text || r.intro_notes));
+            const hasSaved = rows.some(r => r.hour_key === h.key && (!isEmptyRich(r.psalms_text) || !isEmptyRich(r.gospel_text) || !isEmptyRich(r.intro_notes)));
             return (
               <button
                 key={h.key}
@@ -185,30 +188,30 @@ export default function AgpeyaPanel({ canEdit = false }) {
           {selectedKey === 'intro' ? (
             <div>
               <label className="block mb-1">نص الصلوات الافتتاحية المشتركة</label>
-              <textarea rows="12" className="w-full p-3 border rounded-2xl font-normal leading-relaxed" value={form.intro_notes} onChange={e => setForm({ ...form, intro_notes: e.target.value })} />
+              <RichTextEditor minHeight={260} value={form.intro_notes} onChange={v => setForm({ ...form, intro_notes: v })} />
             </div>
           ) : (
             <>
               <div>
                 <label className="block mb-1 text-[#7a1c24]">مقدمة الساعة / المزمور الخمسين</label>
-                <textarea rows="3" placeholder="مقدمة الساعة..." className="w-full p-2.5 border rounded-xl font-normal" value={form.intro_notes} onChange={e => setForm({ ...form, intro_notes: e.target.value })} />
+                <RichTextEditor minHeight={100} placeholder="مقدمة الساعة..." value={form.intro_notes} onChange={v => setForm({ ...form, intro_notes: v })} />
               </div>
               <div>
                 <label className="block mb-1 text-[#7a1c24]">📖 المزامير</label>
-                <textarea rows="6" placeholder="نصوص المزامير لهذه الساعة..." className="w-full p-2.5 border rounded-xl font-normal" value={form.psalms_text} onChange={e => setForm({ ...form, psalms_text: e.target.value })} />
+                <RichTextEditor minHeight={200} placeholder="نصوص المزامير لهذه الساعة..." value={form.psalms_text} onChange={v => setForm({ ...form, psalms_text: v })} />
               </div>
               <div>
                 <label className="block mb-1 text-[#7a1c24]">✝ الإنجيل المقدس</label>
-                <textarea rows="4" placeholder="فصل الإنجيل..." className="w-full p-2.5 border rounded-xl font-normal" value={form.gospel_text} onChange={e => setForm({ ...form, gospel_text: e.target.value })} />
+                <RichTextEditor minHeight={140} placeholder="فصل الإنجيل..." value={form.gospel_text} onChange={v => setForm({ ...form, gospel_text: v })} />
               </div>
               <div className="grid md:grid-cols-2 gap-3">
                 <div>
                   <label className="block mb-1 text-[#7a1c24]">🕯️ القطع</label>
-                  <textarea rows="4" placeholder="القطع..." className="w-full p-2.5 border rounded-xl font-normal" value={form.litanies_text} onChange={e => setForm({ ...form, litanies_text: e.target.value })} />
+                  <RichTextEditor minHeight={140} placeholder="القطع..." value={form.litanies_text} onChange={v => setForm({ ...form, litanies_text: v })} />
                 </div>
                 <div>
                   <label className="block mb-1 text-[#7a1c24]">🙏 التحليل والختام</label>
-                  <textarea rows="4" placeholder="التحليل..." className="w-full p-2.5 border rounded-xl font-normal" value={form.absolution_text} onChange={e => setForm({ ...form, absolution_text: e.target.value })} />
+                  <RichTextEditor minHeight={140} placeholder="التحليل..." value={form.absolution_text} onChange={v => setForm({ ...form, absolution_text: v })} />
                 </div>
               </div>
             </>
@@ -224,10 +227,10 @@ export default function AgpeyaPanel({ canEdit = false }) {
           </div>
 
           {selectedKey === 'intro' ? (
-            <div className="p-4 bg-[#fbfaf7] rounded-2xl border text-sm leading-loose whitespace-pre-line text-gray-800">
-              {form.intro_notes || COMMON_OPENING_TEXT}
+            <div className="p-4 bg-[#fbfaf7] rounded-2xl border text-sm leading-loose text-gray-800">
+              <RichText value={form.intro_notes || COMMON_OPENING_TEXT} />
             </div>
-          ) : !form.intro_notes && !form.psalms_text && !form.gospel_text && !form.litanies_text && !form.absolution_text ? (
+          ) : isEmptyRich(form.intro_notes) && isEmptyRich(form.psalms_text) && isEmptyRich(form.gospel_text) && isEmptyRich(form.litanies_text) && isEmptyRich(form.absolution_text) ? (
             <div className="p-6 bg-amber-50 rounded-2xl border border-amber-200 text-center space-y-2">
               <p className="text-sm font-bold text-amber-950">لم تُضاف نصوص ({currentHourMeta.title}) في الداتابيز بعد.</p>
               {canEdit && (
@@ -238,34 +241,34 @@ export default function AgpeyaPanel({ canEdit = false }) {
             </div>
           ) : (
             <div className="space-y-4 text-sm leading-loose">
-              {form.intro_notes && (
+              {!isEmptyRich(form.intro_notes) && (
                 <div className="p-4 bg-[#fbfaf7] rounded-2xl border">
                   <strong className="text-[#7a1c24] block mb-1">مقدمة الساعة:</strong>
-                  <p className="whitespace-pre-line text-gray-800">{form.intro_notes}</p>
+                  <RichText value={form.intro_notes} controls={false} />
                 </div>
               )}
-              {form.psalms_text && (
+              {!isEmptyRich(form.psalms_text) && (
                 <div className="p-4 bg-[#fbfaf7] rounded-2xl border">
                   <strong className="text-[#7a1c24] block mb-1">📖 المزامير:</strong>
-                  <p className="whitespace-pre-line text-gray-800">{form.psalms_text}</p>
+                  <RichText value={form.psalms_text} controls={false} />
                 </div>
               )}
-              {form.gospel_text && (
+              {!isEmptyRich(form.gospel_text) && (
                 <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200">
                   <strong className="text-[#7a1c24] block mb-1">✝ الإنجيل المقدس:</strong>
-                  <p className="whitespace-pre-line text-gray-900">{form.gospel_text}</p>
+                  <RichText value={form.gospel_text} controls={false} />
                 </div>
               )}
-              {form.litanies_text && (
+              {!isEmptyRich(form.litanies_text) && (
                 <div className="p-4 bg-[#fbfaf7] rounded-2xl border">
                   <strong className="text-[#7a1c24] block mb-1">🕯️ القطع:</strong>
-                  <p className="whitespace-pre-line text-gray-800">{form.litanies_text}</p>
+                  <RichText value={form.litanies_text} controls={false} />
                 </div>
               )}
-              {form.absolution_text && (
+              {!isEmptyRich(form.absolution_text) && (
                 <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-200">
                   <strong className="text-[#7a1c24] block mb-1">🙏 التحليل:</strong>
-                  <p className="whitespace-pre-line text-gray-800">{form.absolution_text}</p>
+                  <RichText value={form.absolution_text} controls={false} />
                 </div>
               )}
             </div>

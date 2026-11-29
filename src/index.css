@@ -207,3 +207,14 @@ body:has(.fixed.inset-0) { overflow: hidden; }
 .reg-head { border-radius: 0; }
 @media (min-width: 640px) { .reg-head { border-radius: 1.5rem 1.5rem 0 0; } }
 .reg-head { position: sticky; top: 0; }
+
+/* محتوى منسّق (الأجبية/القطمارس/الطقوس) */
+.rich-content { line-height: 2; word-break: break-word; overflow-wrap: anywhere; }
+.rich-content img { max-width: 100%; height: auto; border-radius: 12px; }
+.rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 { font-weight: 900; color: #7a1c24; margin: .6em 0 .3em; line-height: 1.5; }
+.rich-content h3 { font-size: 1.25em; }
+.rich-content ul { list-style: disc; padding-inline-start: 1.5em; margin: .4em 0; }
+.rich-content ol { list-style: decimal; padding-inline-start: 1.5em; margin: .4em 0; }
+.rich-content blockquote { border-inline-start: 4px solid #d6b36a; padding-inline-start: .8em; color: #4b5563; margin: .5em 0; }
+.rich-content hr { border: 0; border-top: 1px solid #e5e7eb; margin: .8em 0; }
+.rich-content .rte-img-selected, .rich-content img.rte-img-selected { outline: 3px solid #d97706; outline-offset: 2px; }
