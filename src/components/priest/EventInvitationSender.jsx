@@ -123,19 +123,55 @@ export default function EventInvitationSender({
     };
   }, [eventTitle]);
 
-  const serviceOptions = useMemo(() => {
-    const set = new Set();
+  // الخدمات والسنوات من الداتابيز (v_service_roster) مش من نصوص اليوزرز
+  const [rosterRows, setRosterRows] = useState([]);
+  useEffect(() => {
+    let active = true;
+    if (!supabase || typeof supabase.from !== 'function') return undefined;
+    supabase
+      .from('v_service_roster')
+      .select('role, user_id, child_id, group_id, group_name, class_id, class_name')
+      .limit(5000)
+      .then(({ data, error }) => {
+        if (active && !error && Array.isArray(data)) setRosterRows(data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const optLabel = (r) => {
+    const g = (r.group_name || '').trim();
+    const c = (r.class_name || '').trim();
+    if (g && c && c !== g) return `${g} ← ${c}`;
+    return g || c;
+  };
+
+  // key => { label, groupLabel, userIds:Set }
+  const serviceMap = useMemo(() => {
+    const map = new Map();
+    const add = (key, label, uid) => {
+      if (!key || !label) return;
+      if (!map.has(key)) map.set(key, { label, ids: new Set() });
+      if (uid) map.get(key).ids.add(uid);
+    };
+    rosterRows.forEach((r) => {
+      const uid = r.role === 'guardian' ? r.user_id : r.user_id;
+      if (r.group_id) add('g:' + r.group_id, (r.group_name || '').trim() + ' (كل الخدمة)', uid);
+      if (r.class_id) add('c:' + r.class_id, optLabel(r), uid);
+    });
+    // خدمات/سنوات فاضية (لسه مفيهاش ناس) برضه تظهر لو جاية من services
     services.forEach((s) => {
-      if (s.class_name) set.add(s.class_name.trim());
-      if (s.stage_name) set.add(s.stage_name.trim());
+      const g = (s.group_name || s.name || '').trim();
+      const c = (s.class_name || s.stage_name || '').trim();
+      if (g && c && c !== g) add('t:' + g + '|' + c, `${g} ← ${c}`, null);
     });
-    users.forEach((u) => {
-      if (u.assigned_class) set.add(u.assigned_class.trim());
-      if (u.detailed_stage) set.add(u.detailed_stage.trim());
-      if (u.service_stage) set.add(u.service_stage.trim());
-    });
-    return Array.from(set).filter(Boolean);
-  }, [services, users]);
+    return map;
+  }, [rosterRows, services]);
+
+  const serviceOptions = useMemo(
+    () => Array.from(serviceMap.entries()).map(([key, v]) => ({ key, label: v.label })).sort((x, y) => x.label.localeCompare(y.label, 'ar')),
+    [serviceMap]
+  );
 
   const targetRecipients = useMemo(() => {
     const basePool = users.filter((u) => u.id !== currentUser?.id);
@@ -146,16 +182,13 @@ export default function EventInvitationSender({
 
     if (audienceMode === 'service') {
       if (!selectedServiceToken) return [];
-      const q = selectedServiceToken.trim().toLowerCase();
-      return basePool.filter((u) =>
-        [u.assigned_class, u.detailed_stage, u.service_stage, u.general_service_name]
-          .filter(Boolean)
-          .some((val) => String(val).toLowerCase().includes(q))
-      );
+      const entry = serviceMap.get(selectedServiceToken);
+      if (!entry) return [];
+      return basePool.filter((u) => entry.ids.has(u.id));
     }
 
     return basePool.filter((u) => selectedUserIds.includes(u.id));
-  }, [users, currentUser?.id, audienceMode, selectedServiceToken, selectedUserIds]);
+  }, [users, currentUser?.id, audienceMode, selectedServiceToken, selectedUserIds, serviceMap]);
 
   const filteredSearchUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -261,7 +294,7 @@ export default function EventInvitationSender({
           category: inv.invite_tier === 'vip' ? 'دعوة VIP' : 'دعوة مناسبة',
           is_general: false,
           target_user_id: inv.recipient_user_id || null,
-          target_service: audienceMode === 'service' ? selectedServiceToken : null,
+          target_service: audienceMode === 'service' ? (serviceMap.get(selectedServiceToken)?.label || null) : null,
           target_card: 'invitations',
           created_at: nowIso
         }));
@@ -626,7 +659,7 @@ export default function EventInvitationSender({
               >
                 <option value="">-- اختر الخدمة أو المرحلة --</option>
                 {serviceOptions.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
+                  <option key={opt.key} value={opt.key}>{opt.label}</option>
                 ))}
               </select>
             )}
