@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { toCopticDate } from '../utils/copticDate';
+import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import {
   Search, Printer, Plus, Trash2, Award, Droplets, X,
   SlidersHorizontal, Save, ShieldCheck, Lock, Edit3
@@ -449,6 +450,34 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
     fontFamily: design.fontFamily === 'amiri' ? "'Amiri', serif" : "'Cairo', system-ui, sans-serif"
   };
 
+  const printRegister = () => {
+    const th = (arr) => `<thead><tr><th style="width:4%">م</th>${arr.map(x => `<th>${x}</th>`).join('')}</tr></thead>`;
+    const td = (v, cls = '') => `<td class="${cls}">${escapeHtml(String(v ?? '') || '—')}</td>`;
+    let title, head, rows;
+    if (tab === 'baptism') {
+      title = 'سجل المعمودية';
+      head = th(['رقم القيد', 'اسم الطفل', 'النوع', 'تاريخ الميلاد', 'تاريخ المعمودية', 'الأب', 'الأم', 'الإشبين', 'الكاهن المعمد']);
+      rows = filteredBaptisms.map((b, i) => `<tr><td>${i + 1}</td>${td(b.record_number)}${td(b.child_full_name, 'r')}${td(b.gender)}${td(b.dob)}${td(b.baptism_date)}${td(b.father_name, 'r')}${td(b.mother_name, 'r')}${td(b.godparent_name, 'r')}${td(b.priest_name, 'r')}</tr>`);
+    } else if (tab === 'deacons') {
+      title = 'سجل الشمامسة';
+      head = th(['رقم القيد', 'اسم الشماس', 'نوع القيد', 'الرتبة', 'تاريخ الرسامة', 'الأب الأسقف']);
+      rows = filteredOrdinations.map((o, i) => `<tr><td>${i + 1}</td>${td(o.record_number)}${td(o.deacon_full_name, 'r')}${td(o.action_type)}${td(o.deacon_rank)}${td(o.ordination_date)}${td(o.bishop_name, 'r')}</tr>`);
+    } else {
+      title = 'سجل خلو الموانع';
+      head = th(['التسلسل', 'الرقم القومي', 'الاسم', 'الحالة', 'الطرف الآخر', 'أب الاعتراف', 'تاريخ التحرير', 'الكاهن المصدر']);
+      rows = filteredClearances.map((c, i) => `<tr><td>${i + 1}</td>${td(c.record_number)}${td(c.national_id, 'm')}${td(c.full_name, 'r')}${td(c.marital_status)}${td(c.fiance_name, 'r')}${td(c.confession_father, 'r')}${td(c.issue_date)}${td(c.priest_name, 'r')}</tr>`);
+    }
+    const css = `@page{size:A4 landscape;margin:10mm}
+h1{text-align:center;font-size:20px;margin:6px 0 2px;color:#7a1c24}
+.sub{text-align:center;font-size:12px;font-weight:700;margin-bottom:8px;color:#444}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #333;padding:5px 6px;text-align:center;vertical-align:middle}
+th{background:#7a1c24;color:#fff;font-weight:900;font-size:13px}
+td.r{text-align:right;font-weight:700}td.m{font-family:monospace}
+tr:nth-child(even) td{background:#f6f1f1}`;
+    openPrintWindow(title, `<h1>${title}</h1><div class="sub">${escapeHtml(settings.church_name || '')} — العدد: ${rows.length} — ${new Date().toLocaleDateString('ar-EG')}</div><table>${head}<tbody>${rows.join('')}</tbody></table>`, css);
+  };
+
   return (
     <div className="space-y-4 text-xs" dir="rtl">
       <style>{`
@@ -500,53 +529,59 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
         }
       `}</style>
 
-      {/* التبويبات / الكروت داخل التوثيق */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 sm:inline-flex gap-2 border-b pb-3 font-bold print:hidden w-full sm:w-auto">
-        <button
-          type="button"
-          onClick={() => setTab('baptism')}
-          className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-            tab === 'baptism' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-800 hover:bg-gray-50'
-          }`}
-        >
-          <Droplets size={16} /> سجل وشهادات المعمودية ({baptisms.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('deacons')}
-          className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-            tab === 'deacons' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-800 hover:bg-gray-50'
-          }`}
-        >
-          <Award size={16} /> سجل وشهادات الشمامسة ({ordinations.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('clearance')}
-          className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-            tab === 'clearance' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-white border border-amber-300 text-amber-950 bg-amber-50/40 hover:bg-amber-50'
-          }`}
-        >
-          <ShieldCheck size={16} /> سجل وكارت خلو الموانع ({clearances.length})
-        </button>
+      {/* هيدر + تبويبات التوثيق */}
+      <div className="relative overflow-hidden rounded-3xl bg-linear-to-l from-[#7a1c24] via-[#8f2530] to-[#a8404b] text-white p-4 md:p-5 shadow-md print:hidden">
+        <div className="absolute -left-6 -bottom-8 text-[120px] opacity-10 leading-none select-none">📜</div>
+        <h3 className="text-base md:text-lg font-black relative">سجلات التوثيق الكنسي</h3>
+        <p className="text-xs text-white/80 font-bold relative">قيد المعمودية والشمامسة وخلو الموانع، مع استخراج الشهادات وطباعتها وطباعة السجل كاملاً.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3 relative">
+          {[
+            { id: 'baptism', icon: <Droplets size={20} />, label: 'سجل المعمودية', n: baptisms.length },
+            { id: 'deacons', icon: <Award size={20} />, label: 'سجل الشمامسة', n: ordinations.length },
+            { id: 'clearance', icon: <ShieldCheck size={20} />, label: 'كارت خلو الموانع', n: clearances.length }
+          ].map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex items-center gap-3 p-3 rounded-2xl text-right cursor-pointer transition border-2 ${
+                tab === t.id ? 'bg-white text-[#7a1c24] border-white shadow-lg scale-[1.02]' : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+              }`}
+            >
+              <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${tab === t.id ? 'bg-[#f9ecee]' : 'bg-white/15'}`}>{t.icon}</span>
+              <span className="flex-1">
+                <span className="block text-sm font-black">{t.label}</span>
+                <span className="block text-[11px] font-bold opacity-80">{t.n} سجل</span>
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* شريط البحث */}
-      <div className="relative print:hidden">
-        <Search size={16} className="absolute right-3.5 top-3 text-gray-400" />
-        <input
-          placeholder="بحث برقم التسلسل / القيد أو الرقم القومي أو الاسم..."
-          className="w-full pr-10 pl-4 py-2.5 bg-white border border-gray-200 rounded-2xl outline-none focus:border-[#7a1c24] shadow-2xs"
-          value={searchQ}
-          onChange={e => setSearchQ(e.target.value)}
-        />
+      {/* شريط البحث + طباعة السجل */}
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <div className="relative flex-1 min-w-[240px]">
+          <Search size={16} className="absolute right-3.5 top-3 text-gray-400" />
+          <input
+            placeholder="بحث برقم التسلسل / القيد أو الرقم القومي أو الاسم..."
+            className="w-full pr-10 pl-4 py-2.5 bg-white border border-gray-200 rounded-2xl outline-none focus:border-[#7a1c24] shadow-2xs"
+            value={searchQ}
+            onChange={e => setSearchQ(e.target.value)}
+          />
+        </div>
+        <span className="px-3 py-2 bg-[#f9ecee] text-[#7a1c24] rounded-xl font-black">
+          {tab === 'baptism' ? filteredBaptisms.length : tab === 'deacons' ? filteredOrdinations.length : filteredClearances.length} نتيجة
+        </span>
+        <button type="button" onClick={printRegister} className="px-4 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center gap-1.5 shadow cursor-pointer">
+          <Printer size={15} /> طباعة السجل (جدول PDF)
+        </button>
       </div>
 
       {/* 1. سجل المعمودية */}
       {tab === 'baptism' && (
         <div className="space-y-4 print:hidden">
           <form onSubmit={saveBaptism} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="text-sm font-black text-[#7a1c24]">🕊️ قيد معمودية جديدة واستخراج الشهادة</h3>
+            <h3 className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl text-sm font-black text-[#7a1c24]">🕊️ قيد معمودية جديدة واستخراج الشهادة</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <input required placeholder="اسم الطفل / الطفلة رباعي *" className="sm:col-span-2 p-2.5 border rounded-xl" value={bapForm.child_full_name} onChange={e => setBapForm({ ...bapForm, child_full_name: e.target.value })} />
               <input placeholder="اسم المعمودية (إن وجد)" className="p-2.5 border rounded-xl" value={bapForm.baptism_name} onChange={e => setBapForm({ ...bapForm, baptism_name: e.target.value })} />
@@ -572,30 +607,26 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
           </form>
 
           <div className="grid gap-2.5">
+            {filteredBaptisms.length === 0 && <div className="bg-white p-6 rounded-2xl border border-dashed text-center text-gray-400">لا توجد قيود معمودية مطابقة.</div>}
             {filteredBaptisms.map(b => (
-              <div key={b.id} className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shadow-2xs">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 bg-gray-900 text-white rounded font-black text-[10px]">قيد #{b.record_number}</span>
-                    <strong className="text-sm text-gray-900">{b.child_full_name}</strong>
-                    <span className="text-gray-500">({b.gender})</span>
+              <div key={b.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+                <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(b.child_full_name || '؟').trim().charAt(0)}</span>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-base text-gray-900">{b.child_full_name}</strong>
+                      <span className="px-2.5 py-0.5 bg-gray-900 text-white rounded-lg font-black text-[10px]">قيد #{b.record_number}</span>
+                      <span className="text-gray-500">({b.gender})</span>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5">
+                      <div><span className="block text-[10px] text-gray-400 font-black">الأب</span><span className="block text-gray-800 font-bold">{b.father_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الأم</span><span className="block text-gray-800 font-bold">{b.mother_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الإشبين</span><span className="block text-gray-800 font-bold">{b.godparent_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">تاريخ المعمودية</span><span className="block text-gray-800 font-bold">{b.baptism_date + (b.coptic_baptism_date ? ' (' + b.coptic_baptism_date + ')' : '') || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الكاهن المعمد</span><span className="block text-gray-800 font-bold">{b.priest_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">تاريخ الميلاد</span><span className="block text-gray-800 font-bold">{b.dob || '—'}</span></div>
+                    </div>
                   </div>
-                  <p className="text-gray-600">
-                    👨‍👦 الأب: {b.father_name} • 👩‍👦 الأم: {b.mother_name} • 🕯️ الإشبين: <strong>{b.godparent_name}</strong>
-                  </p>
-                  <p className="text-gray-400">📅 المعمودية: {b.baptism_date} ({b.coptic_baptism_date}) • ✝ المعمد: {b.priest_name}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => { setPrintBaptism(b); setShowDesignPanel(false); }}
-                    className="flex-1 sm:flex-initial px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Printer size={14} /> طباعة وتعديل الشهادة
-                  </button>
-                  <button type="button" onClick={() => deleteBaptism(b.id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer">
-                    <Trash2 size={15} />
-                  </button>
+                  <button type="button" onClick={() => { setPrintBaptism(b); setShowDesignPanel(false); }} className="flex-1 sm:flex-initial px-3.5 py-2 bg-[#f9ecee] hover:bg-[#f3dcdf] text-[#7a1c24] rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"><Printer size={14} /> طباعة وتعديل الشهادة</button>
+                  <button type="button" onClick={() => deleteBaptism(b.id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
                 </div>
               </div>
             ))}
@@ -607,10 +638,10 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
       {tab === 'deacons' && (
         <div className="space-y-4 print:hidden">
           <form onSubmit={saveOrdination} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="text-sm font-black text-[#7a1c24]">🕯️ قيد رشومات أو ترقية رتبة شماسية</h3>
+            <h3 className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl text-sm font-black text-[#7a1c24]">🕯️ قيد رشومات أو ترقية رتبة شماسية</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
-                className="p-2.5 border rounded-xl bg-blue-50/40"
+                className="p-2.5 border rounded-xl bg-gray-50"
                 value={ordForm.user_id}
                 onChange={e => {
                   const u = users.find(x => x.id === e.target.value);
@@ -648,7 +679,7 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <select className="p-2.5 border rounded-xl bg-purple-50/40" value={ordForm.deacon_rank} onChange={e => setOrdForm({ ...ordForm, deacon_rank: e.target.value })}>
+              <select className="p-2.5 border rounded-xl bg-gray-50" value={ordForm.deacon_rank} onChange={e => setOrdForm({ ...ordForm, deacon_rank: e.target.value })}>
                 {DEACON_RANKS.map((r, i) => <option key={i} value={r}>{r}</option>)}
               </select>
               <input required type="date" className="p-2.5 border rounded-xl" value={ordForm.ordination_date} onChange={e => setOrdForm({ ...ordForm, ordination_date: e.target.value })} />
@@ -661,27 +692,26 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
           </form>
 
           <div className="grid gap-2.5">
+            {filteredOrdinations.length === 0 && <div className="bg-white p-6 rounded-2xl border border-dashed text-center text-gray-400">لا توجد قيود شمامسة مطابقة.</div>}
             {filteredOrdinations.map(o => (
-              <div key={o.id} className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shadow-2xs">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 bg-gray-900 text-white rounded font-black text-[10px]">قيد #{o.record_number}</span>
-                    <strong className="text-sm text-gray-900">{o.deacon_full_name}</strong>
-                    <span className="px-2 py-0.5 bg-purple-100 text-purple-900 rounded font-bold text-[10px]">{o.action_type}: {o.deacon_rank}</span>
+              <div key={o.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+                <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(o.deacon_full_name || '؟').trim().charAt(0)}</span>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-base text-gray-900">{o.deacon_full_name}</strong>
+                      <span className="px-2.5 py-0.5 bg-gray-900 text-white rounded-lg font-black text-[10px]">قيد #{o.record_number}</span>
+                      <span className="px-2 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded-lg font-black text-[10px]">{o.action_type}: {o.deacon_rank}</span>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5">
+                      <div><span className="block text-[10px] text-gray-400 font-black">تاريخ الرسامة</span><span className="block text-gray-800 font-bold">{o.ordination_date + (o.coptic_ordination_date ? ' (' + o.coptic_ordination_date + ')' : '') || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">بيد الأب الأسقف</span><span className="block text-gray-800 font-bold">{o.bishop_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الرتبة</span><span className="block text-gray-800 font-bold">{o.deacon_rank || '—'}</span></div>
+                    </div>
                   </div>
-                  <p className="text-gray-500">📅 {o.ordination_date} ({o.coptic_ordination_date}) • ✝ بيد: <strong>{o.bishop_name}</strong></p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => { setPrintOrdination(o); setShowDesignPanel(false); }}
-                    className="flex-1 sm:flex-initial px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Printer size={14} /> طباعة وتعديل الشهادة
-                  </button>
-                  <button type="button" onClick={() => deleteOrdination(o.id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer">
-                    <Trash2 size={15} />
-                  </button>
+                  <button type="button" onClick={() => { setPrintOrdination(o); setShowDesignPanel(false); }} className="flex-1 sm:flex-initial px-3.5 py-2 bg-[#f9ecee] hover:bg-[#f3dcdf] text-[#7a1c24] rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"><Printer size={14} /> طباعة وتعديل الشهادة</button>
+                  <button type="button" onClick={() => deleteOrdination(o.id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
                 </div>
               </div>
             ))}
@@ -692,8 +722,8 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
       {/* 3. كارت وسجل خلو الموانع (تسلسل رقمي + الرقم القومي كمفتاح أساسي غير قابل للتغيير) */}
       {tab === 'clearance' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveClearance} className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-amber-300 space-y-3 font-bold shadow-sm">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <form onSubmit={saveClearance} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
+            <div className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl flex flex-wrap justify-between items-center gap-2">
               <div>
                 <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">
                   <ShieldCheck size={17} /> {editingClearanceNid ? `✏️ تعديل شهادة خلو موانع (الرقم القومي مقفل كمفتاح أساسي)` : '📜 إصدار قيد وشهادة خلو موانع (تسلسل رقمي + رقم البطاقة الشخصية كمفتاح أساسي)'}
@@ -714,8 +744,8 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
             </div>
 
             {!editingClearanceNid && users.length > 0 && (
-              <div className="bg-blue-50/50 p-2.5 rounded-2xl border border-blue-200">
-                <label className="block text-[10px] text-blue-950 mb-1">اختيار سريع من شعب الكنيسة لملء البيانات تلقائياً (اختياري):</label>
+              <div className="bg-[#f9ecee]/60 p-2.5 rounded-2xl border border-[#e8c9cd]">
+                <label className="block text-[10px] text-[#7a1c24] mb-1">اختيار سريع من شعب الكنيسة لملء البيانات تلقائياً (اختياري):</label>
                 <select
                   className="w-full p-2 border rounded-xl bg-white"
                   defaultValue=""
@@ -755,7 +785,7 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
                   readOnly={Boolean(editingClearanceNid)}
                   placeholder="14 رقم قومي..."
                   className={`w-full p-2.5 border rounded-xl font-black tracking-wider ${
-                    editingClearanceNid ? 'bg-gray-100 text-gray-600 cursor-not-allowed border-gray-300' : 'bg-amber-50/40 border-amber-300'
+                    editingClearanceNid ? 'bg-gray-100 text-gray-600 cursor-not-allowed border-gray-300' : 'bg-[#f9ecee]/50 border-[#e8c9cd]'
                   }`}
                   value={clearanceForm.national_id}
                   onChange={e => setClearanceForm({ ...clearanceForm, national_id: e.target.value.replace(/\D/g, '').slice(0, 14) })}
@@ -831,48 +861,27 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
               </div>
             ) : (
               filteredClearances.map(c => (
-                <div key={c.national_id} className="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 shadow-2xs">
-                  <div className="space-y-1">
+                <div key={c.national_id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+                <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-white flex items-center justify-center text-xl font-black shadow">{(c.full_name || '؟').trim().charAt(0)}</span>
+                  <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 bg-gray-900 text-white rounded font-black text-[10px]">
-                        تسلسل #{c.record_number}
-                      </span>
-                      <span className="px-2.5 py-0.5 bg-amber-100 text-amber-950 rounded font-black text-[10px] inline-flex items-center gap-1">
-                        <Lock size={10} /> بطاقة: {c.national_id}
-                      </span>
-                      <strong className="text-sm text-gray-900">{c.full_name}</strong>
+                      <strong className="text-base text-gray-900">{c.full_name}</strong>
+                      <span className="px-2.5 py-0.5 bg-gray-900 text-white rounded-lg font-black text-[10px]">تسلسل #{c.record_number}</span>
+                      <span className="px-2.5 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded-lg font-black text-[10px] inline-flex items-center gap-1"><Lock size={10} /> {c.national_id}</span>
                     </div>
-                    <p className="text-gray-600">
-                      💍 {c.marital_status} {c.fiance_name ? `• الطرف الآخر: ${c.fiance_name}` : ''} {c.confession_father ? `• أب الاعتراف: ${c.confession_father}` : ''}
-                    </p>
-                    <p className="text-gray-400">
-                      📅 التحرير: {c.issue_date} ({c.coptic_issue_date}) {c.priest_name ? `• ✝ ${c.priest_name}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => { setPrintClearance(c); setShowDesignPanel(false); }}
-                      className="px-3.5 py-2 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer size={14} /> طباعة الشهادة
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingClearanceNid(c.national_id);
-                        setClearanceForm({ ...emptyClearance, ...c });
-                      }}
-                      className="p-2 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer"
-                      title="تعديل البيانات (الرقم القومي غير قابل للتغيير)"
-                    >
-                      <Edit3 size={15} />
-                    </button>
-                    <button type="button" onClick={() => deleteClearance(c.national_id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer">
-                      <Trash2 size={15} />
-                    </button>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-1.5">
+                      <div><span className="block text-[10px] text-gray-400 font-black">الحالة</span><span className="block text-gray-800 font-bold">{c.marital_status || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الطرف الآخر</span><span className="block text-gray-800 font-bold">{c.fiance_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">أب الاعتراف</span><span className="block text-gray-800 font-bold">{c.confession_father || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">تاريخ التحرير</span><span className="block text-gray-800 font-bold">{c.issue_date + (c.coptic_issue_date ? ' (' + c.coptic_issue_date + ')' : '') || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الكاهن المصدر</span><span className="block text-gray-800 font-bold">{c.priest_name || '—'}</span></div><div><span className="block text-[10px] text-gray-400 font-black">الغرض</span><span className="block text-gray-800 font-bold">{c.purpose || '—'}</span></div>
+                    </div>
                   </div>
                 </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onClick={() => { setPrintClearance(c); setShowDesignPanel(false); }} className="px-3.5 py-2 bg-[#f9ecee] hover:bg-[#f3dcdf] text-[#7a1c24] rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"><Printer size={14} /> طباعة الشهادة</button>
+                    <button type="button" onClick={() => { setEditingClearanceNid(c.national_id); setClearanceForm({ ...emptyClearance, ...c }); }} className="p-2 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl cursor-pointer" title="تعديل البيانات (الرقم القومي غير قابل للتغيير)"><Edit3 size={15} /></button>
+                    <button type="button" onClick={() => deleteClearance(c.national_id)} className="p-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer"><Trash2 size={15} /></button>
+                  </div>
+              </div>
               ))
             )}
           </div>

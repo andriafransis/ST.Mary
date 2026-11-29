@@ -1815,16 +1815,16 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
   };
 
   const HUB_ACCENTS = {
-    service_hub: 'from-sky-500 to-blue-700',
-    confessions: 'from-[#7a1c24] to-[#b23a46]',
-    family_visitation: 'from-pink-500 to-rose-700',
-    event_invitations: 'from-fuchsia-500 to-purple-700',
-    certificates: 'from-amber-500 to-orange-600',
-    masses: 'from-indigo-500 to-indigo-800',
-    personal: 'from-teal-500 to-emerald-700',
-    cases: 'from-slate-500 to-slate-800',
-    edu_center: 'from-cyan-500 to-blue-800',
-    joseph_arimathea: 'from-gray-600 to-gray-900'
+    service_hub: 'from-[#7a1c24] to-[#a8404b]',
+    confessions: 'from-[#7a1c24] to-[#a8404b]',
+    family_visitation: 'from-[#7a1c24] to-[#a8404b]',
+    event_invitations: 'from-[#7a1c24] to-[#a8404b]',
+    certificates: 'from-[#7a1c24] to-[#a8404b]',
+    masses: 'from-[#7a1c24] to-[#a8404b]',
+    personal: 'from-[#7a1c24] to-[#a8404b]',
+    cases: 'from-[#7a1c24] to-[#a8404b]',
+    edu_center: 'from-[#7a1c24] to-[#a8404b]',
+    joseph_arimathea: 'from-[#7a1c24] to-[#a8404b]'
   };
 
   if (activeCard === 'hub') {
@@ -2078,7 +2078,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                     const tabKey = serviceTabMap[card.id];
                     return (
                       <button key={card.id} type="button" onClick={() => setActiveServiceCard(tabKey)} className="group relative overflow-hidden bg-white border border-gray-200 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24] transition flex flex-col justify-between gap-4 cursor-pointer">
-                        <span className="absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l from-sky-500 via-[#7a1c24] to-amber-400" />
+                        <span className="absolute top-0 right-0 left-0 h-1.5 bg-linear-to-l from-[#7a1c24] via-[#a8404b] to-[#d4a63a]" />
                         <div className="flex justify-between items-start w-full pt-1">
                           <span className="p-3 bg-linear-to-br from-[#7a1c24] to-[#b23a46] text-white rounded-2xl flex items-center gap-1 shadow-md group-hover:scale-105 transition">
                             {card.emoji && <span className="text-lg">{card.emoji}</span>}
@@ -2150,7 +2150,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
             { label: 'حجوزات قادمة', value: upcomingBookings, icon: '📌', tone: 'text-blue-800 bg-blue-50 border-blue-200' },
             { label: 'جلسات قادمة', value: upcomingSlots, icon: '📅', tone: 'text-emerald-800 bg-emerald-50 border-emerald-200' }
           ];
-          const menuAccent = { priest_conf_slots: 'from-blue-500 to-blue-700', priest_conf_list: 'from-[#7a1c24] to-[#b23a46]', priest_conf_visitations: 'from-amber-500 to-orange-600' };
+          const menuAccent = { priest_conf_slots: 'from-[#8a2630] to-[#b4505a]', priest_conf_list: 'from-[#7a1c24] to-[#b23a46]', priest_conf_visitations: 'from-[#94303a] to-[#bd6068]' };
 
           const confBackBtn = (
             <button type="button" onClick={() => setConfSubView('menu')} className="px-4 py-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl font-black text-sm shadow-sm cursor-pointer flex items-center gap-1.5">← رجوع لكروت الاعترافات</button>
@@ -2253,7 +2253,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               {confSubView === 'slots' && (
                 <div className="space-y-4">
                   {confBackBtn}
-                  {confBanner('📅','مواعيد الاعتراف','انشر جلسات الاعتراف وتابع الحجوزات لكل يوم','from-blue-600 via-blue-700 to-indigo-800',<><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confessionSlots.length} جلسة</span><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{upcomingBookings} حجز قادم</span></>)}
+                  {confBanner('📅','مواعيد الاعتراف','انشر جلسات الاعتراف وتابع الحجوزات لكل يوم','from-[#7a1c24] via-[#8f2530] to-[#a8404b]',<><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confessionSlots.length} جلسة</span><span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{upcomingBookings} حجز قادم</span></>)}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm">
                       <div className="flex justify-between items-center mb-3">
@@ -2414,7 +2414,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                           <span className={`absolute top-0 right-0 left-0 h-1.5 ${isOverdueConf ? 'bg-red-500' : note?.confession_status === 'منتظم' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
                           <div className="p-4 pt-5 space-y-2.5">
                             <div className="flex items-start gap-3">
-                              <span className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black text-white shadow ${isOutside ? 'bg-gradient-to-br from-purple-500 to-purple-700' : 'bg-gradient-to-br from-[#7a1c24] to-[#b23a46]'}`}>{(m.full_name || '؟').trim().charAt(0)}</span>
+                              <span className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black text-white shadow ${isOutside ? 'bg-gradient-to-br from-[#94303a] to-[#bd6068]' : 'bg-gradient-to-br from-[#7a1c24] to-[#b23a46]'}`}>{(m.full_name || '؟').trim().charAt(0)}</span>
                               <div className="min-w-0 flex-1">
                                 <strong className="text-base text-gray-900 block truncate">{m.full_name}</strong>
                                 <div className="flex flex-wrap gap-1 mt-1">
@@ -2550,7 +2550,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               {confSubView === 'visitations' && (
                 <div className="space-y-4">
                   {confBackBtn}
-                  {confBanner('🕊️','افتقاد المعترفين','سجّل زيارة أو اتصال أو رسالة، وتابع من تم افتقاده','from-amber-500 via-orange-500 to-orange-700',<span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confVisitations.length} افتقاد</span>)}
+                  {confBanner('🕊️','افتقاد المعترفين','سجّل زيارة أو اتصال أو رسالة، وتابع من تم افتقاده','from-[#7a1c24] via-[#8f2530] to-[#a8404b]',<span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black">{confVisitations.length} افتقاد</span>)}
                   <form onSubmit={e => handleSaveVisitation(e, 'افتقاد معترفين')} className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-3 font-bold">
                     <div className="grid md:grid-cols-4 gap-2">
                       <select className={fieldCls} value={visitForm.target_user_id} onChange={e => { const u = myConfessors.find(x => x.id === e.target.value); setVisitForm({ ...visitForm, target_user_id: e.target.value, target_name: u?.full_name || '' }); }}><option value="">-- اختر --</option>{myConfessors.map(m => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
@@ -2666,7 +2666,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
               <div key={m.id} className={`relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border shadow-sm flex justify-between items-center gap-3 ${m.is_available ? 'border-gray-200' : 'border-red-300 bg-red-50/40'}`}>
                 <span className={`absolute right-0 top-0 bottom-0 w-1.5 ${m.is_available ? (m.priest_role === 'كاهن شريك' ? 'bg-blue-500' : 'bg-amber-400') : 'bg-red-500'}`} />
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-indigo-500 to-indigo-800 text-2xl flex items-center justify-center shadow">⛪</span>
+                  <span className="w-12 h-12 shrink-0 rounded-2xl bg-linear-to-br from-[#7a1c24] to-[#a8404b] text-2xl flex items-center justify-center shadow">⛪</span>
                   <div className="min-w-0">
                     <strong className="text-base block truncate">{m.mass_name} — {m.church_name}</strong>
                     <div className="flex flex-wrap gap-1 my-1">

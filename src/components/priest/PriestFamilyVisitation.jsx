@@ -8,6 +8,7 @@ import {
   FileSpreadsheet, RotateCcw, UserCheck, ShieldCheck, AlertCircle,
   Building2, CheckSquare, Square, Layers, Filter
 } from 'lucide-react';
+import { openPrintWindow, escapeHtml } from '../../lib/printWindow';
 
 const MARITAL_STATUS_OPTIONS = ['متزوج', 'متزوجة', 'أعزب', 'آنسة', 'أرمل', 'أرملة', 'مطلق/ة'];
 const FAMILY_STATUS_OPTIONS = [
@@ -1236,7 +1237,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                 <ShieldCheck size={11} /> مربوط بالداتابيز
               </span>
             ) : (
-              <span className="px-2 py-0.5 bg-amber-100 text-amber-950 rounded text-[10px] font-black inline-flex items-center gap-1">
+              <span className="px-2 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded text-[10px] font-black inline-flex items-center gap-1">
                 <AlertCircle size={11} /> يمكنك الاختيار من الداتابيز أو التعديل بحرية
               </span>
             )}
@@ -1331,6 +1332,61 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
     );
   };
 
+  const printStreets = () => {
+    if (!streetPrintPages.length) { alert('لا توجد أسر مطابقة للطباعة.'); return; }
+    const e = (v) => escapeHtml(String(v ?? '').trim() || '—');
+    const pages = streetPrintPages.map((sp, pi) => {
+      const rows = sp.families.map((fam, idx) => {
+        const kids = Array.isArray(fam.children) ? fam.children : [];
+        const rels = Array.isArray(fam.relatives) ? fam.relatives : [];
+        const visits = Array.isArray(fam.visitations_log) ? fam.visitations_log : [];
+        const addr = fam.resolvedAddress || fam.address || fam.husband?.address || fam.wife?.address || '';
+        const phones = [fam.phone, fam.husband?.phone, fam.wife?.phone].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('<br>');
+        const unit = [fam.building_no ? `عمارة ${fam.building_no}` : '', fam.floor_no ? `دور ${fam.floor_no}` : '', fam.apartment_no ? `شقة ${fam.apartment_no}` : ''].filter(Boolean).join(' / ');
+        const people = [
+          fam.husband?.full_name ? `<b>الزوج:</b> ${escapeHtml(fam.husband.full_name)}` : '',
+          fam.wife?.full_name ? `<b>الزوجة:</b> ${escapeHtml(fam.wife.full_name)}` : '',
+          fam.father?.full_name ? `<b>الوالد:</b> ${escapeHtml(fam.father.full_name)}` : '',
+          fam.mother?.full_name ? `<b>الوالدة:</b> ${escapeHtml(fam.mother.full_name)}` : ''
+        ].filter(Boolean).join('<br>') || '—';
+        const kin = [...kids, ...rels].map(k => `• ${escapeHtml(k.kinship_role || 'الابن')}: ${escapeHtml(k.full_name || '')}`).join('<br>') || '—';
+        const last = visits[0] ? `${escapeHtml(visits[0].visit_date || '')}: ${escapeHtml(visits[0].summary || '')}` : escapeHtml(fam.notes || '');
+        return `<tr>
+<td>${idx + 1}</td>
+<td class="b">${e(unit)}${fam.sameBuildingCount > 1 ? `<div class="s">(${fam.sameBuildingCount} أسر بنفس العمارة)</div>` : ''}</td>
+<td class="r"><b>${e(fam.family_title)}</b></td>
+<td class="r">${people}</td>
+<td class="r">${kin}</td>
+<td class="r">${e(addr)}<div class="s">(${e(fam.housing_type || 'تمليك')})</div></td>
+<td class="m">${phones || '—'}</td>
+<td>${e(fam.family_status || 'مستقرة')}</td>
+<td class="r">${last || '&nbsp;'}</td>
+<td class="chk"><span class="box"></span> تم<br><span class="box"></span> لم يتم</td>
+</tr>`;
+      }).join('');
+      return `<section class="pg">
+<div class="top"><div><h1>كشف افتقاد الأسر</h1><div class="st">${escapeHtml(sp.pageTitle || '')}</div></div>
+<div class="meta"><div>الأب الكاهن: <b>${escapeHtml(priest?.full_name || '—')}</b></div><div>التاريخ: <b>${todayISO}</b></div><div>صفحة <b>${pi + 1}</b> من <b>${streetPrintPages.length}</b> • <b>${sp.families.length}</b> أسرة</div></div></div>
+<table><thead><tr><th style="width:3%">م</th><th style="width:9%">العمارة / الدور / الشقة</th><th style="width:11%">الأسرة</th><th style="width:15%">أفراد الأسرة</th><th style="width:14%">الأبناء والصلات</th><th style="width:15%">العنوان</th><th style="width:9%">التليفون</th><th style="width:6%">الحالة</th><th style="width:12%">آخر زيارة / ملاحظات</th><th style="width:6%">الافتقاد</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="foot"><span>توقيع الخادم: ....................</span><span>توقيع الأب الكاهن: ....................</span></div>
+</section>`;
+    }).join('');
+    const css = `@page{size:A4 landscape;margin:8mm}
+.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #7a1c24;padding-bottom:6px;margin-bottom:8px}
+h1{margin:0;font-size:20px;color:#7a1c24}.st{font-size:15px;font-weight:900;margin-top:2px}
+.meta{font-size:11px;line-height:1.6;text-align:left}
+table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
+th,td{border:1px solid #333;padding:4px 5px;vertical-align:top;text-align:center;word-wrap:break-word}
+th{background:#7a1c24;color:#fff;font-weight:900;font-size:11px;vertical-align:middle}
+td.r{text-align:right}td.b{font-weight:900}td.m{font-family:monospace;font-size:10px}
+.s{font-size:9px;color:#555;font-weight:700}
+td.chk{font-size:10px;text-align:right;white-space:nowrap}.box{display:inline-block;width:11px;height:11px;border:1.5px solid #000;vertical-align:middle;margin-left:3px}
+tr{page-break-inside:avoid}tbody tr:nth-child(even) td{background:#f7f2f2}
+.foot{display:flex;justify-content:space-between;margin-top:14px;font-size:11px;font-weight:700}`;
+    openPrintWindow('كشف افتقاد الأسر', pages, css);
+  };
+
   return (
     <div className="space-y-4 text-xs" dir="rtl">
       <style>{`
@@ -1354,74 +1410,48 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
       `}</style>
 
       {/* كارت الرأس + التاب المدمج داخله لاختيار المنطقة والشوارع والعمارات والبحث والطباعة */}
-      <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-2xs space-y-3 print:hidden">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <h3 className="text-sm sm:text-base font-black text-[#7a1c24] flex items-center gap-1.5">
-              <Users size={18} /> سجل افتقاد الأسر ({filteredRecords.length} أسرة • {streetPrintPages.length} شارع/صفحة)
-            </h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">
-              افتح تاب «تحديد المنطقة والشوارع» لتختار المنطقة والشارع والعمارة وتدوس بحث وتطبع، وكل شارع يخرج في صفحة مستقلة.
-            </p>
+      <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden print:hidden">
+        <div className="relative overflow-hidden bg-linear-to-l from-[#7a1c24] via-[#8f2530] to-[#a8404b] text-white p-4 md:p-5">
+          <div className="absolute -left-6 -bottom-8 text-[120px] opacity-10 leading-none select-none">🏠</div>
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base md:text-lg font-black flex items-center gap-2"><Users size={20} /> سجل افتقاد الأسر</h3>
+              <p className="text-xs text-white/80 font-bold mt-0.5">اختر المنطقة والشارع والعمارة ثم اطبع كشف مستقل لكل شارع، أو صدّر شيت إكسيل.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { l: 'أسرة', v: filteredRecords.length },
+                { l: 'شارع / صفحة', v: streetPrintPages.length },
+                { l: 'إجمالي الأسر', v: familiesList.length }
+              ].map(st => (
+                <div key={st.l} className="px-3.5 py-2 rounded-2xl bg-white/15 backdrop-blur text-center min-w-[84px]">
+                  <div className="text-xl font-black leading-none">{st.v}</div>
+                  <div className="text-[10px] font-bold opacity-85 mt-1">{st.l}</div>
+                </div>
+              ))}
+            </div>
           </div>
+        </div>
 
+        <div className="p-4 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-3">
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={clearingAll}
-              onClick={handleClearAllFamilies}
-              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 rounded-xl font-black flex items-center gap-1 cursor-pointer"
-            >
-              <RotateCcw size={14} /> {clearingAll ? 'جاري المسح...' : 'مسح الأسر والبدء من جديد'}
-            </button>
-            <button
-              type="button"
-              onClick={loadData}
-              className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-black flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw size={14} /> تحديث
-            </button>
-            <button
-              type="button"
-              onClick={handleExportExcelSheet}
-              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer"
-            >
-              <FileSpreadsheet size={14} /> تصدير شيت إكسيل
-            </button>
-            <button
-              type="button"
-              onClick={toggleScopeTab}
-              className={`px-3.5 py-2 rounded-xl font-black flex items-center gap-1.5 cursor-pointer transition ${
-                showScopeTab || appliedScope
-                  ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : 'bg-slate-800 hover:bg-slate-900 text-white'
-              }`}
-            >
-              <Filter size={14} />
-              <span>تحديد المنطقة والشوارع والطباعة</span>
-              {showScopeTab ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer"
-              title="طباعة النتائج الظاهرة حالياً"
-            >
-              <Printer size={14} /> طباعة
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingSavedId(null);
-                setForm(emptyFamilyForm);
-                setMemberFilterQ('');
-                setSelectedMemberDbUserId('');
-                setShowForm(true);
-              }}
-              className="px-4 py-2 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer"
-            >
+            <button type="button" onClick={() => { setEditingSavedId(null); setForm(emptyFamilyForm); setMemberFilterQ(''); setSelectedMemberDbUserId(''); setShowForm(true); }} className="px-4 py-2.5 bg-linear-to-l from-[#7a1c24] to-[#a02a35] hover:opacity-90 text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer shadow-md">
               <Plus size={15} /> إضافة أسرة
             </button>
+            <button type="button" onClick={toggleScopeTab} className={`px-3.5 py-2.5 rounded-xl font-black flex items-center gap-1.5 cursor-pointer transition border ${showScopeTab || appliedScope ? 'bg-[#f9ecee] text-[#7a1c24] border-[#7a1c24]' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'}`}>
+              <Filter size={14} /> تحديد المنطقة والشوارع {appliedScope ? '(مفعّل)' : ''} {showScopeTab ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+            <button type="button" onClick={printStreets} className="px-3.5 py-2.5 bg-gray-900 hover:bg-black text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer" title="كشف مستقل لكل شارع بخانة متابعة الافتقاد والتوقيع">
+              <Printer size={14} /> طباعة كشف الافتقاد
+            </button>
+            <button type="button" onClick={handleExportExcelSheet} className="px-3.5 py-2.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 rounded-xl font-black flex items-center gap-1.5 cursor-pointer">
+              <FileSpreadsheet size={14} /> شيت إكسيل
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={loadData} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-black flex items-center gap-1 cursor-pointer"><RefreshCw size={14} /> تحديث</button>
+            <button type="button" disabled={clearingAll} onClick={handleClearAllFamilies} className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 rounded-xl font-black flex items-center gap-1 cursor-pointer"><RotateCcw size={14} /> {clearingAll ? 'جاري المسح...' : 'مسح الأسر'}</button>
           </div>
         </div>
 
@@ -1514,7 +1544,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                           <span className="truncate">{st.streetLabel}</span>
                         </span>
                         <span className={`px-1.5 py-0.5 rounded text-[10px] shrink-0 ${
-                          checked ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-950'
+                          checked ? 'bg-white/20 text-white' : 'bg-[#f9ecee] text-[#7a1c24]'
                         }`}>
                           {st.familiesCount}
                         </span>
@@ -1528,14 +1558,14 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
             {/* 3. اختيار عمارات محددة داخل الشوارع المختارة */}
             <div className="space-y-2">
               <div className="flex flex-wrap justify-between items-center gap-2">
-                <strong className="text-xs font-black text-blue-950 flex items-center gap-1">
+                <strong className="text-xs font-black text-[#7a1c24] flex items-center gap-1">
                   <Building2 size={14} /> ③ العمارات (اختياري — لو تركته فارغاً يجلب كل عمارات الشوارع المختارة):
                 </strong>
                 {draftBuildingKeys.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setDraftBuildingKeys([])}
-                    className="px-2.5 py-1 bg-white border border-blue-200 text-blue-950 rounded-lg text-[11px] cursor-pointer"
+                    className="px-2.5 py-1 bg-white border border-[#e8c9cd] text-[#7a1c24] rounded-lg text-[11px] cursor-pointer"
                   >
                     كل العمارات ({draftBuildingKeys.length} محدد)
                   </button>
@@ -1555,8 +1585,8 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                         onClick={() => toggleDraftBuilding(b.compositeKey)}
                         className={`px-3 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition ${
                           checked
-                            ? 'bg-blue-700 text-white border-blue-700'
-                            : 'bg-white text-gray-800 border-gray-200 hover:border-blue-400'
+                            ? 'bg-[#7a1c24] text-white border-[#7a1c24]'
+                            : 'bg-white text-gray-800 border-gray-200 hover:border-[#7a1c24]/50'
                         }`}
                       >
                         {checked ? '✓ ' : ''}{b.buildingLabel} • {b.streetLabel} ({b.familiesCount})
@@ -1580,24 +1610,25 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                 type="button"
                 onClick={() => {
                   handleSearchScope();
-                  setTimeout(() => window.print(), 120);
+                  setTimeout(() => printStreets(), 350);
                 }}
-                className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 bg-gray-900 hover:bg-black text-white rounded-xl font-black flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer size={14} /> بحث وطباعة النتائج
               </button>
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* شريط البحث السريع والحالة الأسرية */}
-      <div className="bg-white p-3.5 rounded-2xl border border-gray-200 flex flex-col sm:flex-row gap-2.5 print:hidden">
+      <div className="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm flex flex-col sm:flex-row gap-2.5 print:hidden">
         <div className="relative flex-1">
           <Search size={15} className="absolute right-3 top-2.5 text-gray-400" />
           <input
             placeholder="بحث بالاسم، الصلة، الأبناء، الشارع، العمارة، أو العنوان..."
-            className="w-full pr-9 pl-3 py-2 bg-[#fbfaf7] border rounded-xl outline-none focus:border-[#7a1c24]"
+            className="w-full pr-9 pl-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-[#7a1c24] font-bold"
             value={searchQ}
             onChange={e => setSearchQ(e.target.value)}
           />
@@ -1664,19 +1695,20 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
               return (
                 <div
                   key={fam.id}
-                  className={`bg-white rounded-2xl border transition-all ${
+                  className={`relative overflow-hidden bg-white rounded-2xl border transition-all ${
                     isExpanded
-                      ? 'md:col-span-2 lg:col-span-3 border-[#7a1c24] shadow-md p-4 space-y-3'
-                      : 'border-gray-200 hover:border-[#7a1c24]/50 shadow-2xs p-3 space-y-2'
+                      ? 'md:col-span-2 lg:col-span-3 border-[#7a1c24] shadow-lg p-4 pr-5 space-y-3'
+                      : 'border-gray-200 hover:border-[#7a1c24]/60 hover:shadow-lg hover:-translate-y-0.5 shadow-sm p-3.5 pr-5 space-y-2'
                   }`}
                 >
+                  <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                   <div
                     onClick={() => toggleCardExpand(fam.id)}
                     className="flex items-center justify-between gap-2 cursor-pointer select-none"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1 mb-1">
-                        <span className="px-1.5 py-0.5 bg-amber-100 text-amber-950 rounded text-[9px] font-black">
+                        <span className="px-1.5 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded text-[9px] font-black">
                           {fam.family_status}
                         </span>
                         {fam.street_page_title && (
@@ -1688,7 +1720,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                           🕊️ {visits.length}
                         </span>
                         {(kids.length + rels.length) > 0 && (
-                          <span className="px-1.5 py-0.5 bg-sky-100 text-sky-950 rounded text-[9px] font-black">
+                          <span className="px-1.5 py-0.5 bg-gray-100 text-gray-800 rounded text-[9px] font-black">
                             <UserCheck size={10} className="inline ml-0.5" /> {kids.length + rels.length} صلة
                           </span>
                         )}
@@ -1742,7 +1774,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                               setLinkSearchQ('');
                               setLinkRoleChoice('الابن');
                             }}
-                            className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 rounded-xl font-black inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-white hover:bg-[#f9ecee] text-[#7a1c24] border border-[#e8c9cd] rounded-xl font-black inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Link2 size={13} /> ربط شخص وتحديد صلته
                           </button>
@@ -1756,7 +1788,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                           <button
                             type="button"
                             onClick={() => openEditFamily(fam)}
-                            className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl font-black inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-[#f9ecee] hover:bg-[#f3dcdf] text-[#7a1c24] rounded-xl font-black inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Edit3 size={13} /> تعديل
                           </button>
@@ -1823,7 +1855,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                                           setEditingRelationKey(relKey);
                                           setEditingRelationRole(rel.kinship_role || 'الابن');
                                         }}
-                                        className="px-1.5 py-0.5 bg-amber-100 text-amber-950 rounded text-[9px] cursor-pointer"
+                                        className="px-1.5 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded text-[9px] cursor-pointer"
                                       >
                                         تعديل الصلة
                                       </button>
@@ -1851,12 +1883,12 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                       </div>
 
                       {kids.length > 0 && (
-                        <div className="bg-blue-50/40 p-3 rounded-2xl border border-blue-200 space-y-1.5">
-                          <strong className="text-[11px] text-blue-950 block">👶 الأبناء / الأفراد المرتبطون ({kids.length}):</strong>
+                        <div className="bg-[#f9ecee]/50 p-3 rounded-2xl border border-[#e8c9cd] space-y-1.5">
+                          <strong className="text-[11px] text-[#7a1c24] block">👶 الأبناء / الأفراد المرتبطون ({kids.length}):</strong>
                           <div className="grid sm:grid-cols-2 gap-1.5">
                             {kids.map((k, idx) => (
                               <div key={idx} className="bg-white p-2 rounded-xl border text-[11px] flex flex-wrap gap-x-3 gap-y-0.5 items-center">
-                                <span className="px-1.5 py-0.5 bg-amber-100 text-amber-950 rounded text-[9px] font-black">
+                                <span className="px-1.5 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded text-[9px] font-black">
                                   {k.kinship_role || 'الابن'}
                                 </span>
                                 <strong className="text-gray-900">{k.full_name}</strong>
@@ -2077,8 +2109,8 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
               </button>
             </div>
 
-            <div className="bg-blue-50/60 p-3 rounded-2xl border border-blue-200 space-y-2">
-              <label className="text-[11px] text-blue-950 font-black block">
+            <div className="bg-blue-50/60 p-3 rounded-2xl border border-[#e8c9cd] space-y-2">
+              <label className="text-[11px] text-[#7a1c24] font-black block">
                 🔍 استيراد سريع من قاعدة بيانات الكنيسة (اختياري):
               </label>
               <input
@@ -2282,7 +2314,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
                         className="bg-white p-2 rounded-xl border flex justify-between items-center gap-2 text-xs"
                       >
                         <div>
-                          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-950 rounded text-[10px] font-black ml-1.5">
+                          <span className="px-1.5 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded text-[10px] font-black ml-1.5">
                             {child.kinship_role || 'الابن'}
                           </span>
                           <strong className="text-gray-900">{child.full_name}</strong>
@@ -2375,8 +2407,8 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
             </div>
 
             {(selectedFamily.children || []).length > 0 && (
-              <div className="bg-blue-50/40 p-3 rounded-2xl border border-blue-200 space-y-1.5">
-                <strong className="text-xs text-blue-950 block">👶 الأبناء ({selectedFamily.children.length}):</strong>
+              <div className="bg-[#f9ecee]/50 p-3 rounded-2xl border border-[#e8c9cd] space-y-1.5">
+                <strong className="text-xs text-[#7a1c24] block">👶 الأبناء ({selectedFamily.children.length}):</strong>
                 {selectedFamily.children.map((c, idx) => (
                   <div key={idx} className="bg-white p-2 rounded-xl border text-xs">
                     <strong>{c.kinship_role || 'الابن'}: {c.full_name}</strong> {c.dob ? `• 🎂 ${c.dob} (${calcAge(c.dob)})` : ''} {c.phone ? `• 📞 ${c.phone}` : ''}

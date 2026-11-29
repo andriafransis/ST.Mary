@@ -280,3 +280,10 @@ table thead th { text-align: center !important; font-weight: 900 !important; fon
 
 /* modals */
 .priest-skin .fixed.inset-0 > div { box-shadow: 0 25px 60px rgba(0,0,0,.25); }
+
+/* unify cool/loud hues inside priest area to warm burgundy tints */
+.priest-skin [class*="bg-purple-"], .priest-skin [class*="bg-indigo-"], .priest-skin [class*="bg-fuchsia-"], .priest-skin [class*="bg-violet-"] { background-color: #f9ecee !important; }
+.priest-skin [class*="bg-indigo-700"], .priest-skin [class*="bg-purple-700"] { background-color: #7a1c24 !important; }
+.priest-skin [class*="text-purple-"], .priest-skin [class*="text-indigo-"], .priest-skin [class*="text-fuchsia-"], .priest-skin [class*="text-violet-"] { color: #7a1c24 !important; }
+.priest-skin [class*="bg-indigo-700"], .priest-skin [class*="bg-purple-700"] { color: #fff !important; }
+.priest-skin [class*="border-purple-"], .priest-skin [class*="border-indigo-"], .priest-skin [class*="border-fuchsia-"], .priest-skin [class*="border-violet-"] { border-color: #e8c9cd !important; }
