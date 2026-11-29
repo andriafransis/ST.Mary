@@ -393,6 +393,12 @@ export default function UserFormModal({
     ...(Array.isArray(services) ? services : []).map(s => s.stage_name).filter(Boolean)
   ])];
 
+  // خانة "الخدمة" للمخدوم: أسماء الخدمات بس (من غير السنين)، ومعاها القيمة الحالية لو قديمة عشان ما تتمسحش
+  const memberServiceOptions = [...new Set([
+    ...(Array.isArray(effectiveGroups) ? effectiveGroups : []).filter(g => g?.has_classes !== false).map(g => g.group_name).filter(Boolean),
+    ...(formData?.detailed_stage && !String(formData.detailed_stage).includes(',') ? [formData.detailed_stage] : [])
+  ])];
+
   const servantServicesList = [...new Set([
     ...(Array.isArray(availableServantServices) ? availableServantServices : []),
     ...allGroupStagesFlat
@@ -1219,7 +1225,7 @@ export default function UserFormModal({
               {engagementMode === 'specific_service' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label className="block mb-1">① المرحلة / الخدمة</label>
+                    <label className="block mb-1">① الخدمة</label>
                     <select
                       className="w-full p-2.5 border rounded-xl bg-amber-50/40"
                       value={formData.detailed_stage || ''}
@@ -1234,13 +1240,13 @@ export default function UserFormModal({
                         });
                       }}
                     >
-                      <option value="">-- اختر المرحلة أو الخدمة --</option>
-                      {allGroupStagesFlat.length === 0 && <option value="" disabled>لا توجد خدمات مضافة بعد</option>}
-                      {allGroupStagesFlat.map((st, i) => <option key={i} value={st}>{st}</option>)}
+                      <option value="">-- اختر الخدمة --</option>
+                      {memberServiceOptions.length === 0 && <option value="" disabled>لا توجد خدمات مضافة بعد</option>}
+                      {memberServiceOptions.map((st, i) => <option key={i} value={st}>{st}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block mb-1">② السنة الدراسية / الفصل التابع للمرحلة</label>
+                    <label className="block mb-1">② السنة الدراسية / الفصل التابع للخدمة</label>
                     <select
                       className="w-full p-2.5 border rounded-xl bg-white"
                       value={formData.assigned_class || ''}
