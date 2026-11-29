@@ -31,17 +31,50 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   const userPerms = currentUser?.permissions || {};
   const screenPerms = userPerms.screen_permissions?.trips_office || {};
 
-  const canAddTrips =
-    isAdmin ||
+  const isPriestUser = currentUser?.role === 'priest';
+  const splitL = (v) => String(v || '').split(/[،,]/).map(x => x.trim()).filter(Boolean);
+  // خدمات أمين الخدمة (اللي هو مسؤول عنها)
+  const headServices = currentUser?.role === 'head_servant'
+    ? [...new Set([
+        ...splitL(currentUser?.detailed_stage),
+        ...splitL(currentUser?.service_stage),
+        ...splitL(currentUser?.assigned_class),
+        ...(Array.isArray(userPerms.extra_services) ? userPerms.extra_services : [])
+      ])]
+    : [];
+  const normSrv = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  const isMyService = (name) => {
+    const n = normSrv(name);
+    return n.length >= 2 && headServices.some(h => normSrv(h) === n || (n.length >= 3 && normSrv(h).includes(n)) || (normSrv(h).length >= 3 && n.includes(normSrv(h))));
+  };
+
+  // رحلات المكتب العام: الأدمن + الأب الكاهن + الخادم المسؤول عن الرحلات
+  const canAddOfficeTrips =
+    isAdmin || isPriestUser ||
     Boolean(screenPerms.add) ||
     Boolean(userPerms.manage_trips && screenPerms.add !== false);
+  // رحلات الخدمات: الأدمن + الأب الكاهن + أمين الخدمة (لخدمته فقط)
+  const canAddServiceTrips = isAdmin || isPriestUser || headServices.length > 0;
+  const allowedServices = (isAdmin || isPriestUser) ? null : headServices;
 
-  const canEditTrips =
-    isAdmin ||
+  const canAddTrips = canAddOfficeTrips || canAddServiceTrips;
+
+  const canEditOffice =
+    isAdmin || isPriestUser ||
     Boolean(screenPerms.edit) ||
     Boolean(userPerms.manage_trips && screenPerms.edit !== false);
 
-  const canDeleteTrips = Boolean(isAdmin || screenPerms.delete);
+  const canEditTrips = canEditOffice || canAddServiceTrips;
+  const canDeleteTrips = Boolean(isAdmin || isPriestUser || screenPerms.delete || headServices.length > 0);
+
+  // هل أقدر أعدّل/أحذف الرحلة دي بالذات؟
+  const canManageTrip = (t, action = 'edit') => {
+    const info = getTripSourceInfo(t);
+    if (info.isGeneral) {
+      return action === 'delete' ? Boolean(isAdmin || isPriestUser || screenPerms.delete) : canEditOffice;
+    }
+    return Boolean(isAdmin || isPriestUser || isMyService(info.serviceName));
+  };
 
   const [editingId, setEditingId] = useState(null);
   const [viewBusTrip, setViewBusTrip] = useState(null);
@@ -97,7 +130,10 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       supabase.from('church_trips').select('*').order('trip_date', { ascending: true }),
       supabase.from('trip_registrations').select('*').order('created_at', { ascending: false })
     ]);
-    if (tr.data) setTrips(tr.data);
+    if (tr.data) {
+      const seeAll = isAdmin || isPriestUser || canEditOffice;
+      setTrips(seeAll ? tr.data : tr.data.filter(t => { const i = getTripSourceInfo(t); return i.isGeneral || isMyService(i.serviceName); }));
+    }
     if (reg.data) setRegistrations(reg.data);
   };
 
@@ -184,6 +220,19 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     }
 
     const srcInfo = getTripSourceInfo(form);
+    if (srcInfo.isGeneral && !canAddOfficeTrips) {
+      return alert('🔒 رحلات المكتب العام يضيفها الأب الكاهن أو الخادم المسؤول عن الرحلات فقط.');
+    }
+    if (!srcInfo.isGeneral) {
+      if (!canAddServiceTrips) return alert('🔒 رحلات الخدمات يضيفها الأب الكاهن أو أمين الخدمة فقط.');
+      if (allowedServices && !isMyService(srcInfo.serviceName)) {
+        return alert('🔒 تقدر تضيف رحلات للخدمة المسؤول عنها بس.');
+      }
+    }
+    if (editingId) {
+      const orig = trips.find(x => x.id === editingId);
+      if (orig && !canManageTrip(orig, 'edit')) return alert('🔒 مفيش صلاحية تعدّل الرحلة دي.');
+    }
     const busesClean = normalizeBuses(form.bus_seats);
     const isDayUse = stayMode === 'day_use';
     const payload = {
@@ -352,7 +401,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   };
 
   const deleteTrip = async (t) => {
-    if (!canDeleteTrips) return alert('🔒 غير مصرح لك بحذف الرحلات.');
+    if (!canManageTrip(t, 'delete')) return alert('🔒 غير مصرح لك بحذف هذه الرحلة.');
     if (!confirm(`حذف رحلة "${t.title}" نهائياً؟`)) return;
     const { data: gone, error } = await supabase.from('church_trips').delete().eq('id', t.id).select('id');
     if (error) return alert('تعذر الحذف: ' + error.message);
@@ -389,8 +438,8 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     setForm({
       ...emptyForm,
       trip_category: defaultCategory,
-      source_type: 'general_office',
-      target_service: 'مكتب الرحلات العام',
+      source_type: canAddOfficeTrips ? 'general_office' : 'church_service',
+      target_service: canAddOfficeTrips ? 'مكتب الرحلات العام' : (headServices[0] || ''),
       days_count: defaultMode === 'overnight' ? 2 : 1,
       bus_seats: [createNewBus(1, 'الأتوبيس الأول')]
     });
@@ -398,7 +447,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   };
 
   const openEditTrip = (t) => {
-    if (!canEditTrips) {
+    if (!canManageTrip(t, 'edit')) {
       alert('🔒 غير مصرح لك بتعديل بيانات الرحلات.');
       return;
     }
@@ -670,6 +719,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             isViewMode={false}
             tripObj={toManagerTrip(form)}
             onChangeTripSource={(src) => setForm(prev => ({ ...prev, ...src }))}
+            sourceRules={{ allowOffice: canAddOfficeTrips, allowService: canAddServiceTrips, allowedServices }}
             localUsers={users}
             priest={currentUser}
             todayISO={todayISO}
@@ -808,7 +858,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                         <Printer size={16} /> طباعة
                       </button>
 
-                      {canEditTrips && (
+                      {canManageTrip(t, 'edit') && (
                         <>
                           <button type="button" onClick={() => openEditTrip(t)} className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer" title="تعديل">
                             <Edit3 size={15} />
@@ -818,7 +868,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                           </button>
                         </>
                       )}
-                      {canDeleteTrips && (
+                      {canManageTrip(t, 'delete') && (
                         <button type="button" onClick={() => deleteTrip(t)} className="p-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl cursor-pointer" title="حذف">
                           <Trash2 size={15} />
                         </button>

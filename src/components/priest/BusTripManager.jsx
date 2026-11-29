@@ -158,7 +158,10 @@ export const syncTripPaymentsTable = async (scheduleId, busesList, priestId, tod
   }
 };
 
-export function TripSourceSelector({ tripObj = {}, onChangeSource }) {
+export function TripSourceSelector({ tripObj = {}, onChangeSource, rules = null }) {
+  const allowOffice = rules ? rules.allowOffice !== false : true;
+  const allowService = rules ? rules.allowService !== false : true;
+  const allowedServices = rules && Array.isArray(rules.allowedServices) ? rules.allowedServices : null;
   const info = getTripSourceInfo(tripObj);
 
   const handleSelectMode = (mode) => {
@@ -171,7 +174,7 @@ export function TripSourceSelector({ tripObj = {}, onChangeSource }) {
     } else {
       onChangeSource({
         source_type: 'church_service',
-        target_service: info.isGeneral ? '' : info.serviceName
+        target_service: info.isGeneral ? (allowedServices?.[0] || '') : info.serviceName
       });
     }
   };
@@ -196,7 +199,7 @@ export function TripSourceSelector({ tripObj = {}, onChangeSource }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {TRIP_SOURCE_TYPES.map(st => {
+        {TRIP_SOURCE_TYPES.filter(st => (st.id === 'general_office' ? allowOffice : allowService)).map(st => {
           const active = (st.id === 'general_office') === info.isGeneral;
           return (
             <button
@@ -218,13 +221,24 @@ export function TripSourceSelector({ tripObj = {}, onChangeSource }) {
       {!info.isGeneral && (
         <div>
           <label className="block text-xs text-slate-700 font-bold mb-1">اسم الخدمة التابعة لها الرحلة:</label>
-          <input
-            type="text"
-            placeholder="مثال: خدمة الشباب / خدمة الأسرة / خدمة إعدادي / خدمة ابتدائي..."
-            className="w-full p-2 border rounded-xl bg-white text-xs md:text-sm font-bold"
-            value={info.serviceName}
-            onChange={e => handleServiceInput(e.target.value)}
-          />
+          {allowedServices ? (
+            <select
+              className="w-full p-2 border rounded-xl bg-white text-xs md:text-sm font-bold"
+              value={info.serviceName}
+              onChange={e => handleServiceInput(e.target.value)}
+            >
+              <option value="">-- اختر خدمتك --</option>
+              {allowedServices.map(sv => <option key={sv} value={sv}>{sv}</option>)}
+            </select>
+          ) : (
+            <input
+              type="text"
+              placeholder="اكتب اسم الخدمة زي ما هو متسجل في الخدمات"
+              className="w-full p-2 border rounded-xl bg-white text-xs md:text-sm font-bold"
+              value={info.serviceName}
+              onChange={e => handleServiceInput(e.target.value)}
+            />
+          )}
         </div>
       )}
     </div>
@@ -237,6 +251,7 @@ export function BusVisualizerSection({
   isViewMode = false,
   tripObj = null,
   onChangeTripSource = null,
+  sourceRules = null,
   localUsers = [],
   priest,
   todayISO,
@@ -427,7 +442,7 @@ export function BusVisualizerSection({
   return (
     <div className="bg-slate-50 border-2 border-slate-300 rounded-3xl p-4 space-y-4">
       {onChangeTripSource && (
-        <TripSourceSelector tripObj={tripObj || {}} onChangeSource={onChangeTripSource} />
+        <TripSourceSelector tripObj={tripObj || {}} onChangeSource={onChangeTripSource} rules={sourceRules} />
       )}
 
       <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">

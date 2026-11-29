@@ -1307,6 +1307,7 @@ function AppInner() {
   const canAccessTripsOffice =
     isAdmin ||
     isPriest ||
+    currentUser.role === 'head_servant' ||
     allowed.has('trips_office') ||
     tripsAccess.view ||
     Boolean(currentUser.permissions?.manage_trips);
