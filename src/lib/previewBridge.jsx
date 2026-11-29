@@ -1,11 +1,9 @@
 import PublicPage from '../pages/PublicPage';
-import { applyDraftDeviceLayout } from './deviceLayout';
+import { applyDraftDeviceLayout, isPreviewMode } from './deviceLayout';
 import { applyDraftServiceCards } from './serviceCards';
 
 // وضع المعاينة الحيّة: الصفحة العامة داخل إطار في محرر الأدمن، بتستقبل المسودة بدون حفظ.
-export const isPreviewMode = () => {
-  try { return new URLSearchParams(window.location.search).get('pp_preview') === '1'; } catch { return false; }
-};
+export { isPreviewMode };
 
 if (typeof window !== 'undefined' && isPreviewMode()) {
   window.addEventListener('message', (e) => {

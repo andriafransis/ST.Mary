@@ -483,6 +483,26 @@ function AppInner() {
     );
   }, [currentUser, unreadSystemNotifications]);
 
+  // رد الكاهن على رحلة مقترحة: يتبلّغ مدير الرحلة، وبعدها هو اللي ينشر للشعب
+  const handleTripDecision = async (notif, approved) => {
+    if (!notif?.id) return;
+    try {
+      const { data: trip } = await supabase.from('church_trips').select('id,title,manager_id').eq('id', notif.reference_id).maybeSingle();
+      const title = trip?.title || 'الرحلة';
+      if (trip?.manager_id && String(trip.manager_id) !== String(currentUser?.id)) {
+        await supabase.from('church_notifications').insert([{
+          user_id: trip.manager_id,
+          title: approved ? `✅ الكاهن وافق على رحلة: ${title}` : `❌ الكاهن لم يوافق على رحلة: ${title}`,
+          message: approved ? 'اعمل «نشر للشعب» من مكتب الرحلات عشان تظهر في الصفحة العامة.' : 'الرحلة فضلت عندك مقترحة ومخفية عن الشعب.',
+          type: 'trip_proposal_result', reference_id: notif.reference_id, is_read: false
+        }]);
+      }
+      // باقي الآباء: اقفل نفس الاقتراح
+      await supabase.from('church_notifications').update({ is_read: true }).eq('type', 'trip_proposal').eq('reference_id', notif.reference_id);
+      setUnreadSystemNotifications(prev => prev.filter(n => !(n.type === 'trip_proposal' && n.reference_id === notif.reference_id)));
+    } catch { /* ignore */ }
+  };
+
   const handleMarkNotificationRead = async (notifId) => {
     if (!notifId) return;
     setUnreadSystemNotifications(prev => prev.filter(n => n.id !== notifId));
@@ -1659,6 +1679,12 @@ function AppInner() {
                                     </p>
                                   )}
                                   <div className="flex items-center justify-end gap-1.5 pt-1">
+                                    {sp.type === 'trip_proposal' && (
+                                      <>
+                                        <button type="button" onClick={() => handleTripDecision(sp, true)} className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-black cursor-pointer">✅ موافقة</button>
+                                        <button type="button" onClick={() => handleTripDecision(sp, false)} className="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-[10px] font-black cursor-pointer">❌ رفض</button>
+                                      </>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() => handleMarkNotificationRead(sp.id)}

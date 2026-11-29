@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown, Eye, EyeOff, Save, RotateCcw, Smartphone, Monitor, Upload, Plus, Trash2 } from 'lucide-react';
 import { useServiceCards, saveServiceCards } from '../../lib/serviceCards';
-import { useDeviceLayout, saveDeviceLayout, EMPTY_BG, EMPTY_CARD, bgStyle } from '../../lib/deviceLayout';
+import { useDeviceLayout, saveDeviceLayout, EMPTY_BG, EMPTY_CARD, bgStyle, defaultCardColors } from '../../lib/deviceLayout';
 import MobileNavEditor from './MobileNavEditor';
 import LiveStreamEditor from './LiveStreamEditor';
 import { uploadChurchMedia } from '../../lib/mediaUpload';
@@ -43,12 +43,24 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
   const [sc, setSc] = useState(savedShared);
   const shared = sc;
   const [form, setForm] = useState({ icon: '📌', title: '', url: '' });
+  const [sub, setSub] = useState('home');
+  const [sel, setSel] = useState('');
   useEffect(() => { setSc(savedShared); }, [savedShared]);
   const [all, setAll] = useState(saved);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   useEffect(() => { setAll(saved); }, [saved]);
+
+  useEffect(() => {
+    const on = (e) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'pp-card-click') return;
+      setSub('home'); setSel(e.data.key);
+      setTimeout(() => document.getElementById(`card-row-${e.data.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, []);
 
   const cur = all[device];
   const patch = (p) => setAll((a) => ({ ...a, [device]: { ...a[device], ...p } }));
@@ -127,6 +139,18 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
         </p>
       </div>
 
+      {isMobile && (
+        <div className="flex gap-1.5 bg-white p-1.5 rounded-2xl border shadow-2xs" role="tablist">
+          {[{ id: 'home', label: '🏠 الصفحة الرئيسية' }, { id: 'services', label: '🙏 خدماتي (بعد الدخول)' }].map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)}
+              className={`flex-1 px-3 py-2.5 rounded-xl text-xs font-black cursor-pointer ${sub === t.id ? 'bg-[#7a1c24] text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}>{t.label}</button>
+          ))}
+        </div>
+      )}
+
+      {isMobile && sub === 'services' && <MobileNavEditor />}
+
+      {(!isMobile || sub === 'home') && (<>
       <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-3">
         <h4 className="text-xs font-black text-[#7a1c24]">🎨 خلفية الصفحة</h4>
         <div className="flex flex-wrap gap-1.5">
@@ -168,10 +192,10 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
         <h4 className="text-xs font-black text-[#7a1c24]">🃏 شكل كل الكروت</h4>
         <div className="grid sm:grid-cols-3 gap-3 items-end">
           <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">لون الكارت</span>
-            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cur.card?.bg || '#6e1a22'} onChange={(e) => patchCard({ bg: e.target.value })} />
+            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cur.card?.bg || defaultCardColors('x').bg} onChange={(e) => patchCard({ bg: e.target.value })} />
               <button type="button" onClick={() => patchCard({ bg: '' })} className="px-2 text-[11px] border rounded-xl cursor-pointer">افتراضي</button></div></label>
           <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">لون الإطار</span>
-            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cur.card?.border || '#ffffff'} onChange={(e) => patchCard({ border: e.target.value })} />
+            <div className="flex gap-1.5"><input type="color" className="h-10 w-14 rounded-xl border cursor-pointer" value={cur.card?.border || defaultCardColors('x').border} onChange={(e) => patchCard({ border: e.target.value })} />
               <button type="button" onClick={() => patchCard({ border: '' })} className="px-2 text-[11px] border rounded-xl cursor-pointer">افتراضي</button></div></label>
           <div className="space-y-1"><span className="text-[11px] font-black text-gray-600 block">الشادو</span>
             <div className="flex flex-wrap gap-1">{SHADOWS.map((s) => (
@@ -190,7 +214,7 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
           {cards.map((c, idx) => {
             const off = hidden.includes(c.key);
             return (
-              <div key={c.key} className={`p-2.5 rounded-2xl border flex items-center gap-2.5 ${off ? 'bg-gray-100 opacity-80' : 'bg-[#fbfaf7]'}`}>
+              <div key={c.key} id={`card-row-${c.key}`} onClick={() => setSel(c.key)} className={`p-2.5 rounded-2xl border flex items-center gap-2.5 ${sel === c.key ? 'ring-2 ring-amber-400 border-amber-400' : ''} ${off ? 'bg-gray-100 opacity-80' : 'bg-[#fbfaf7]'}`}>
                 <span className="w-7 h-7 rounded-full bg-[#7a1c24] text-white text-xs font-black flex items-center justify-center shrink-0">{idx + 1}</span>
                 <span className="text-xl shrink-0" aria-hidden>{c.icon}</span>
                 {c.custom ? (
@@ -201,8 +225,8 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
                 ) : (
                   <input className={`${input} flex-1 min-w-[120px]`} value={shared.labels?.[c.key] ?? ''} placeholder={c.baseTitle} onChange={(e) => setLabel(c.key, e.target.value)} aria-label={`اسم كارت ${c.baseTitle}`} />
                 )}
-                <input type="color" title="لون الكارت" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.bg || cur.card?.bg || '#6e1a22'} onChange={(e) => setCardStyle(c.key, { bg: e.target.value })} />
-                <input type="color" title="لون الإطار" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.border || cur.card?.border || '#ffffff'} onChange={(e) => setCardStyle(c.key, { border: e.target.value })} />
+                <input type="color" title="لون الكارت" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.bg || cur.card?.bg || defaultCardColors(c.key).bg} onChange={(e) => setCardStyle(c.key, { bg: e.target.value })} />
+                <input type="color" title="لون الإطار" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.border || cur.card?.border || defaultCardColors(c.key).border} onChange={(e) => setCardStyle(c.key, { border: e.target.value })} />
                 {cur.cardStyles?.[c.key] && <button type="button" onClick={() => clearCardStyle(c.key)} className="text-[10px] font-black underline cursor-pointer">مسح</button>}
                 <button type="button" disabled={idx === 0} onClick={() => move(idx, -1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأعلى"><ArrowUp size={14} /></button>
                 <button type="button" disabled={idx === cards.length - 1} onClick={() => move(idx, 1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأسفل"><ArrowDown size={14} /></button>
@@ -235,16 +259,11 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
         {msg && <span className="text-xs font-black">{msg}</span>}
       </div>
 
-      {isMobile && (
-        <div className="space-y-2 pt-2">
-          <h3 className="text-sm font-black text-[#7a1c24]">📲 الشريط السفلي والزر الدايري (بعد تسجيل الدخول)</h3>
-          <MobileNavEditor />
-        </div>
-      )}
       <div className="space-y-2 pt-2">
         <h3 className="text-sm font-black text-[#7a1c24]">📺 البث المباشر (واحد لكل الأجهزة)</h3>
         <LiveStreamEditor />
       </div>
+      </>)}
     </div>
     <LivePreview device={device} draft={all} cards={sc} />
     </div>

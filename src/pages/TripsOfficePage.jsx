@@ -107,7 +107,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     supervisors: '',
     daily_program: '',
     notes: '',
-    is_public: true,
+    is_public: undefined, // رحلات المكتب العام: مقترحة (مخفية) لحد ما تتنشر. رحلات الخدمات: ظاهرة لأعضاء الخدمة.
     bus_seats: [createNewBus(1, 'الأتوبيس الأول')],
     rooms: []
   };
@@ -210,6 +210,25 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     }
   };
 
+  // رحلة مقترحة من المكتب العام: إشعار لكل كاهن للموافقة، وبعدها المسؤول هو اللي ينشر للشعب
+  const proposeToPriests = async (trip, silent = false) => {
+    const { data: priests, error: pe } = await supabase.from('church_users').select('id').eq('role', 'priest');
+    if (pe || !priests?.length) { if (!silent) alert('مفيش كاهن مسجّل أبعتله الاقتراح.'); return false; }
+    const when = trip.trip_date ? ` — ${trip.trip_date}` : '';
+    const rows = priests.map(p => ({
+      user_id: p.id,
+      title: `🚌 رحلة مقترحة: ${trip.title}`,
+      message: `${trip.title}${when}${trip.cost_per_person ? ` — ${trip.cost_per_person} ج.م` : ''}\nاقترحها: ${currentUser?.full_name || currentUser?.name || 'مكتب الرحلات'}\nلو وافقت هيتم إبلاغ مكتب الرحلات لنشرها للشعب.`,
+      type: 'trip_proposal',
+      reference_id: trip.id,
+      is_read: false
+    }));
+    const { error } = await supabase.from('church_notifications').insert(rows);
+    if (error) { if (!silent) alert('تعذر إرسال الاقتراح للكاهن: ' + error.message); return false; }
+    if (!silent) alert('📨 اتبعت الاقتراح للكاهن.');
+    return true;
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (editingId && !canEditTrips) {
@@ -249,7 +268,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       supervisors: form.supervisors || '',
       daily_program: form.daily_program || '',
       notes: form.notes || '',
-      is_public: Boolean(form.is_public),
+      is_public: form.is_public === undefined ? !srcInfo.isGeneral : Boolean(form.is_public),
       bus_seats: busesClean,
       rooms: isDayUse ? [] : (Array.isArray(form.rooms) ? form.rooms : []),
       manager_id: currentUser?.id || null
@@ -282,6 +301,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
         .single();
       if (error) return alert('خطأ: ' + error.message);
       setTrips([...trips, data]);
+      if (!data.is_public && srcInfo.isGeneral) proposeToPriests(data, true);
       logActivity({
         user: currentUser,
         actionType: 'إضافة_رحلة',
@@ -730,8 +750,8 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
 
           <div className="flex flex-wrap justify-between items-center gap-3 pt-1">
             <label className="flex items-center gap-2 p-2.5 bg-gray-50 rounded-xl border cursor-pointer">
-              <input type="checkbox" checked={form.is_public} onChange={e => setForm({ ...form, is_public: e.target.checked })} />
-              <span>{form.is_public ? '📢 ظاهرة في صفحة الكنيسة وشاشة المخدوم' : '🔒 مخفية عن العامة'}</span>
+              <input type="checkbox" checked={form.is_public ?? !getTripSourceInfo(form).isGeneral} onChange={e => setForm({ ...form, is_public: e.target.checked })} />
+              <span>{(form.is_public ?? !getTripSourceInfo(form).isGeneral) ? '📢 منشورة (ظاهرة للشعب / لأعضاء الخدمة)' : '🔒 مقترحة — بتروح للكاهن للموافقة، ومش بتظهر للشعب لحد ما تدوس «نشر للشعب»'}</span>
             </label>
             <button type="submit" className="w-full sm:w-auto px-6 py-3.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer">
               <Plus size={16} /> {editingId ? 'حفظ تعديل الرحلة' : 'نشر وحفظ الرحلة'}
@@ -807,7 +827,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                         </span>
                         {t.trip_date === todayISO && <span className="px-2.5 py-0.5 bg-[#7a1c24] text-white rounded text-xs font-black">النهارده</span>}
                         {t.trip_date && t.trip_date < todayISO && <span className="px-2.5 py-0.5 bg-gray-200 text-gray-700 rounded text-xs font-black">انتهت</span>}
-                        {!t.is_public && <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 rounded text-xs font-black">🔒 مخفية</span>}
+                        {!t.is_public && <span className="px-2.5 py-0.5 bg-gray-100 text-gray-600 rounded text-xs font-black">🔒 مقترحة / مخفية</span>}
                         <strong className="text-base md:text-lg text-gray-900">{t.title}</strong>
                         <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-900 rounded text-xs font-black">💰 {t.cost_per_person || 0} ج.م</span>
                       </div>
@@ -863,9 +883,14 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                           <button type="button" onClick={() => openEditTrip(t)} className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl cursor-pointer" title="تعديل">
                             <Edit3 size={15} />
                           </button>
-                          <button type="button" onClick={() => togglePublic(t)} className="p-2.5 bg-blue-50 rounded-xl cursor-pointer" title={t.is_public ? 'ظاهرة للعامة' : 'مخفية'}>
-                            {t.is_public ? <Globe size={15} /> : <Lock size={15} />}
-                          </button>
+                          {t.is_public ? (
+                            <button type="button" onClick={() => togglePublic(t)} className="p-2.5 bg-blue-50 rounded-xl cursor-pointer" title="منشورة — اضغط لإخفائها"><Globe size={15} /></button>
+                          ) : (
+                            <>
+                              {srcInfo.isGeneral && <button type="button" onClick={() => proposeToPriests(t)} className="px-3 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-950 rounded-xl cursor-pointer text-xs font-black" title="إرسال للكاهن">📨 للكاهن</button>}
+                              <button type="button" onClick={() => togglePublic(t)} className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer text-xs font-black inline-flex items-center gap-1" title="نشر للشعب"><Globe size={14} /> نشر للشعب</button>
+                            </>
+                          )}
                         </>
                       )}
                       {canManageTrip(t, 'delete') && (

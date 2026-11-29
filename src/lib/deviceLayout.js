@@ -60,6 +60,22 @@ export async function saveDeviceLayout(config) {
   return { error: res.error || null, config: next };
 }
 
+export const isPreviewMode = () => {
+  try { return new URLSearchParams(window.location.search).get('pp_preview') === '1'; } catch { return false; }
+};
+
+// الألوان الفعلية للكروت (لتظهر في مربعات الألوان بدل لون ثابت)
+const CARD_DEFAULTS = {
+  normal: { bg: '#672830', border: '#733840' },
+  gold: { bg: '#723225', border: '#bb873a' },
+  joseph: { bg: '#0e1a45', border: '#475569' }
+};
+export function defaultCardColors(key) {
+  if (key === 'joseph') return CARD_DEFAULTS.joseph;
+  if (key === 'sec-masses' || key === 'sec-hanna') return CARD_DEFAULTS.gold;
+  return CARD_DEFAULTS.normal;
+}
+
 // مسودة (من محرر الأدمن إلى إطار المعاينة) — من غير حفظ في الداتابيز
 export function applyDraftDeviceLayout(config) { cache = sanitizeDeviceLayout(config); emit(); }
 
