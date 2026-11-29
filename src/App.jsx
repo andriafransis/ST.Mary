@@ -811,6 +811,37 @@ function AppInner() {
     setMobileMenuOpen(false);
   };
 
+  // حقول إضافية بيبعتها فورم الحساب (العنوان التفصيلي، الحالة الوظيفية...). بتتبعت بس لو موجودة في بيانات الشخص.
+  const EXTRA_USER_COLUMNS = [
+    'street_id', 'building_no', 'floor_no', 'apartment_no', 'address_notes',
+    'employment_status', 'has_dependents', 'dependents_count',
+    'member_status', 'requested_role', 'is_parish', 'is_parent_guardian',
+    'is_site_observer', 'service_membership_status'
+  ];
+  const pickExtraUserColumns = (u) => {
+    const out = {};
+    EXTRA_USER_COLUMNS.forEach((k) => { if (u[k] !== undefined) out[k] = u[k]; });
+    return out;
+  };
+  // لو عمود من دول مش موجود في الداتابيز نشيله ونعيد المحاولة، ونقول للأدمن يشغّل ملف SQL.
+  const saveUserRow = async (run, payload) => {
+    let body = { ...payload };
+    const dropped = [];
+    for (let i = 0; i < EXTRA_USER_COLUMNS.length + 1; i++) {
+      const res = await run(body);
+      const msg = String(res.error?.message || '');
+      const col = EXTRA_USER_COLUMNS.find((c) => msg.includes(`'${c}'`) || msg.includes(`"${c}"`) || new RegExp(`column .*${c}`, 'i').test(msg));
+      if (res.error && col && col in body) {
+        delete body[col];
+        dropped.push(col);
+        continue;
+      }
+      if (dropped.length) alert(`⚠️ اتحفظ الشخص لكن الحقول دي ماتحفظتش لأن أعمدتها مش موجودة في الداتابيز: ${dropped.join('، ')}\nشغّل ملف user_address_fields.sql في Supabase مرة واحدة وجرّب تاني.`);
+      return res;
+    }
+    return { data: null, error: { message: 'تعذر الحفظ' } };
+  };
+
   const buildUserPayload = (u) => {
     const normalizedGuardianType =
       u.guardian_type === 'father' || u.guardian_type === 'الأب' || u.guardian_type === 'أب'
@@ -848,8 +879,8 @@ function AppInner() {
       gender: normalizedGender,
       role: u.role,
       sector: u.sector || '',
-      detailed_stage: u.detailed_stage || u.service_stage || 'أولى ابتدائي',
-      service_stage: u.detailed_stage || u.service_stage || 'أولى ابتدائي',
+      detailed_stage: u.detailed_stage || u.service_stage || '',
+      service_stage: u.detailed_stage || u.service_stage || '',
       assigned_class: u.assigned_class || u.assigned_service_class || '',
       servant_training_status: u.servant_training_status || 'خادم متكلم (اجتاز إعداد خدام)',
       family_role: resolvedFamilyRole,
@@ -887,6 +918,7 @@ function AppInner() {
       priest_wife_full_name: u.priest_wife_full_name || '',
       priest_wife_phone: u.priest_wife_phone || '',
       church_job: u.church_job || '',
+      ...pickExtraUserColumns(u),
       permissions: {
         ...(u.permissions || {}),
         ...(normalizedGuardianType ? { guardian_type: normalizedGuardianType } : {})
@@ -906,7 +938,7 @@ function AppInner() {
       setLoginError(USERNAME_TAKEN_MSG);
       return false;
     }
-    const { data, error } = await supabase.from('church_users').insert([payload]).select().single();
+    const { data, error } = await saveUserRow((b) => supabase.from('church_users').insert([b]).select().single(), payload);
     if (!error && data) {
       setUsers(prev => [...prev, data]);
       try {
@@ -940,17 +972,17 @@ function AppInner() {
   const handleAddUser = async (u) => {
     const payload = buildUserPayload(u);
     if (await isUsernameTaken(payload.username)) return alert(USERNAME_TAKEN_MSG);
-    const { data, error } = await supabase.from('church_users').insert([payload]).select().single();
-    if (!error && data) { setUsers([...users, data]); alert('تم الحفظ بنجاح!'); }
+    const { data, error } = await saveUserRow((b) => supabase.from('church_users').insert([b]).select().single(), payload);
+    if (!error && data) { setUsers(prev => [...prev, data]); alert('تم الحفظ بنجاح!'); }
     else alert(isDuplicateUsernameError(error) ? USERNAME_TAKEN_MSG : 'خطأ: ' + (error?.message || 'حاول مرة أخرى'));
   };
 
   const handleUpdateUser = async (updated) => {
     const updatePayload = buildUserPayload(updated);
     if (await isUsernameTaken(updatePayload.username, updated.id)) return alert(USERNAME_TAKEN_MSG);
-    const { data, error } = await supabase.from('church_users').update(updatePayload).eq('id', updated.id).select().single();
+    const { data, error } = await saveUserRow((b) => supabase.from('church_users').update(b).eq('id', updated.id).select().single(), updatePayload);
     if (!error && data) {
-      setUsers(users.map(item => (item.id === updated.id ? data : item)));
+      setUsers(prev => prev.map(item => (item.id === updated.id ? data : item)));
       if (currentUser?.id === updated.id) setCurrentUser(data);
       alert('تم التعديل بنجاح!');
     } else alert(isDuplicateUsernameError(error) ? USERNAME_TAKEN_MSG : 'خطأ في التعديل: ' + error?.message);
