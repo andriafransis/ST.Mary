@@ -581,10 +581,31 @@ export default function PublicPage({
     return () => io.disconnect();
   }, [navItems]);
 
+  // الضغط على كارت قسم بيفتح «تابة» فيها القسم ده لوحده، بدل ما الصفحة تنزل تحت
+  const [openSection, setOpenSection] = useState(null);
   const goTo = (anchor) => {
-    const el = document.getElementById(anchor);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!navItems.some(n => n.anchor === anchor)) {
+      const el = document.getElementById(anchor);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    try {
+      if (openSection) window.history.replaceState({ ppView: anchor }, '');
+      else window.history.pushState({ ppView: anchor }, '');
+    } catch { /* ignore */ }
+    setOpenSection(anchor);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
+  const closeSection = () => {
+    setOpenSection(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    try { if (window.history.state?.ppView) window.history.back(); } catch { /* ignore */ }
+  };
+  useEffect(() => {
+    const onPop = () => { setOpenSection(null); window.scrollTo({ top: 0, behavior: 'auto' }); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   /* ───── أدوات الأدمن ───── */
   const openEditorFor = (focus) => {
@@ -1357,6 +1378,25 @@ export default function PublicPage({
 
       {/* ───── المحتوى ───── */}
       <main className="max-w-6xl mx-auto w-full px-4 md:px-5 py-10 md:py-14 space-y-12 md:space-y-16 flex-1">
+        {openSection && (
+          <>
+            <style>{`header#top{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none}`}</style>
+            <div className="-mt-4 md:-mt-8 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={closeSection} className="px-4 py-2 rounded-xl bg-[#7a1c24] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow">↩ الرئيسية</button>
+                <span className="text-xs font-black text-gray-500">الأقسام:</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {navItems.map(n => (
+                  <button key={n.anchor} type="button" onClick={() => goTo(n.anchor)}
+                    className={`px-3.5 py-2 rounded-full text-xs font-black cursor-pointer border transition ${openSection === n.anchor ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-[#7a1c24] border-gray-200 hover:bg-gray-50'}`}>
+                    <span aria-hidden>{n.icon}</span> {n.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">تعذر تحميل بيانات الصفحة: {loadError}</span>

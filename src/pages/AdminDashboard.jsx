@@ -553,6 +553,18 @@ export default function AdminDashboard({
     return [...builtinsInside, ...nestedInside];
   }, [activeCard, activeNestedRows, adminCardsConfig, rawAdminCards, rawSetupCards, effectiveUser?.role]);
 
+  // كل كارت يتفتح بيبقى «تابة» في شريط التنقل، والصفحة بترجع لفوق تلقائي
+  const [openTabs, setOpenTabs] = useState([]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [activeCard, nestedRootId]);
+  const rememberTab = (card) => {
+    if (!card?.id) return;
+    setOpenTabs(prev => (prev.some(t => t.id === card.id) ? prev : [...prev, { id: card.id, title: card.title, icon: card.icon }].slice(-6)));
+  };
+  const closeTab = (id) => {
+    setOpenTabs(prev => prev.filter(t => t.id !== id));
+    if (activeCard === id) setActiveCard('hub');
+  };
+
   const handleLaunchAdminOrSetupCard = (card) => {
     if (card.isNestedRoot && card.nestedData) {
       const nc = card.nestedData;
@@ -568,6 +580,7 @@ export default function AdminDashboard({
     if (card.id === 'users') { setUserSubTab(null); setSearchQ(''); }
     if (card.id === 'roles_permissions') { setPermTargetUserId(null); }
     if (card.id === 'nested_cards') { setNestedRootId(null); }
+    rememberTab(card);
     setActiveCard(card.id);
   };
 
@@ -610,6 +623,12 @@ export default function AdminDashboard({
           </button>
         );
       })}
+      {openTabs.filter(t => !quickNavTabs.some(q => q.id === t.id)).map(t => (
+        <span key={t.id} className={`inline-flex items-center rounded-xl text-[11px] font-black shrink-0 overflow-hidden border ${activeCard === t.id ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow-2xs' : 'bg-amber-50 text-amber-950 border-amber-200'}`}>
+          <button type="button" onClick={() => setActiveCard(t.id)} className="px-3 py-1.5 cursor-pointer">{t.icon} {t.title}</button>
+          <button type="button" aria-label="إغلاق التابة" onClick={() => closeTab(t.id)} className={`px-2 py-1.5 cursor-pointer ${activeCard === t.id ? 'hover:bg-white/20' : 'hover:bg-amber-100'}`}>✕</button>
+        </span>
+      ))}
       {onRefresh && (
         <button type="button" onClick={handleFullRefresh} className="mr-auto px-3 py-1.5 bg-white border hover:bg-gray-50 rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
           <RefreshCw size={12} /> تحديث
