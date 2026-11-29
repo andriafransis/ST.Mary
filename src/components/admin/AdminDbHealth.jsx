@@ -5,7 +5,7 @@ import { Database, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
 // كل الجداول اللي التطبيق بيقرا منها (مستخرجة من الكود)
 export const APP_TABLES = [
   'church_users', 'church_public_content', 'church_notifications', 'church_notification_reads', 'church_invitations',
-  'church_trips', 'trip_registrations', 'trip_payments', 'church_events', 'church_services', 'church_settings',
+  'family_confidential', 'church_trips', 'trip_registrations', 'trip_payments', 'church_events', 'church_services', 'church_settings',
   'church_general_settings', 'church_hall_settings', 'church_visitations', 'church_attendance_logs', 'church_priest_schedules',
   'service_settings', 'service_groups', 'service_group_posts', 'services', 'role_screens', 'nested_cards', 'visitation_streets',
   'priest_custom_entries', 'priest_custom_cards', 'priest_personal_schedule', 'priest_family_visitations', 'priest_masses',
