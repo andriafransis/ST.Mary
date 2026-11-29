@@ -125,7 +125,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const todayCoptic = getCopticMonthAndDay(todayISO);
 
-  const [selectedCopticMonth, setSelectedCopticMonth] = useState(todayCoptic.month);
+  const [selectedCopticMonth, setSelectedCopticMonth] = useState(todayCoptic.monthName);
   const [selectedCopticDay, setSelectedCopticDay] = useState(todayCoptic.day);
   const [katamerosAll, setKatamerosAll] = useState([]);
   const [katForm, setKatForm] = useState({
@@ -691,7 +691,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     })
     .sort((a, b) => (schedFilter === 'past' ? String(b.service_date).localeCompare(String(a.service_date)) : String(a.service_date).localeCompare(String(b.service_date))));
   const filteredVisitations = visitations.filter(v => !visitSearch.trim() || [v.target_name, v.notes, v.visit_method].join(' ').includes(visitSearch.trim()));
-  const maxDaysInMonth = selectedCopticMonth === 'نسيء' ? 6 : 30;
+  const maxDaysInMonth = selectedCopticMonth === 'النسيء' ? 6 : 30;
   const savedDaysInSelectedMonth = new Set(
     katamerosAll.filter(k => k.coptic_month === selectedCopticMonth).map(k => Number(k.coptic_day))
   );
@@ -750,7 +750,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
         </div>
 
         {(() => {
-          const kat = katamerosAll.find(k => k.coptic_month === todayCoptic.month && Number(k.coptic_day) === Number(todayCoptic.day));
+          const kat = katamerosAll.find(k => k.coptic_month === todayCoptic.monthName && Number(k.coptic_day) === Number(todayCoptic.day));
           const todays = displayedSchedules.filter(x => x.service_date === todayISO);
           const nextOnes = displayedSchedules.filter(x => x.service_date > todayISO).sort((a, b) => String(a.service_date).localeCompare(String(b.service_date))).slice(0, 2);
           const rows = kat ? [
@@ -762,9 +762,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               <div className="bg-white border-2 border-amber-200 rounded-3xl p-3.5 md:p-4 space-y-2 shadow-sm">
                 <div className="flex justify-between items-center gap-2">
                   <h3 className="text-sm font-black text-[#7a1c24]">📖 قراءات النهارده</h3>
-                  <button type="button" onClick={() => { setSelectedCopticMonth(todayCoptic.month); setSelectedCopticDay(todayCoptic.day); openCard('katameros', 'القطمارس السنوي'); }} className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-[11px] font-black text-amber-900 cursor-pointer">فتح القطمارس</button>
+                  <button type="button" onClick={() => { setSelectedCopticMonth(todayCoptic.monthName); setSelectedCopticDay(todayCoptic.day); openCard('katameros', 'القطمارس السنوي'); }} className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-[11px] font-black text-amber-900 cursor-pointer">فتح القطمارس</button>
                 </div>
-                <div className="text-[11px] text-gray-500 font-bold">{todayCoptic.day} {todayCoptic.month}{kat?.day_title ? ` • ${kat.day_title}` : ''}</div>
+                <div className="text-[11px] text-gray-500 font-bold">{todayCoptic.day} {todayCoptic.monthName}{kat?.day_title ? ` • ${kat.day_title}` : ''}</div>
                 {rows.length === 0 ? (
                   <p className="text-gray-500 text-xs font-bold">لسه قراءات اليوم ده مش متسجلة في القطمارس{canEdit ? ' — ضيفها من كارت القطمارس.' : '.'}</p>
                 ) : rows.map(([t, v]) => (
@@ -972,10 +972,10 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               )}
               <button
                 type="button"
-                onClick={() => { setSelectedCopticMonth(todayCoptic.month); setSelectedCopticDay(todayCoptic.day); }}
+                onClick={() => { setSelectedCopticMonth(todayCoptic.monthName); setSelectedCopticDay(todayCoptic.day); }}
                 className="px-3 py-1.5 bg-amber-100 text-amber-950 rounded-xl font-black cursor-pointer"
               >
-                فتح قراءات اليوم ({todayCoptic.day} {todayCoptic.month})
+                فتح قراءات اليوم ({todayCoptic.day} {todayCoptic.monthName})
               </button>
             </div>
           </div>
@@ -985,7 +985,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               <button
                 key={m}
                 type="button"
-                onClick={() => { setSelectedCopticMonth(m); if (m === 'نسيء' && selectedCopticDay > 6) setSelectedCopticDay(1); }}
+                onClick={() => { setSelectedCopticMonth(m); if (m === 'النسيء' && selectedCopticDay > 6) setSelectedCopticDay(1); }}
                 className={`px-3 py-1.5 rounded-xl border font-bold cursor-pointer ${selectedCopticMonth === m ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 hover:bg-gray-100 text-gray-800'}`}
               >
                 {m}
