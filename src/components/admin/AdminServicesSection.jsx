@@ -11,6 +11,7 @@ import {
 } from '../../utils/churchHierarchy';
 import PriestTransferPanel from './PriestTransferPanel';
 import { syncGroupAssignments, syncClassAssignments } from '../../lib/serviceLinks';
+import ServiceRosterPanel from './ServiceRosterPanel';
 import { ServiceGroupForm, ClassesForm, ServicesQuickList, cohortScheduleSummary } from './ServiceBuilder';
 import { ArrowLeftRight, Layers, BookOpen, Edit3, Trash2, UserCheck, X } from 'lucide-react';
 
@@ -370,6 +371,7 @@ export default function AdminServicesSection({
       <div className="bg-white p-1.5 rounded-2xl border shadow-2xs"><div className="flex flex-wrap items-center gap-1.5 font-black">
         {[
           { id: 'browse', label: '🗂️ تصفح الكروت (الخدمة ← السنة ← الفصل)' },
+          { id: 'roster', label: '📋 كشف الافتقاد (PDF)' },
           ...(isAdmin ? [
             { id: 'add', label: '➕ إضافة خدمة أو فصل' },
             { id: 'priest_transfer', label: '✝ نقل وتعديل الكاهن' }
@@ -390,6 +392,10 @@ export default function AdminServicesSection({
           </button>
         ))}
       </div></div>
+
+      {servicesSubTab === 'roster' && (
+        <ServiceRosterPanel groups={effectiveGroups} services={services} users={users} />
+      )}
 
       {servicesSubTab === 'browse' && (
         <ServiceDrillDownCards
