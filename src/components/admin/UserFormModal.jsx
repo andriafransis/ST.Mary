@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   DEACON_RANKS,
-  STAGE_OPTIONS,
   SERVANT_ROLES,
   detectGuardianType,
   splitList,
@@ -382,19 +381,8 @@ export default function UserFormModal({
     ];
   })();
 
-  const effectiveStageOptions = Array.isArray(STAGE_OPTIONS) && STAGE_OPTIONS.length > 0
-    ? STAGE_OPTIONS
-    : [
-        'حضانة', 'أولى ابتدائي', 'ثانية ابتدائي', 'ثالثة ابتدائي',
-        'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي',
-        'أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي',
-        'أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي',
-        'جامعة وخريجين', 'خريجين وعاملين', 'اجتماع الشباب', 'اجتماع الأسرة', 'اجتماع عام', 'اجتماع الصالة'
-      ];
-
+  // الخدمات والمراحل بتيجي من اللي الأدمن ضافه في الداتابيز بس (مفيش قوائم جاهزة)
   const allGroupStagesFlat = [...new Set([
-    ...effectiveStageOptions,
-    'اجتماع الصالة',
     ...(Array.isArray(effectiveGroups) ? effectiveGroups : []).map(g => g.group_name).filter(Boolean),
     ...(Array.isArray(effectiveGroups) ? effectiveGroups : []).flatMap(g => {
       const st = g?.stages;
@@ -1178,11 +1166,16 @@ export default function UserFormModal({
               value={engagementMode}
               onChange={e => handleEngagementModeChange(e.target.value)}
             >
-              <option value="specific_service">📌 مرتبط بخدمة / مرحلة محددة</option>
-              <option value="parish_only">⛪ خدمة شعب فقط (رعية / أسرة)</option>
-              <option value="hall_meeting">🏛️ اجتماع الصالة / اجتماع عام</option>
-              <option value="not_in_service">🚪 خارج الخدمة / زائر موقع فقط (Click Out — غير مرتبط بخدمة)</option>
+              {(allGroupStagesFlat.length > 0 || engagementMode === 'specific_service') && (
+                <option value="specific_service">📌 مرتبط بخدمة / مرحلة محددة</option>
+              )}
+              {engagementMode === 'parish_only' && <option value="parish_only">⛪ خدمة شعب فقط</option>}
+              {engagementMode === 'hall_meeting' && <option value="hall_meeting">🏛️ اجتماع الصالة</option>}
+              <option value="not_in_service">🚪 غير مرتبط بخدمة (زائر موقع)</option>
             </select>
+            {allGroupStagesFlat.length === 0 && (
+              <p className="text-[11px] text-amber-800 font-bold">لا توجد خدمات مضافة بعد. أضف الخدمات من لوحة الأدمن لتظهر هنا للتسجيل.</p>
+            )}
           </div>
 
           {!isVisitorMode && !isObserverVisitor && formData.role === 'priest' && (
@@ -1241,6 +1234,7 @@ export default function UserFormModal({
                       }}
                     >
                       <option value="">-- اختر المرحلة أو الخدمة --</option>
+                      {allGroupStagesFlat.length === 0 && <option value="" disabled>لا توجد خدمات مضافة بعد</option>}
                       {allGroupStagesFlat.map((st, i) => <option key={i} value={st}>{st}</option>)}
                     </select>
                   </div>

@@ -46,12 +46,6 @@ function InfoCell({ label, value }) {
   );
 }
 
-const FALLBACK_STAGE_OPTIONS = [
-  'حضانة', 'أولى ابتدائي', 'ثانية ابتدائي', 'ثالثة ابتدائي', 'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي',
-  'أولى إعدادي', 'ثانية إعدادي', 'ثالثة إعدادي',
-  'أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي',
-  'جامعة وخريجين', 'اجتماع الشباب', 'اجتماع الأسرة', 'اجتماع الصالة', 'شعب عام', 'عام'
-];
 
 export default function ApprovalsPage({ users = [], services = [], groups = [], onRefresh }) {
   const [roleOverrides, setRoleOverrides] = useState({});
@@ -147,7 +141,7 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
       .filter(Boolean);
 
     const fromDb = [...new Set([...groupNames, ...groupStages, ...serviceStageNames])];
-    return fromDb.length > 0 ? fromDb : FALLBACK_STAGE_OPTIONS;
+    return fromDb;
   })();
 
   const pendingUsers = users.filter(u => u.status === 'pending');
