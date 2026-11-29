@@ -221,3 +221,7 @@ body:has(.fixed.inset-0) { overflow: hidden; }
 
 /* منع زوم الضغط المزدوج على الموبايل */
 html, body { touch-action: manipulation; }
+
+
+/* عناوين أي جدول في البرنامج: بولد، أكبر شوية، ومتوسّطة */
+table thead th { text-align: center !important; font-weight: 900 !important; font-size: 1.08em; vertical-align: middle; }

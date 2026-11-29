@@ -128,7 +128,7 @@ function openWindow(title, bodyHtml, extraCss = '') {
   }
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
-<style>${BASE_CSS}${extraCss}</style></head><body>
+<style>${BASE_CSS}${extraCss}\nthead th { text-align: center !important; font-weight: 900 !important; font-size: 1.08em; vertical-align: middle; }</style></head><body>
 <div class="bar"><span>معاينة الطباعة — اختار "حفظ كـ PDF" من نافذة الطباعة</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
 <div style="padding:6px">${bodyHtml}</div>
 <script>window.onload=function(){setTimeout(function(){window.print()},700)}<\/script>

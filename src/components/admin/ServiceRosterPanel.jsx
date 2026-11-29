@@ -129,7 +129,8 @@ export default function ServiceRosterPanel({ groups = [], services = [], users =
 <table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
     const css = `@page { size: A4 landscape; margin: 10mm; }
 .wrap { padding: 8px 12px; } h1 { font-size: 18px; margin: 4px 0; } .meta { color: #4b5563; margin-bottom: 8px; font-weight: 700; }
-table { width: 100%; border-collapse: collapse; table-layout: auto; } th, td { border: 1px solid #374151; padding: 6px 7px; text-align: right; vertical-align: top; font-size: 11px; }
+table { width: 100%; border-collapse: collapse; table-layout: auto; } th, td { border: 1px solid #374151; padding: 6px 7px; text-align: right; vertical-align: top; font-size: 11px; font-weight: 700; }
+th { text-align: center; font-size: 13px; font-weight: 900; vertical-align: middle; }
 thead { display: table-header-group; } th { background: #7a1c24; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 tr { page-break-inside: avoid; } td.n, th.n { width: 28px; text-align: center; } td.nm { font-weight: 800; white-space: nowrap; } th.notes { min-width: 170px; }
 tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
@@ -201,10 +202,11 @@ tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -w
       {list.length > 0 && (
         <div className="overflow-auto max-h-[52dvh] border rounded-xl">
           <table className="w-full text-[11px] border-collapse">
-            <thead className="sticky top-0">
-              <tr className="bg-[#7a1c24] text-white">
-                <th className="p-2 border border-white/20 w-8">م</th><th className="p-2 border border-white/20 text-right">الاسم</th>
-                {activeCols.map((c) => <th key={c.id} className="p-2 border border-white/20 text-right">{c.label}</th>)}
+            <thead className="sticky top-0 z-10">
+              <tr>
+                <th className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white w-8 text-center text-xs font-black">م</th>
+                <th className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white text-center text-xs font-black">الاسم</th>
+                {activeCols.map((c) => <th key={c.id} className="p-2 border border-[#5a1219] bg-[#7a1c24] text-white text-center text-xs font-black">{c.label}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -212,7 +214,7 @@ tbody tr { height: 30px; } tbody tr:nth-child(even) td { background: #f9fafb; -w
                 <tr key={x.id} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
                   <td className="p-1.5 border text-center">{i + 1}</td>
                   <td className="p-1.5 border font-black whitespace-nowrap">{x.name}</td>
-                  {activeCols.map((c) => <td key={c.id} className="p-1.5 border">{cell(x, c.id)}</td>)}
+                  {activeCols.map((c) => <td key={c.id} className="p-1.5 border font-semibold">{cell(x, c.id)}</td>)}
                 </tr>
               ))}
             </tbody>
