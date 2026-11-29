@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import UserFormModal from '../components/admin/UserFormModal';
+import { useServiceCards } from '../lib/serviceCards';
 import {
   DEFAULT_CHURCH_NAME,
   SYSTEM_KINDS,
@@ -283,6 +284,7 @@ export default function PublicPage({
   onOpenJoseph
 }) {
   const [items, setItems] = useState([]);
+  const cardsCfg = useServiceCards();
   const [events, setEvents] = useState([]);
   const [masses, setMasses] = useState([]);
   const [publicTrips, setPublicTrips] = useState([]);
@@ -1163,6 +1165,8 @@ export default function PublicPage({
   const heroMedia = featuredLive || featuredVideo;
   const heroEmbed = heroMedia ? toEmbedUrl(heroMedia.url) : '';
   const heroDirect = heroMedia ? isDirectVideo(heroMedia.url) : false;
+  // كارت الدخول ظاهر في الخدمات؟ لو أيوه نشيل زر «دخول» المكرر من الشريط العلوي على الموبايل
+  const loginCardShown = !isLoggedIn && theme.show_services !== false && theme.show_login_card !== false && !(cardsCfg.hidden || []).includes('login');
   const maryShape = MARY_SHAPES.find(x => x.id === theme.mary_shape) || MARY_SHAPES[0];
 
   return (
@@ -1215,7 +1219,7 @@ export default function PublicPage({
                 <button type="button" onClick={openRegister} className="hidden sm:inline-flex px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/30 rounded-xl text-xs font-bold items-center gap-1.5 cursor-pointer transition">
                   <UserPlus size={14} /> تسجيل حساب جديد
                 </button>
-                <button type="button" onClick={onOpenLogin} className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow transition">
+                <button type="button" onClick={onOpenLogin} className={`${loginCardShown ? 'hidden md:inline-flex' : 'inline-flex'} px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black items-center gap-1.5 cursor-pointer shadow transition`}>
                   <LogIn size={14} /> <span className="hidden sm:inline">تسجيل الدخول</span><span className="sm:hidden">دخول</span>
                 </button>
               </>
@@ -1411,12 +1415,25 @@ export default function PublicPage({
             onOpenEdu && theme.show_edu_btn !== false && { key: 'edu', icon: '🎓', title: theme.label_edu || 'المركز التعليمي', hint: 'الدروس والمراحل والمواد والتسجيل', onClick: onOpenEdu, cls: 'from-indigo-600 to-indigo-800' },
             onOpenJoseph && theme.show_joseph_btn !== false && { key: 'joseph', icon: '🕊️', title: theme.label_joseph || 'خدمة يوسف الرامي', hint: 'خدمة الراقدين والجنازات', onClick: onOpenJoseph, cls: 'from-slate-700 to-slate-900' },
             !isLoggedIn && theme.show_register_card !== false && { key: 'register', icon: '📝', title: theme.label_register || 'تسجيل جديد', hint: 'سجّل بياناتك كمخدوم أو ولي أمر', onClick: openRegister, cls: 'from-sky-600 to-sky-800' },
-            !isLoggedIn && theme.show_login_card !== false && { key: 'login', icon: '👤', title: theme.label_login || 'دخول المنظومة', hint: 'للخدام والمخدومين وأولياء الأمور', onClick: onOpenLogin, cls: 'from-emerald-600 to-emerald-800' },
+            !isLoggedIn && theme.show_login_card !== false && { key: 'login', icon: '👤', title: theme.label_login || 'تسجيل الدخول', hint: 'للخدام والمخدومين وأولياء الأمور', onClick: onOpenLogin, cls: 'from-emerald-600 to-emerald-800' },
             isLoggedIn && onBackToApp && { key: 'app', icon: '🏠', title: 'العودة لحسابي', hint: 'لوحتك الشخصية والخدمات', onClick: onBackToApp, cls: 'from-emerald-600 to-emerald-800' }
           ].filter(Boolean);
+          // تطبيق إعدادات الأدمن: كروت مخصصة، إخفاء، أسماء، ترتيب
+          (cardsCfg.custom || []).forEach(c => {
+            services.push({
+              key: `custom-${c.id}`, icon: c.icon || '📌', title: c.title,
+              onClick: () => { if (isSafeHttpUrl(c.url)) window.open(c.url, '_blank', 'noopener,noreferrer'); },
+              cls: 'from-[#7a1c24] to-[#5c1319]'
+            });
+          });
+          const hiddenKeys = new Set(cardsCfg.hidden || []);
+          const orderPos = (k) => { const i = (cardsCfg.order || []).indexOf(k); return i < 0 ? 999 : i; };
+          for (let i = services.length - 1; i >= 0; i -= 1) if (hiddenKeys.has(services[i].key)) services.splice(i, 1);
+          services.forEach(sv => { const lb = cardsCfg.labels?.[sv.key]; if (lb) sv.title = lb; });
+          services.sort((a, b) => orderPos(a.key) - orderPos(b.key));
           if (theme.show_services === false || services.length === 0) return null;
           return (
-            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32">
+            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[2rem] p-4 md:p-6 border border-[#7a1c24]/10 shadow-sm bg-linear-to-br from-[#fff7e8] via-[#fbeef0] to-[#f2dde0]">
               <Reveal>
                 <SectionHeader icon="🧭" title="الخدمات الإلكترونية" count={services.length} />
                 {(() => {
@@ -1509,40 +1526,6 @@ export default function PublicPage({
           </div>
         )}
       </main>
-
-      {/* ───── الفوتر ───── */}
-      <footer className={`relative overflow-hidden pp-hdr bg-linear-to-br ${theme.headerBg} text-white mt-6`}>
-        <div aria-hidden className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: CROSS_PATTERN, backgroundSize: '72px' }} />
-        <div className="relative max-w-6xl mx-auto px-4 md:px-5 py-8 grid md:grid-cols-3 gap-6 items-center text-center md:text-right">
-          <div className="space-y-1.5">
-            <div className="text-3xl">✝</div>
-            <strong className="block text-base font-black text-amber-200">{churchTitle}</strong>
-            <p className="text-xs text-white/70 leading-6">{churchSubtitle}</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {navItems.slice(0, 6).map(n => (
-              <button key={n.anchor} type="button" onClick={() => goTo(n.anchor)} className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer transition">{n.label}</button>
-            ))}
-          </div>
-          <div className="flex md:justify-end justify-center gap-2">
-            {!isLoggedIn && (
-              <button type="button" onClick={onOpenLogin} className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#4a0e13] text-xs font-black cursor-pointer inline-flex items-center gap-1.5"><LogIn size={14} /> <span className="hidden sm:inline">تسجيل الدخول</span><span className="sm:hidden">دخول</span></button>
-            )}
-          </div>
-        </div>
-        <div className="relative border-t border-white/10 py-3 text-center text-[11px] text-white/60">✝ {churchTitle} — جميع الحقوق محفوظة</div>
-        {theme.show_credit !== false && (theme.credit_name || '').trim() && (
-          <div className="relative pb-5 -mt-1 text-center text-[11px] text-white/70" dir="ltr">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15">
-              <span aria-hidden className="text-amber-300">✦</span>
-              <span className="tracking-wide">{(theme.credit_label || 'Created by').trim()}</span>
-              {isSafeHttpUrl(theme.credit_url)
-                ? <a href={theme.credit_url} target="_blank" rel="noreferrer" className="font-black text-amber-200 hover:text-amber-100 underline-offset-2 hover:underline">{theme.credit_name}</a>
-                : <strong className="font-black text-amber-200">{theme.credit_name}</strong>}
-            </span>
-          </div>
-        )}
-      </footer>
 
       {/* ───── أدوات عائمة ───── */}
       {canEdit && (

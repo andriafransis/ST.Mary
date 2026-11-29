@@ -1,5 +1,6 @@
 import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
 import MobileNavEditor from '../components/admin/MobileNavEditor';
+import ServiceCardsEditor from '../components/admin/ServiceCardsEditor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
@@ -62,6 +63,7 @@ const TABS = [
   { id: 'theme', label: 'المظهر', icon: <Palette size={15} /> },
   { id: 'linked', label: 'القداسات والفعاليات', icon: <Calendar size={15} /> },
   { id: 'identity', label: 'هوية الكنيسة', icon: <Settings size={15} /> },
+  { id: 'cards', label: 'كروت الخدمات', icon: <Layers size={15} /> },
   { id: 'mobilenav', label: 'شريط الموبايل', icon: <Smartphone size={15} /> }
 ];
 
@@ -454,6 +456,7 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
       </div></div>
 
       {tab === 'identity' && <ChurchIdentitySettings />}
+      {tab === 'cards' && <ServiceCardsEditor items={items} theme={themeDraft} />}
       {tab === 'mobilenav' && <MobileNavEditor />}
 
       {/* ═════════════ تاب المحتوى ═════════════ */}
@@ -784,32 +787,14 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
             <Toggle checked={themeDraft.show_edu_btn !== false} onChange={v => setThemeDraft({ ...themeDraft, show_edu_btn: v })} label="زر المركز التعليمي" />
             <Toggle checked={themeDraft.show_joseph_btn !== false} onChange={v => setThemeDraft({ ...themeDraft, show_joseph_btn: v })} label="زر خدمة يوسف الرامي" />
             <Toggle checked={themeDraft.show_register_card !== false} onChange={v => setThemeDraft({ ...themeDraft, show_register_card: v })} label="كارت تسجيل جديد" />
-            <Toggle checked={themeDraft.show_login_card !== false} onChange={v => setThemeDraft({ ...themeDraft, show_login_card: v })} label="كارت دخول المنظومة" />
+            <Toggle checked={themeDraft.show_login_card !== false} onChange={v => setThemeDraft({ ...themeDraft, show_login_card: v })} label="كارت تسجيل الدخول" />
             <Toggle checked={themeDraft.show_section_cards !== false} onChange={v => setThemeDraft({ ...themeDraft, show_section_cards: v })} label="كروت الأقسام داخل الخدمات" hint="كلمة أبونا، الأخبار، القداسات، الرحلات…" />
             <Toggle checked={themeDraft.show_nav === true} onChange={v => setThemeDraft({ ...themeDraft, show_nav: v })} label="شريط أزرار الأقسام (ديسكتوب)" />
             <Toggle checked={themeDraft.sticky_header !== false} onChange={v => setThemeDraft({ ...themeDraft, sticky_header: v })} label="تثبيت الشريط العلوي أثناء التمرير" />
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-2.5">
-            {[['label_register', 'تسجيل جديد'], ['label_login', 'دخول المنظومة'], ['label_edu', 'المركز التعليمي'], ['label_joseph', 'خدمة يوسف الرامي']].map(([k, ph]) => (
-              <label key={k} className="space-y-1 block">
-                <span className="text-[11px] font-black text-gray-600">اسم كارت: {ph}</span>
-                <input value={themeDraft[k] ?? ''} placeholder={ph} onChange={e => setThemeDraft({ ...themeDraft, [k]: e.target.value })} maxLength={40} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" />
-              </label>
-            ))}
-          </div>
+          <p className="text-[11px] text-gray-500 font-bold p-3 rounded-2xl bg-amber-50 border border-amber-200">أسماء الكروت وترتيبها وإخفاؤها وإضافة كروت جديدة من تاب «كروت الخدمات». سطر «Created by» ثابت في فوتر الموقع.</p>
 
-          <div className="rounded-2xl border p-3.5 space-y-2.5 bg-[#fbfaf7]">
-            <Toggle checked={themeDraft.show_credit !== false} onChange={v => setThemeDraft({ ...themeDraft, show_credit: v })} label="سطر الحقوق أسفل الصفحة (Created by)" hint="يظهر في آخر الفوتر" />
-            <div className="grid sm:grid-cols-3 gap-2.5">
-              <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">النص قبل الاسم</span>
-                <input value={themeDraft.credit_label ?? ''} placeholder="Created by" maxLength={30} onChange={e => setThemeDraft({ ...themeDraft, credit_label: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="auto" /></label>
-              <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">الاسم</span>
-                <input value={themeDraft.credit_name ?? ''} placeholder="Andria Fransis" maxLength={40} onChange={e => setThemeDraft({ ...themeDraft, credit_name: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="auto" /></label>
-              <label className="space-y-1 block"><span className="text-[11px] font-black text-gray-600">رابط (اختياري)</span>
-                <input value={themeDraft.credit_url ?? ''} placeholder="https://..." onChange={e => setThemeDraft({ ...themeDraft, credit_url: e.target.value })} className="w-full p-2.5 border rounded-xl bg-white text-xs font-bold" dir="ltr" /></label>
-            </div>
-          </div>
 
           <div className="pp-root rounded-2xl overflow-hidden border" style={{ backgroundColor: themeDraft.pageBg || '#f6f4ef' }}>
             <style>{buildThemeCss(themeDraft)}</style>
