@@ -2,8 +2,9 @@ import { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   FileSpreadsheet, Printer, Download, Search, Users,
-  UserCheck, AlertCircle, UserMinus, HeartHandshake, Sparkles
+  UserCheck, AlertCircle, UserMinus, HeartHandshake, Sparkles, LayoutGrid, List, Phone, MapPin, X
 } from 'lucide-react';
+import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 
 const ROLE_LABELS = {
   admin: 'سوبر أدمن',
@@ -121,6 +122,8 @@ export default function MasterCongregationSheet({
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [savingRowId, setSavingRowId] = useState(null);
+  const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'));
+  const [limit, setLimit] = useState(100);
   const TITLE_KEY = 'church_master_sheet_title';
   const [sheetTitleNote, setSheetTitleNoteState] = useState(() => {
     try { return localStorage.getItem(TITLE_KEY) || 'كشف افتقاد ومتابعة الرعية والخدام'; } catch { return 'كشف افتقاد ومتابعة الرعية والخدام'; }
@@ -352,156 +355,124 @@ export default function MasterCongregationSheet({
     URL.revokeObjectURL(url);
   };
 
+  const lateOf = (row) => (row.statusKey === 'departed' || row.is_deceased ? `${row.gender === 'أنثى' ? 'المرحومة' : 'المرحوم'} ` : '');
+  const roleText = (row) => row.permissions?.custom_role_label || ROLE_LABELS[row.role] || row.role || '';
+  const stageText = (row) => `${row.detailed_stage || row.service_stage || ''}${row.assigned_class ? ` - ${row.assigned_class}` : ''}`;
+
+  const handlePrint = () => {
+    const rows = filteredRows.map((r, i) => `<tr>
+<td class="c">${r.serialNo}</td>
+<td class="n">${escapeHtml(lateOf(r) + (r.full_name || ''))}</td>
+<td>${escapeHtml(roleText(r))}${r.is_deacon ? ' (شماس)' : ''}</td>
+<td>${escapeHtml(r.detectedService || '')}</td>
+${isCurrentServiceNoClass ? '' : `<td>${escapeHtml(stageText(r) || '—')}</td>`}
+<td>${escapeHtml(r.sector || '—')}</td>
+<td class="c ph">${escapeHtml(r.phone || '—')}</td>
+<td>${escapeHtml(r.fullAddressSummary || r.address || '—')}</td>
+<td class="c">${escapeHtml(STATUS_META[r.statusKey]?.label || '')}</td>
+<td class="note"></td></tr>`).join('');
+    const css = `@page{size:A4 landscape;margin:8mm}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #7a1c24;padding-bottom:6px;margin-bottom:8px}
+h1{margin:0;font-size:17px;color:#7a1c24;font-weight:900}.sub{font-size:10px;color:#6b7280;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chip{border:1px solid #e5e7eb;background:#faf7f2;border-radius:8px;padding:3px 10px;font-size:10px}.chip b{color:#7a1c24;font-size:12px;margin-left:4px}
+table{table-layout:fixed;font-size:9.5px}th{background:#7a1c24;color:#fff;border:1px solid #5c1319;padding:5px 3px;font-size:9.5px}
+td{border:1px solid #cfcfcf;padding:3px 4px;vertical-align:top;line-height:1.5}td.c{text-align:center}td.n{font-weight:900}td.ph{direction:ltr}td.note{height:22px}
+tbody tr:nth-child(even) td{background:#faf7f2}`;
+    const w = isCurrentServiceNoClass ? [4, 22, 10, 10, 9, 9, 15, 10, 11] : [4, 20, 9, 9, 10, 8, 9, 14, 9, 8];
+    const heads = ['م', 'الاسم الرباعي', 'الصفة', 'الخدمة', ...(isCurrentServiceNoClass ? [] : ['المرحلة / الفصل']), 'القطاع', 'التليفون', 'العنوان', 'الحالة', 'ملاحظات'];
+    const colgroup = `<colgroup>${heads.map((_, i) => `<col style="width:${w[i] || 8}%">`).join('')}</colgroup>`;
+    const html = `<div class="hd"><div><h1>${escapeHtml(sheetTitleNote)}</h1><div class="sub">${escapeHtml(churchName)} • ${serviceTab === 'all' ? 'كل الخدمات' : 'خدمة: ' + escapeHtml(serviceTab)} • ${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}</div></div><div class="sub">إجمالي الصفوف: ${filteredRows.length}</div></div>
+<div class="chips"><span class="chip"><b>${stats.total}</b>الإجمالي</span><span class="chip"><b>${stats.servants}</b>خدام</span><span class="chip"><b>${stats.members}</b>رعية</span><span class="chip"><b>${stats.needsVisitation}</b>محتاج افتقاد</span><span class="chip"><b>${stats.inactive}</b>منقطع</span><span class="chip"><b>${stats.departed}</b>ترحيم</span></div>
+<table>${colgroup}<thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${heads.length}" class="c">لا توجد بيانات</td></tr>`}</tbody></table>`;
+    openPrintWindow(sheetTitleNote, html, css);
+  };
+
+  const GOLD = { background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' };
+  const statTiles = [
+    { label: 'إجمالي الخدمة', value: stats.total, icon: Users, apply: () => { setRoleFilter('all'); setStatusFilter('all'); }, active: roleFilter === 'all' && statusFilter === 'all', tone: 'burg' },
+    { label: 'الخدام والأمناء', value: stats.servants, icon: UserCheck, apply: () => { setRoleFilter('servants'); setStatusFilter('all'); }, active: roleFilter === 'servants', tone: 'burg' },
+    { label: 'المخدومون / الرعية', value: stats.members, icon: HeartHandshake, apply: () => { setRoleFilter('member'); setStatusFilter('all'); }, active: roleFilter === 'member', tone: 'burg' },
+    { label: 'محتاج افتقاد', value: stats.needsVisitation, icon: AlertCircle, apply: () => { setStatusFilter('needs_visitation'); setRoleFilter('all'); }, active: statusFilter === 'needs_visitation', tone: 'amber' },
+    { label: 'منقطع / غياب', value: stats.inactive, icon: UserMinus, apply: () => { setStatusFilter('inactive'); setRoleFilter('all'); }, active: statusFilter === 'inactive', tone: 'rose' },
+    { label: 'ذكرى ترحيم', value: stats.departed, icon: Sparkles, apply: () => { setStatusFilter('departed'); setRoleFilter('all'); }, active: statusFilter === 'departed', tone: 'slate' }
+  ];
+  const toneCls = { burg: 'border-[#e8c9cd]', amber: 'border-amber-300', rose: 'border-rose-300', slate: 'border-slate-300' };
+  const shown = filteredRows.slice(0, limit);
+  const anyFilter = roleFilter !== 'all' || stageFilter !== 'all' || sectorFilter !== 'all' || statusFilter !== 'all' || searchQuery;
+  const fieldCls = 'w-full p-2.5 bg-white border border-gray-200 rounded-xl font-bold outline-none focus:border-[#7a1c24] focus:ring-2 focus:ring-[#7a1c24]/20';
+  const initials = (n) => String(n || '?').trim().split(/\s+/)[0].slice(0, 2);
+
+  const statusControl = (row, stMeta) => (canEditStatus ? (
+    <select disabled={savingRowId === row.id} value={row.statusKey} onChange={e => handleStatusChange(row, e.target.value)} className={`px-2.5 py-1.5 rounded-xl border font-black text-[11px] outline-none cursor-pointer ${stMeta.selectClass}`}>
+      <option value="active">نشط / موجود</option>
+      <option value="needs_visitation">محتاج افتقاد</option>
+      <option value="inactive">منقطع / غياب متكرر</option>
+      <option value="transferred">منتقل خارج الكنيسة</option>
+      <option value="departed">منتقل للسماء (ذكرى ترحيم)</option>
+    </select>
+  ) : (
+    <span className={`px-2.5 py-1 rounded-xl border font-black text-[11px] ${stMeta.badgeClass}`}>{stMeta.label}</span>
+  ));
+  const serviceControl = (row) => (canReassignService ? (
+    <select disabled={savingRowId === row.id} value={row.detectedService} onChange={e => handleServiceChange(row, e.target.value)} className="px-2 py-1 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 font-black text-[11px] outline-none cursor-pointer">
+      {serviceTabs.map(srv => (<option key={srv} value={srv}>{srv}</option>))}
+    </select>
+  ) : (<span className="font-bold text-gray-800">{row.detectedService}</span>));
+
   return (
-    <div className="space-y-4 text-xs" dir="rtl">
-      <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-4">
-        <div className="flex flex-wrap justify-between items-start gap-3 border-b border-gray-100 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#7a1c24] text-amber-200 flex items-center justify-center shrink-0 shadow-xs">
-              <FileSpreadsheet size={22} />
-            </div>
+    <div className="space-y-4 text-xs screen-root" dir="rtl">
+      <div className="relative overflow-hidden rounded-3xl text-white p-4 md:p-5" style={{ background: 'linear-gradient(to left,#7a1c24,#8f2530 55%,#a8404b)' }}>
+        <div className="absolute -left-4 -bottom-8 text-[120px] opacity-10 leading-none select-none">✝</div>
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span style={GOLD} className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg shrink-0"><FileSpreadsheet size={26} /></span>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-[#7a1c24]">
-                  شيت التسلسل والافتقاد والترحيم — {churchName}
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-black">
-                  {serviceTab === 'all' ? 'كل الخدمات' : `خدمة: ${serviceTab}`}
-                </span>
-              </div>
-              <p className="text-[11px] text-gray-500 mt-0.5">
-                {isCurrentServiceNoClass
-                  ? 'خدمة بدون فصول أو مراحل دراسية — يعرض أفراد الخدمة مباشرة.'
-                  : `ترقيم تسلسلي ثابت من لحظة إضافة الفرد للنظام • تاريخ اليوم: ${todayISO}`}
-              </p>
+              <h2 className="text-lg md:text-xl font-black leading-tight">شيت التسلسل والافتقاد والترحيم</h2>
+              <p className="text-white/80 font-bold mt-0.5">{churchName} • {serviceTab === 'all' ? 'كل الخدمات' : `خدمة ${serviceTab}`} • ترقيم تسلسلي ثابت</p>
             </div>
           </div>
-
           <div className="flex flex-wrap gap-2 print:hidden">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-black flex items-center gap-1.5 shadow-xs cursor-pointer transition"
-            >
-              <Download size={15} /> تصدير شيت Excel / CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="px-4 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center gap-1.5 shadow-xs cursor-pointer transition"
-            >
-              <Printer size={15} /> طباعة الكشف الرسمي
-            </button>
-            <style>{`@media print { @page { size: A4 landscape; margin: 8mm; } }`}</style>
+            <button type="button" onClick={handleExportCSV} className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 rounded-xl font-black flex items-center gap-1.5 cursor-pointer transition"><Download size={15} /> تصدير Excel</button>
+            <button type="button" onClick={handlePrint} style={GOLD} className="px-4 py-2.5 rounded-xl font-black flex items-center gap-1.5 shadow cursor-pointer"><Printer size={15} /> طباعة الكشف (A4)</button>
           </div>
         </div>
+      </div>
 
-        <div className="flex flex-wrap gap-1.5 bg-[#fbfaf7] p-2.5 rounded-2xl border border-gray-200 print:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              setServiceTab('all');
-              setStageFilter('all');
-            }}
-            className={`px-3 py-1.5 rounded-xl font-black cursor-pointer transition ${
-              serviceTab === 'all'
-                ? 'bg-[#7a1c24] text-white shadow-2xs'
-                : 'bg-white text-gray-800 border border-gray-200 hover:bg-red-50/40'
-            }`}
-          >
-            الكل ({sequencedUsers.length})
-          </button>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {statTiles.map(t => {
+          const Icon = t.icon;
+          return (
+            <button key={t.label} type="button" onClick={t.apply} className={`text-right bg-white border-2 rounded-2xl p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${t.active ? 'border-[#7a1c24] ring-2 ring-[#7a1c24]/15' : toneCls[t.tone]}`}>
+              <div className="flex items-center justify-between">
+                <span style={GOLD} className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"><Icon size={17} /></span>
+                <strong className="text-2xl font-black text-[#7a1c24]">{t.value}</strong>
+              </div>
+              <span className="block mt-2 text-[11px] font-black text-gray-700">{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-          {serviceTabs.map(srv => {
-            const count = sequencedUsers.filter(u => u.detectedService === srv).length;
-            const active = serviceTab === srv;
+      <div className="bg-white p-3.5 md:p-4 rounded-3xl border border-gray-200 shadow-sm space-y-3 print:hidden">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {[{ key: 'all', label: 'الكل', n: sequencedUsers.length }, ...serviceTabs.map(srv => ({ key: srv, label: srv, n: sequencedUsers.filter(u => u.detectedService === srv).length }))].map(t => {
+            const active = serviceTab === t.key;
             return (
-              <button
-                key={srv}
-                type="button"
-                onClick={() => {
-                  setServiceTab(srv);
-                  setStageFilter('all');
-                }}
-                className={`px-3 py-1.5 rounded-xl font-black cursor-pointer transition ${
-                  active
-                    ? 'bg-[#7a1c24] text-white shadow-2xs'
-                    : 'bg-white text-gray-800 border border-gray-200 hover:bg-red-50/40'
-                }`}
-              >
-                {srv} ({count})
+              <button key={t.key} type="button" onClick={() => { setServiceTab(t.key); setStageFilter('all'); setLimit(100); }}
+                className={`shrink-0 px-3.5 py-2 rounded-xl font-black cursor-pointer transition border ${active ? 'text-white border-[#7a1c24] shadow' : 'bg-white text-gray-800 border-gray-200 hover:bg-[#f9ecee]'}`}
+                style={active ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                {t.label} <span className={`mr-1 px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/20' : 'bg-gray-100 text-gray-600'}`}>{t.n}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <div className="bg-[#fbfaf7] border border-gray-200 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-gray-500 font-bold">
-              <span>إجمالي الخدمة</span>
-              <Users size={15} className="text-[#7a1c24]" />
-            </div>
-            <strong className="text-lg font-black text-gray-950 block mt-1">{stats.total}</strong>
-          </div>
-
-          <div className="bg-[#fbfaf7] border border-gray-200 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-gray-500 font-bold">
-              <span>الخدام والأمناء</span>
-              <UserCheck size={15} className="text-blue-700" />
-            </div>
-            <strong className="text-lg font-black text-blue-900 block mt-1">{stats.servants}</strong>
-          </div>
-
-          <div className="bg-[#fbfaf7] border border-gray-200 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-gray-500 font-bold">
-              <span>المخدومون / الرعية</span>
-              <HeartHandshake size={15} className="text-emerald-700" />
-            </div>
-            <strong className="text-lg font-black text-emerald-900 block mt-1">{stats.members}</strong>
-          </div>
-
-          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-amber-900 font-bold">
-              <span>محتاج افتقاد</span>
-              <AlertCircle size={15} className="text-amber-700" />
-            </div>
-            <strong className="text-lg font-black text-amber-950 block mt-1">{stats.needsVisitation}</strong>
-          </div>
-
-          <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-rose-900 font-bold">
-              <span>منقطع / غياب</span>
-              <UserMinus size={15} className="text-rose-700" />
-            </div>
-            <strong className="text-lg font-black text-rose-950 block mt-1">{stats.inactive}</strong>
-          </div>
-
-          <div className="bg-slate-100 border border-slate-300 rounded-2xl p-3">
-            <div className="flex items-center justify-between text-slate-800 font-bold">
-              <span>ذكرى ترحيم</span>
-              <Sparkles size={15} className="text-slate-700" />
-            </div>
-            <strong className="text-lg font-black text-slate-950 block mt-1">{stats.departed}</strong>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-2.5 print:hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-2.5">
           <div className="relative lg:col-span-2">
-            <Search size={15} className="absolute right-3 top-2.5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="بحث بالرقم التسلسلي (#)، الاسم الرباعي، التليفون، العنوان..."
-              className="w-full pr-9 pl-3 py-2 bg-[#fbfaf7] border border-gray-200 rounded-xl outline-none focus:border-[#7a1c24]"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
+            <Search size={15} className="absolute right-3 top-3 text-gray-400" />
+            <input type="text" placeholder="بحث بالرقم (#)، الاسم، التليفون، العنوان..." className={`${fieldCls} pr-9`} value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setLimit(100); }} />
           </div>
-
-          <select
-            className="p-2 bg-[#fbfaf7] border border-gray-200 rounded-xl font-bold outline-none focus:border-[#7a1c24]"
-            value={roleFilter}
-            onChange={e => setRoleFilter(e.target.value)}
-          >
+          <select className={fieldCls} value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
             <option value="all">كل الفئات والأدوار</option>
             <option value="servants">الخدام وأمناء الخدمة</option>
             <option value="member">المخدومون (رعية)</option>
@@ -511,37 +482,20 @@ export default function MasterCongregationSheet({
             <option value="deacons">الشمامسة</option>
             <option value="worker">عامل / فراش كنيسة</option>
           </select>
-
           {!isCurrentServiceNoClass ? (
-            <select
-              className="p-2 bg-[#fbfaf7] border border-gray-200 rounded-xl font-bold outline-none focus:border-[#7a1c24]"
-              value={stageFilter}
-              onChange={e => setStageFilter(e.target.value)}
-            >
+            <select className={fieldCls} value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
               <option value="all">كل المراحل</option>
               {stageOptions.map(st => <option key={st} value={st}>{st}</option>)}
             </select>
           ) : (
-            <div className="p-2 bg-amber-50/60 border border-amber-200 rounded-xl font-bold text-amber-950 flex items-center justify-center">
-              بدون فصول دراسية
-            </div>
+            <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl font-bold text-amber-950 flex items-center justify-center">بدون فصول دراسية</div>
           )}
-
-          <select
-            className="p-2 bg-[#fbfaf7] border border-gray-200 rounded-xl font-bold outline-none focus:border-[#7a1c24]"
-            value={sectorFilter}
-            onChange={e => setSectorFilter(e.target.value)}
-          >
+          <select className={fieldCls} value={sectorFilter} onChange={e => setSectorFilter(e.target.value)}>
             <option value="all">كل القطاعات / المناطق</option>
             {sectorOptions.map(sec => <option key={sec} value={sec}>{sec}</option>)}
           </select>
-
-          <select
-            className="p-2 bg-[#fbfaf7] border border-gray-200 rounded-xl font-bold outline-none focus:border-[#7a1c24]"
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-          >
-            <option value="all">كل الحالات (افتقاد / ترحيم)</option>
+          <select className={fieldCls} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="all">كل الحالات</option>
             <option value="active">نشط / موجود</option>
             <option value="needs_visitation">محتاج افتقاد</option>
             <option value="inactive">منقطع / غياب متكرر</option>
@@ -550,144 +504,109 @@ export default function MasterCongregationSheet({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600 pt-1">
-          <div>
-            عنوان الكشف عند الطباعة:
-            <input
-              type="text"
-              value={sheetTitleNote}
-              onChange={e => setSheetTitleNote(e.target.value)}
-              className="mr-2 px-2.5 py-1 bg-[#fbfaf7] border border-gray-200 rounded-lg font-bold text-gray-900 print:border-none print:bg-transparent"
-            />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>عنوان الكشف المطبوع:</span>
+            <input type="text" value={sheetTitleNote} onChange={e => setSheetTitleNote(e.target.value)} className="px-2.5 py-1.5 bg-[#fbfaf7] border border-gray-200 rounded-lg font-bold text-gray-900 min-w-[220px]" />
+            {anyFilter && <button type="button" onClick={() => { setRoleFilter('all'); setStageFilter('all'); setSectorFilter('all'); setStatusFilter('all'); setSearchQuery(''); }} className="px-2.5 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg font-black flex items-center gap-1 cursor-pointer"><X size={12} /> مسح الفلاتر</button>}
           </div>
-          <div>
-            عدد الصفوف الظاهرة: <strong className="text-[#7a1c24]">{filteredRows.length}</strong> من أصل <strong>{stats.total}</strong>
+          <div className="flex items-center gap-2">
+            <span>الظاهر: <strong className="text-[#7a1c24]">{filteredRows.length}</strong> من <strong>{stats.total}</strong></span>
+            <div className="flex rounded-xl border border-gray-200 overflow-hidden">
+              <button type="button" onClick={() => setViewMode('table')} className={`px-2.5 py-1.5 cursor-pointer ${viewMode === 'table' ? 'bg-[#7a1c24] text-white' : 'bg-white'}`} title="جدول"><List size={14} /></button>
+              <button type="button" onClick={() => setViewMode('cards')} className={`px-2.5 py-1.5 cursor-pointer ${viewMode === 'cards' ? 'bg-[#7a1c24] text-white' : 'bg-white'}`} title="كروت"><LayoutGrid size={14} /></button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="hidden print:block p-4 border-b text-center">
-          <h3 className="text-base font-black text-[#7a1c24]">{sheetTitleNote} — {churchName}</h3>
-          <p className="text-[11px] text-gray-600">تاريخ الإصدار: {todayISO} • إجمالي الصفوف: {filteredRows.length}</p>
+      {filteredRows.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-dashed p-10 text-center text-gray-400 font-bold">لا توجد بيانات مطابقة لمعايير البحث والفلترة الحالية.</div>
+      ) : viewMode === 'cards' ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {shown.map(row => {
+            const stMeta = STATUS_META[row.statusKey] || STATUS_META.active;
+            const rowNoClass = NO_CLASS_SERVICES.some(name => row.detectedService.includes(name));
+            return (
+              <div key={row.id} className="relative overflow-hidden bg-white rounded-3xl border border-gray-200 shadow-sm p-3.5 space-y-2.5">
+                <span className="absolute top-0 right-0 left-0 h-1.5" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                <div className="flex items-start gap-3 pt-1">
+                  <span style={GOLD} className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shadow shrink-0">{initials(row.full_name)}</span>
+                  <div className="flex-1 min-w-0">
+                    <strong className="block text-sm text-gray-950 leading-tight">{lateOf(row)}{row.full_name}</strong>
+                    <span className="text-[11px] text-gray-500 font-bold">{roleText(row)}{row.is_deacon ? ' • شماس' : ''}</span>
+                  </div>
+                  <span className="px-2 py-1 rounded-lg bg-[#f9ecee] text-[#7a1c24] font-black text-[11px]">#{row.serialNo}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                  <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-950 border border-amber-200">{row.detectedService}</span>
+                  {!rowNoClass && stageText(row) && <span className="px-2 py-1 rounded-lg bg-gray-100 text-gray-700">{stageText(row)}</span>}
+                  {row.sector && <span className="px-2 py-1 rounded-lg bg-gray-100 text-gray-700">{row.sector}</span>}
+                </div>
+                {row.phone && <a href={`tel:${row.phone}`} className="flex items-center gap-1.5 text-[#7a1c24] font-black" dir="ltr"><Phone size={13} /> {row.phone}</a>}
+                {(row.fullAddressSummary || row.address) && <div className="flex items-start gap-1.5 text-gray-600 font-bold"><MapPin size={13} className="shrink-0 mt-0.5" /> {row.fullAddressSummary || row.address}</div>}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                  {statusControl(row, stMeta)}
+                  {canReassignService && serviceControl(row)}
+                </div>
+              </div>
+            );
+          })}
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-right border-collapse">
-            <thead>
-              <tr className="bg-[#7a1c24] text-white font-black">
-                <th className="p-3 w-20">مسلسل #</th>
-                <th className="p-3">الاسم الرباعي</th>
-                <th className="p-3">الصفة / الدور</th>
-                <th className="p-3">الخدمة</th>
-                {!isCurrentServiceNoClass && <th className="p-3">المرحلة / الفصل</th>}
-                <th className="p-3">القطاع والتليفون</th>
-                <th className="p-3">الحالة (افتقاد / ترحيم)</th>
-                <th className="p-3">تاريخ الإضافة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRows.length === 0 ? (
+      ) : (
+        <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right border-collapse">
+              <thead>
                 <tr>
-                  <td colSpan={isCurrentServiceNoClass ? 7 : 8} className="p-8 text-center text-gray-400 font-bold">
-                    لا توجد بيانات مطابقة لمعايير البحث والفلترة الحالية.
-                  </td>
+                  {['#', 'الاسم الرباعي', 'الصفة / الدور', 'الخدمة', ...(isCurrentServiceNoClass ? [] : ['المرحلة / الفصل']), 'القطاع والتليفون', 'الحالة', 'تاريخ الإضافة'].map(h => (
+                    <th key={h} className="p-3 font-black text-white whitespace-nowrap" style={{ background: 'linear-gradient(to left,#7a1c24,#8f2530)', color: '#fff', textAlign: 'right' }}>{h}</th>
+                  ))}
                 </tr>
-              ) : (
-                filteredRows.map((row, index) => {
+              </thead>
+              <tbody>
+                {shown.map((row, index) => {
                   const stMeta = STATUS_META[row.statusKey] || STATUS_META.active;
                   const rowNoClass = NO_CLASS_SERVICES.some(name => row.detectedService.includes(name));
-
                   return (
-                    <tr
-                      key={row.id}
-                      className={`border-b border-gray-100 last:border-b-0 ${
-                        index % 2 === 1 ? 'bg-[#fbfaf7]/60' : 'bg-white'
-                      } hover:bg-amber-50/40 transition`}
-                    >
-                      <td className="p-3 font-black text-[#7a1c24] whitespace-nowrap">
-                        #{row.serialNo}
-                      </td>
-                      <td className="p-3 font-black text-gray-950">
-                        {row.full_name}
+                    <tr key={row.id} className={`border-b border-gray-100 last:border-b-0 ${index % 2 === 1 ? 'bg-[#fbf6f6]' : 'bg-white'} hover:bg-amber-50/50 transition`}>
+                      <td className="p-3 font-black text-[#7a1c24] whitespace-nowrap">#{row.serialNo}</td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2.5">
+                          <span style={GOLD} className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-[11px] shadow-xs shrink-0">{initials(row.full_name)}</span>
+                          <strong className="text-gray-950">{lateOf(row)}{row.full_name}</strong>
+                        </div>
                       </td>
                       <td className="p-3 font-bold text-gray-700 whitespace-nowrap">
-                        {row.permissions?.custom_role_label || ROLE_LABELS[row.role] || row.role}
-                        {row.is_deacon && (
-                          <span className="mr-1.5 px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900 text-[10px] font-black">
-                            شماس
-                          </span>
-                        )}
+                        {roleText(row)}
+                        {row.is_deacon && <span className="mr-1.5 px-2 py-0.5 rounded-lg bg-[#f9ecee] text-[#7a1c24] text-[10px] font-black">شماس</span>}
                       </td>
-                      <td className="p-3 whitespace-nowrap">
-                        {canReassignService ? (
-                          <select
-                            disabled={savingRowId === row.id}
-                            value={row.detectedService}
-                            onChange={e => handleServiceChange(row, e.target.value)}
-                            className="px-2 py-1 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 font-black text-[11px] outline-none cursor-pointer"
-                          >
-                            {serviceTabs.map(srv => (
-                              <option key={srv} value={srv}>{srv}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="font-bold text-gray-800">{row.detectedService}</span>
-                        )}
-                      </td>
+                      <td className="p-3 whitespace-nowrap">{serviceControl(row)}</td>
                       {!isCurrentServiceNoClass && (
                         <td className="p-3 text-gray-700">
-                          {rowNoClass ? (
-                            <span className="text-[11px] text-gray-400">—</span>
-                          ) : (
-                            <>
-                              <span className="font-bold">{row.detailed_stage || row.service_stage || '—'}</span>
-                              {row.assigned_class && (
-                                <span className="block text-[11px] text-gray-500">فصل: {row.assigned_class}</span>
-                              )}
-                            </>
-                          )}
+                          {rowNoClass ? <span className="text-[11px] text-gray-400">—</span> : (<><span className="font-bold">{row.detailed_stage || row.service_stage || '—'}</span>{row.assigned_class && <span className="block text-[11px] text-gray-500">فصل: {row.assigned_class}</span>}</>)}
                         </td>
                       )}
                       <td className="p-3 text-gray-700">
-                        <span>{row.sector || '—'}</span>
-                        {row.phone && (
-                          <span className="block text-[11px] text-gray-500 font-mono" dir="ltr">
-                            {row.phone}
-                          </span>
-                        )}
+                        <span className="font-bold">{row.sector || '—'}</span>
+                        {row.phone && <a href={`tel:${row.phone}`} className="block text-[11px] text-[#7a1c24] font-mono font-black" dir="ltr">{row.phone}</a>}
                       </td>
-                      <td className="p-3 whitespace-nowrap">
-                        {canEditStatus ? (
-                          <select
-                            disabled={savingRowId === row.id}
-                            value={row.statusKey}
-                            onChange={e => handleStatusChange(row, e.target.value)}
-                            className={`px-2.5 py-1.5 rounded-xl border font-black text-[11px] outline-none cursor-pointer ${stMeta.selectClass}`}
-                          >
-                            <option value="active">نشط / موجود</option>
-                            <option value="needs_visitation">محتاج افتقاد</option>
-                            <option value="inactive">منقطع / غياب متكرر</option>
-                            <option value="transferred">منتقل خارج الكنيسة</option>
-                            <option value="departed">منتقل للسماء (ذكرى ترحيم)</option>
-                          </select>
-                        ) : (
-                          <span className={`px-2.5 py-1 rounded-xl border font-black text-[11px] ${stMeta.badgeClass}`}>
-                            {stMeta.label}
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 text-gray-500 whitespace-nowrap">
-                        {row.created_at ? new Date(row.created_at).toLocaleDateString('ar-EG') : '—'}
-                      </td>
+                      <td className="p-3 whitespace-nowrap">{statusControl(row, stMeta)}</td>
+                      <td className="p-3 text-gray-500 whitespace-nowrap">{row.created_at ? new Date(row.created_at).toLocaleDateString('ar-EG') : '—'}</td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
+
+      {filteredRows.length > limit && (
+        <div className="text-center print:hidden">
+          <button type="button" onClick={() => setLimit(limit + 100)} className="px-6 py-3 bg-[#f9ecee] text-[#7a1c24] border border-[#e8c9cd] rounded-xl font-black cursor-pointer">عرض المزيد ({filteredRows.length - limit} متبقي)</button>
+        </div>
+      )}
     </div>
   );
 }
