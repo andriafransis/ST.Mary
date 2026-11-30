@@ -394,6 +394,15 @@ function ChipMultiSelect({ options, selected, onChange, emptyText }) {
   );
 }
 
+const USER_TABS = [
+  { key: 'services', icon: '🏫', label: 'الخدمات والفصول', hint: 'يشوف ويخدم فين' },
+  { key: 'groups', icon: '⚡', label: 'الجروبات والفئات', hint: 'Policy وتطبيق فئة كاملة' },
+  { key: 'invites', icon: '💌', label: 'الدعوات', hint: 'إضافة ومسح QR' },
+  { key: 'admin', icon: '🛠️', label: 'أقسام لوحة الإدارة', hint: 'قسم معيّن بدل الأدمن' },
+  { key: 'screens', icon: '🖥️', label: 'جدول الشاشات', hint: 'يشوف / يضيف / يعدل / يحذف' },
+  { key: 'overview', icon: '📋', label: 'الملخص والمسمى', hint: 'ملخص الصلاحيات والمسمى' }
+];
+
 export default function PermissionsPage({
   users = [],
   roleScreens = [],
@@ -415,6 +424,7 @@ export default function PermissionsPage({
   const setSelectedClasses = (arr) => setSelectedUser(prev => prev ? { ...prev, assigned_class: arr.join(', ') } : prev);
 
   const [tab, setTab] = useState(initialTab);
+  const [userTab, setUserTab] = useState('services');
   const [saving, setSaving] = useState(false);
 
   const [selectedRole, setSelectedRole] = useState('priest');
@@ -1275,6 +1285,22 @@ export default function PermissionsPage({
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+                  {USER_TABS.map(t => {
+                    const active = userTab === t.key;
+                    return (
+                      <button key={t.key} type="button" onClick={() => setUserTab(t.key)}
+                        className={`relative text-right p-3 rounded-2xl border-2 cursor-pointer transition hover:-translate-y-0.5 ${active ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                        style={active ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{t.icon}</span>
+                        <span className="block mt-2 text-xs font-black leading-tight">{t.label}</span>
+                        <span className={`block text-[10px] font-bold mt-0.5 ${active ? 'text-white/80' : 'text-gray-500'}`}>{t.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {userTab === 'services' && (<>
                 <details open className="bg-indigo-50/50 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
                   <summary className="cursor-pointer font-black text-indigo-950 text-xs md:text-sm">🏫 الخدمات والفصول (من اللي ضافه الأدمن)</summary>
                   <p className="text-[11px] text-indigo-900">علّم على الخدمات والفصول اللي الشخص يشوفها ويخدم فيها. أي خدمة أو فصل جديد يتضاف من شاشة الأدمن بيظهر هنا لوحده. اضغط «حفظ صلاحيات الشخص» بعد التعليم.</p>
@@ -1306,7 +1332,9 @@ export default function PermissionsPage({
                     <div className="text-[11px] font-black text-red-700">⚠️ خادم من غير خدمة أو فصل: مش هيشوف أي مخدومين.</div>
                   )}
                 </details>
+                </>)}
 
+                {userTab === 'groups' && (<>
                 {/* تطبيق فئة كاملة دفعة واحدة */}
                 <div className="bg-slate-50 p-3.5 rounded-2xl border space-y-2">
                   <strong className="text-slate-900 text-xs flex items-center gap-1.5">
@@ -1352,7 +1380,9 @@ export default function PermissionsPage({
                     })}
                   </div>
                 </div>
+                </>)}
 
+                {userTab === 'invites' && (<>
                 {/* صندوق واضح لصلاحيات الدعوات (إضافة الدعوات + مسح QR الدعوات) */}
                 <div className="bg-purple-50/70 p-3.5 rounded-2xl border-2 border-purple-200 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1420,7 +1450,9 @@ export default function PermissionsPage({
                     </label>
                   </div>
                 </div>
+                </>)}
 
+                {userTab === 'overview' && (<>
                 {selectedUserSummary && (
                   <div className="grid sm:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border text-xs">
                     <div className="bg-white p-2.5 rounded-xl border">
@@ -1461,7 +1493,9 @@ export default function PermissionsPage({
                     </select>
                   </div>
                 </div>
+                </>)}
 
+                {userTab === 'admin' && (<>
                 <div className="bg-amber-50/50 p-3.5 rounded-2xl border-2 border-amber-300 space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -1495,7 +1529,9 @@ export default function PermissionsPage({
                   </div>
                   <p className="text-[10px] font-bold text-amber-900">الصلاحيات واللوجات وفحص الداتابيز بتفضل للسوبر أدمن بس. اضغط «حفظ صلاحيات الشخص» بعد التعليم.</p>
                 </div>
+                </>)}
 
+                {userTab === 'screens' && (<>
                 <div className="bg-emerald-50/40 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
                   <strong className="text-emerald-950 block">🖥️ جدول الشاشات الفعلي للشخص (يشوف / يضيف / يعدل / يحذف)</strong>
                   <div className="overflow-x-auto bg-white rounded-2xl border max-h-96 overflow-y-auto">
@@ -1526,6 +1562,7 @@ export default function PermissionsPage({
                     </table>
                   </div>
                 </div>
+                </>)}
               </div>
             )}
           </div>
