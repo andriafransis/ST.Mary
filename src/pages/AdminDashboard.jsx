@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import AdminLogsAndWaWidget from '../components/AdminLogsAndWaWidget';
 import AdminDbHealth from '../components/admin/AdminDbHealth';
+import AdminCardStyle from '../components/admin/AdminCardStyle';
 import AdminChurchSettingsAndBurial from '../components/AdminChurchSettingsAndBurial';
 import EducationalCenterManager from '../components/EducationalCenterManager';
 import JosephArimatheaManager from '../components/JosephArimatheaManager';
@@ -436,6 +437,7 @@ export default function AdminDashboard({
     { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
     { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
     ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
+    ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'تتحكم في لون الكروت والأيقونة والإطار حوالينها وشكلها (دايرة / مربع) — بيتطبق على كل التطبيق', count: 'تصميم موحّد' }] : []),
     ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص ربط الداتابيز', desc: 'يجرّب القراءة من كل جداول التطبيق ويوريك الشغال والناقص' }] : [])
   ], [users.length, roleTemplatesCount, activeNestedRows.length, isAdmin]);
 
@@ -746,7 +748,7 @@ export default function AdminDashboard({
             const HUB_GROUPS = isSetup
               ? [
                   { title: '👥 الأفراد والصلاحيات', accent: 'border-r-red-500', ids: ['users', 'roles_permissions'] },
-                  { title: '⚙️ الهوية والكروت', accent: 'border-r-pink-500', ids: ['settings', 'nested_cards'] },
+                  { title: '⚙️ الهوية والكروت', accent: 'border-r-pink-500', ids: ['settings', 'nested_cards', 'card_style'] },
                   { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health'] }
                 ]
               : [
@@ -1002,6 +1004,13 @@ export default function AdminDashboard({
               onAddCustomCard={onAddCustomCard}
               onDeleteCustomCard={onDeleteCustomCard}
             />
+          </div>
+        )}
+
+        {activeCard === 'card_style' && isAdmin && (
+          <div className="space-y-3">
+            {renderTopBack('🎨 شكل الكروت والأيقونات')}
+            <AdminCardStyle />
           </div>
         )}
 

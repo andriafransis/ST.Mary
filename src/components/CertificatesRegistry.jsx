@@ -593,8 +593,8 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                     return (
                       <button key={g.v} type="button" onClick={() => setBapForm({ ...bapForm, gender: g.v })}
                         className={`p-3 rounded-2xl border-2 cursor-pointer transition flex items-center gap-2 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                        style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shadow">{g.icon}</span>
+                        style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                        <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shadow">{g.icon}</span>
                         <strong className="text-sm">{g.v}</strong>
                       </button>
                     );
@@ -621,7 +621,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">4</span> الكاهن والتواصل</h3>
                 <label className="block"><span className="block text-[11px] text-gray-500 mb-1">الأب الكاهن المعمّد *</span><input required list="priests-datalist" placeholder="اختر أو اكتب" className="w-full p-2.5 border rounded-xl" value={bapForm.priest_name} onChange={e => setBapForm({ ...bapForm, priest_name: e.target.value })} /><datalist id="priests-datalist">{priestsList.map(p => <option key={p.id} value={p.full_name} />)}</datalist></label>
                 <label className="block"><span className="block text-[11px] text-gray-500 mb-1">رقم الهاتف (للتواصل)</span><input className="w-full p-2.5 border rounded-xl" value={bapForm.phone} onChange={e => setBapForm({ ...bapForm, phone: e.target.value })} /></label>
-                <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow-lg font-black cursor-pointer">
+                <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow-lg font-black cursor-pointer">
                   <Plus size={16} /> حفظ القيد ومعاينة الشهادة
                 </button>
               </div>
@@ -634,7 +634,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
               <div key={b.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(b.child_full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(b.child_full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{b.child_full_name}</strong>
@@ -670,8 +670,8 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                     return (
                       <button key={o.v} type="button" onClick={() => setOrdForm({ ...ordForm, action_type: o.v })}
                         className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                        style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{o.icon}</span>
+                        style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                        <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{o.icon}</span>
                         <strong className="block mt-1.5 text-sm">{o.t}</strong>
                         <span className={`block text-[10px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{o.d}</span>
                       </button>
@@ -710,8 +710,8 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                   return (
                     <button key={r} type="button" onClick={() => setOrdForm({ ...ordForm, deacon_rank: r })}
                       className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition hover:-translate-y-0.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                      style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-                      <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{RANK_ICONS[i] || '✝'}</span>
+                      style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                      <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{RANK_ICONS[i] || '✝'}</span>
                       <strong className="block mt-1.5 text-sm leading-tight">{name}</strong>
                       <span className={`block text-[10px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{rest.join(' ').replace(/[()]/g, '')}</span>
                     </button>
@@ -743,7 +743,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                   <div><span className="text-white/70 text-[11px]">التاريخ: </span><strong>{ordForm.ordination_date || '—'}</strong></div>
                   <div><span className="text-white/70 text-[11px]">بيد: </span><strong>{ordForm.bishop_name || '—'}</strong></div>
                 </div>
-                <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="relative w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow font-black cursor-pointer">
+                <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="relative w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow font-black cursor-pointer">
                   <Plus size={16} /> حفظ القيد ومعاينة شهادة الشماسية
                 </button>
               </div>
@@ -766,7 +766,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
               <div key={o.id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(o.deacon_full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(o.deacon_full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{o.deacon_full_name}</strong>
@@ -926,7 +926,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
             </div>
             </div>
 
-            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3.5 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="w-full px-5 py-3.5 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> {editingClearanceNid ? 'حفظ التعديلات ومعاينة الشهادة' : 'حفظ القيد (بالتسلسل الرقمي) ومعاينة الشهادة'}
             </button>
           </form>
@@ -941,7 +941,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 <div key={c.national_id} className="relative overflow-hidden bg-white p-4 pr-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
                 <span className="absolute right-0 top-0 bottom-0 w-1.5 bg-linear-to-b from-[#7a1c24] to-[#a8404b]" />
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(c.full_name || '؟').trim().charAt(0)}</span>
+                  <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black shadow">{(c.full_name || '؟').trim().charAt(0)}</span>
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-base text-gray-900">{c.full_name}</strong>

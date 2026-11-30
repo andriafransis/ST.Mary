@@ -679,7 +679,7 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
                 tab === t.id ? 'bg-white text-[#7a1c24] border-white shadow-lg scale-[1.02]' : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
               }`}
             >
-              <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow">{t.icon}</span>
+              <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow">{t.icon}</span>
               <span className="text-sm font-black leading-tight">{t.label}</span>
               <span className="text-[11px] font-bold opacity-75">{t.sub}</span>
             </button>

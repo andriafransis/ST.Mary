@@ -842,8 +842,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
           ].map(t => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)}
               className={`flex items-center gap-3 p-3 rounded-2xl text-right cursor-pointer transition border-2 ${tab === t.id ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-              style={tab === t.id ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-              <span className="w-11 h-11 rounded-xl flex items-center justify-center shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{t.icon}</span>
+              style={tab === t.id ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+              <span className="w-11 h-11 rounded-xl flex items-center justify-center shadow shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{t.icon}</span>
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-black leading-tight">{t.label}</span>
                 <span className={`block text-[11px] font-bold ${tab === t.id ? 'text-white/80' : 'text-gray-500'}`}>{t.n} سجل</span>
@@ -903,7 +903,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               <input placeholder="رقم الهاتف (للتواصل)" className="p-2.5 border rounded-xl" value={bapForm.phone} onChange={e => setBapForm({ ...bapForm, phone: e.target.value })} />
             </div>
             </div>
-            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> حفظ القيد ومعاينة الشهادة
             </button>
           </form>
@@ -996,7 +996,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
             </div>
 
             </div>
-            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> حفظ القيد ومعاينة شهادة الشماسية
             </button>
           </form>
@@ -1309,7 +1309,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
             </div>
 
             </div>
-            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            <button type="submit" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> {editingClearanceNid ? 'حفظ التعديلات ومعاينة الشهادة' : 'حفظ القيد (بالتسلسل الرقمي) ومعاينة الشهادة'}
             </button>
           </form>

@@ -176,7 +176,7 @@ export default function AgpeyaPanel({ canEdit = false }) {
             return (
               <button key={h.key} type="button" disabled={manage && !active} onClick={() => { setSelectedKey(h.key); }}
                 className={`relative overflow-hidden p-3 rounded-2xl text-right border-2 cursor-pointer transition flex flex-col gap-1.5 disabled:opacity-40 ${active ? 'bg-linear-to-l from-[#7a1c24] to-[#a8404b] text-white border-[#7a1c24] shadow-lg scale-[1.02]' : 'bg-white hover:bg-[#f9ecee] border-gray-200 text-gray-900'}`}>
-                <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow">{emoji}</span>
+                <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow">{emoji}</span>
                 <span className="text-xs font-black leading-tight">{name}</span>
                 <span className={`text-[10px] font-bold ${active ? 'text-white/80' : 'text-gray-500'}`}>{h.time}</span>
                 {has && <span className={`absolute top-2 left-2 w-2.5 h-2.5 rounded-full ${active ? 'bg-amber-300' : 'bg-emerald-500'}`} />}
@@ -214,7 +214,7 @@ export default function AgpeyaPanel({ canEdit = false }) {
                   ? <div className="h-24 bg-cover bg-center" style={{ backgroundImage: `url(${c.image})` }}><div className="h-full w-full" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.45), transparent)' }} /></div>
                   : <div className="h-2" style={{ background: grad(c.color) }} />}
                 <div className="p-3.5 space-y-2">
-                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{c.icon}</span>
+                  <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{c.icon}</span>
                   <strong className="block text-sm md:text-base text-gray-900 leading-tight">{c.title}</strong>
                   <span className="inline-flex px-2 py-0.5 rounded-lg text-[10px] font-black text-white" style={{ background: grad(c.color) }}>{c.tabs.length} {c.tabs.length > 1 ? 'تابات' : 'تاب'}</span>
                 </div>
@@ -242,7 +242,7 @@ export default function AgpeyaPanel({ canEdit = false }) {
           <div className="bg-white w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="relative p-4 text-white flex items-center gap-3" style={{ background: grad(open.color) }}>
               {open.image && <div className="absolute inset-0 bg-cover bg-center opacity-25" style={{ backgroundImage: `url(${open.image})` }} />}
-              <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="relative w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{open.icon}</span>
+              <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="relative w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{open.icon}</span>
               <div className="relative flex-1 min-w-0">
                 <h4 className="text-lg font-black leading-tight">{open.title}</h4>
                 <p className="text-xs text-white/80 font-bold">{currentHourMeta.title} • {openIdx + 1} من {cards.length}</p>

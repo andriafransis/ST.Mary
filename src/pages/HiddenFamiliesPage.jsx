@@ -730,8 +730,8 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
                         return (
                           <button key={c.id} type="button" onClick={() => { setCatFilter(c.name); setCatTab('ov'); }}
                             className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                            style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-                            <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{c.icon}</span>
+                            style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                            <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{c.icon}</span>
                             <span className="min-w-0">
                               <strong className="block text-xs leading-tight">{c.label}</strong>
                               <span className={`text-[11px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{c.list.length} أسرة</span>
@@ -741,7 +741,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
                       })}
                     </div>
                     <div className="rounded-3xl border border-[#e8c9cd] bg-[#fffdfa] overflow-hidden">
-                      <div className="px-4 py-2.5 flex items-center gap-2 text-white" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+                      <div className="px-4 py-2.5 flex items-center gap-2 text-white" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
                         <span className="text-lg">{cur.icon}</span><strong className="text-sm">{cur.label}</strong>
                         <span className="text-[11px] text-white/80 mr-auto">{cur.list.length} أسرة • {cur.list.reduce((t, f) => t + (f.children || []).length, 0)} ابن/ابنة</span>
                       </div>

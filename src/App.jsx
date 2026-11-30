@@ -42,6 +42,7 @@ import { ensurePushSubscription, removePushSubscription } from './lib/pushSubscr
 import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, ChevronDown, LayoutGrid, LayoutDashboard } from 'lucide-react';
 import { MOBILE_NAV_META } from './lib/mobileNav';
 import MobileBottomNav from './components/MobileBottomNav';
+import { useCardStyle } from './lib/cardStyle';
 import { useMobileNavConfig } from './lib/mobileNavConfig';
 
 const SAVED_USER_KEY = 'church_app_logged_user_id';
@@ -219,6 +220,7 @@ const isDuplicateUsernameError = (error) =>
 
 function AppInner() {
   const roleLabelsCfg = useRoleLabels();
+  useCardStyle();
   const [currentUser, setCurrentUser] = useState(() => readUserSnapshot());
   const [authView, setAuthView] = useState(() => {
     try {

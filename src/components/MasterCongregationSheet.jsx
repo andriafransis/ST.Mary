@@ -389,7 +389,7 @@ tbody tr:nth-child(even) td{background:#faf7f2}`;
     openPrintWindow(sheetTitleNote, html, css);
   };
 
-  const GOLD = { background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' };
+  const GOLD = { background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' };
   const statTiles = [
     { label: 'إجمالي الخدمة', value: stats.total, icon: Users, apply: () => { setRoleFilter('all'); setStatusFilter('all'); }, active: roleFilter === 'all' && statusFilter === 'all', tone: 'burg' },
     { label: 'الخدام والأمناء', value: stats.servants, icon: UserCheck, apply: () => { setRoleFilter('servants'); setStatusFilter('all'); }, active: roleFilter === 'servants', tone: 'burg' },
@@ -464,7 +464,7 @@ tbody tr:nth-child(even) td{background:#faf7f2}`;
             return (
               <button key={t.key} type="button" onClick={() => { setServiceTab(t.key); setStageFilter('all'); setLimit(100); }}
                 className={`shrink-0 px-3.5 py-2 rounded-xl font-black cursor-pointer transition border ${active ? 'text-white border-[#7a1c24] shadow' : 'bg-white text-gray-800 border-gray-200 hover:bg-[#f9ecee]'}`}
-                style={active ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                style={active ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
                 {t.label} <span className={`mr-1 px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/20' : 'bg-gray-100 text-gray-600'}`}>{t.n}</span>
               </button>
             );
@@ -533,7 +533,7 @@ tbody tr:nth-child(even) td{background:#faf7f2}`;
             const rowNoClass = NO_CLASS_SERVICES.some(name => row.detectedService.includes(name));
             return (
               <div key={row.id} className="relative overflow-hidden bg-white rounded-3xl border border-gray-200 shadow-sm p-3.5 space-y-2.5">
-                <span className="absolute top-0 right-0 left-0 h-1.5" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                <span className="absolute top-0 right-0 left-0 h-1.5" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }} />
                 <div className="flex items-start gap-3 pt-1">
                   <span style={GOLD} className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shadow shrink-0">{initials(row.full_name)}</span>
                   <div className="flex-1 min-w-0">

@@ -1215,7 +1215,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
             {KAT_KINDS.map(k => (
               <button key={k.key} type="button" onClick={() => { setKatKind(k.key); setSelSpecialId(specialRows.find(r => r.kind === k.key)?.id || null); }}
                 className={`p-2.5 rounded-2xl border-2 text-right cursor-pointer transition ${katKind === k.key ? 'text-white border-[#7a1c24] shadow' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                style={katKind === k.key ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                style={katKind === k.key ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
                 <span className="text-xl">{k.icon}</span>
                 <span className="block text-[11px] font-black leading-tight mt-1">{k.label}</span>
               </button>
@@ -1237,9 +1237,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                   return (
                     <button key={r.id} type="button" onClick={() => setSelSpecialId(r.id)}
                       className={`relative text-right bg-white rounded-3xl border-2 shadow-sm hover:shadow-xl hover:-translate-y-1 transition overflow-hidden cursor-pointer ${sel ? 'border-[#7a1c24]' : 'border-gray-200'}`}>
-                      <div className="h-2" style={{ background: isToday ? 'linear-gradient(to left,#a87b1f,#d4a63a)' : 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                      <div className="h-2" style={{ background: isToday ? 'linear-gradient(to left,#a87b1f,#d4a63a)' : 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }} />
                       <div className="p-3.5 space-y-2">
-                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{KAT_KINDS.find(k => k.key === katKind)?.icon}</span>
+                        <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{KAT_KINDS.find(k => k.key === katKind)?.icon}</span>
                         <strong className="block text-sm text-gray-900 leading-tight">{r.title}</strong>
                         <div className="flex flex-wrap gap-1">
                           {isToday && <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-300 text-[#4a0e13]">📖 يُقرأ اليوم</span>}
@@ -1321,9 +1321,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               const filled = !isEmptyRich(katForm[f.key]);
               return (
                 <button key={f.key} type="button" onClick={() => setKatOpen(f.key)} className="group text-right bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition overflow-hidden cursor-pointer">
-                  <div className="h-2" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                  <div className="h-2" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }} />
                   <div className="p-3.5 space-y-2">
-                    <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
+                    <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
                     <strong className="block text-sm text-gray-900 leading-tight">{f.label}</strong>
                     <span className={`inline-flex px-2 py-0.5 rounded-lg text-[10px] font-black ${filled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'}`}>{filled ? 'فيه نص' : 'فاضي'}</span>
                   </div>
@@ -1346,9 +1346,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                 {curSections.map((sc, i) => (
                   <div key={sc.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col">
                     <button type="button" onClick={() => setSecOpen(sc.id)} className="text-right flex-1 cursor-pointer">
-                      <div className="h-2" style={{ background: sc.period === 'ليلًا' ? 'linear-gradient(to left,#1e3a5f,#3a5f8a)' : sc.period === 'مساءً' ? 'linear-gradient(to left,#5a3a22,#8a5a3a)' : 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                      <div className="h-2" style={{ background: sc.period === 'ليلًا' ? 'linear-gradient(to left,#1e3a5f,#3a5f8a)' : sc.period === 'مساءً' ? 'linear-gradient(to left,#5a3a22,#8a5a3a)' : 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }} />
                       <div className="p-3.5 space-y-2">
-                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{sc.period === 'ليلًا' ? '🌙' : sc.period === 'مساءً' ? '🌇' : sc.period === 'صباحًا' ? '🌅' : '☀️'}</span>
+                        <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{sc.period === 'ليلًا' ? '🌙' : sc.period === 'مساءً' ? '🌇' : sc.period === 'صباحًا' ? '🌅' : '☀️'}</span>
                         <strong className="block text-sm text-gray-900 leading-tight">{sc.title}</strong>
                         <div className="flex flex-wrap gap-1">
                           <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[#f9ecee] text-[#7a1c24]">{sc.period}</span>
@@ -1382,7 +1382,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
           return (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setSecOpen(null)}>
               <div className="bg-white w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
                   <div className="flex-1"><h4 className="text-lg font-black">{sc.title}</h4><p className="text-xs text-white/80 font-bold">{curRow.title} • {sc.period} • {idx + 1} من {curSections.length}</p></div>
                   <button type="button" onClick={() => setSecOpen(null)} className="p-2 bg-white/20 rounded-xl cursor-pointer"><X size={18} /></button>
                 </div>
@@ -1419,8 +1419,8 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
           return (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setKatOpen(null)}>
               <div className="bg-white w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
-                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
+                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
+                  <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
                   <div className="flex-1"><h4 className="text-lg font-black">{f.label}</h4><p className="text-xs text-white/80 font-bold">{katKind === 'daily' ? `${selectedCopticDay} ${selectedCopticMonth}` : kindRows.find(r => r.id === selSpecialId)?.title}</p></div>
                   <button type="button" onClick={() => setKatOpen(null)} className="p-2 bg-white/20 rounded-xl cursor-pointer"><X size={18} /></button>
                 </div>

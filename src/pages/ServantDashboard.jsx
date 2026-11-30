@@ -1896,9 +1896,9 @@ export default function ServantDashboard({
                   else if (srv.includes('بنين')) setSelectedGenderFilter('بنين');
                 }}
                 className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${isSelected ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                style={isSelected ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}
+                style={isSelected ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}
               >
-                <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{svcIcon}</span>
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{svcIcon}</span>
                 <span className="min-w-0 flex-1">
                   <strong className="block text-xs leading-tight">{srv}</strong>
                   <span className={`text-[11px] font-bold ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>{count} مخدوم</span>
@@ -1909,7 +1909,7 @@ export default function ServantDashboard({
         </div>
 
         <div className="bg-[#fffdfa] rounded-3xl border border-[#e8c9cd] overflow-hidden">
-          <div className="px-4 py-2 text-white text-sm font-black flex items-center gap-2" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+          <div className="px-4 py-2 text-white text-sm font-black flex items-center gap-2" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
             <span>📂</span> {selectedScope}
             <span className="text-[11px] text-white/80 font-bold mr-auto">اختر السنة / الفصل ثم افتح القسم المطلوب من الكروت بالأسفل</span>
           </div>
@@ -2019,9 +2019,9 @@ export default function ServantDashboard({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}
+                style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}
               >
-                <span className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{ico}</span>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{ico}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs leading-tight">{txt}</span>
                   {tab.badge !== undefined && <span className={`text-[11px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{tab.badge}</span>}

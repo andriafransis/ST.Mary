@@ -1291,8 +1291,8 @@ export default function PermissionsPage({
                     return (
                       <button key={t.key} type="button" onClick={() => setUserTab(t.key)}
                         className={`relative text-right p-3 rounded-2xl border-2 cursor-pointer transition hover:-translate-y-0.5 ${active ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
-                        style={active ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
-                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{t.icon}</span>
+                        style={active ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                        <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{t.icon}</span>
                         <span className="block mt-2 text-xs font-black leading-tight">{t.label}</span>
                         <span className={`block text-[10px] font-bold mt-0.5 ${active ? 'text-white/80' : 'text-gray-500'}`}>{t.hint}</span>
                       </button>

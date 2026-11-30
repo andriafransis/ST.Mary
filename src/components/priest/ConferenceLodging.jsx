@@ -105,7 +105,7 @@ th{background:#7a1c24;color:#fff;font-weight:900}td.r{text-align:right}td.b{font
     <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden text-xs">
       <button type="button" onClick={() => setOpen(!open)} className="w-full relative overflow-hidden bg-linear-to-l from-[#7a1c24] via-[#8f2530] to-[#a8404b] text-white p-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer text-right">
         <span className="flex items-center gap-3">
-          <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-2xl flex items-center justify-center shadow"><Building2 size={22} /></span>
+          <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-11 h-11 rounded-2xl flex items-center justify-center shadow"><Building2 size={22} /></span>
           <span><strong className="block text-base font-black">السكن والتسكين</strong><span className="text-white/80 font-bold">مباني • أدوار • غرف • توزيع الأفراد</span></span>
         </span>
         <span className="flex flex-wrap gap-2 font-black">
