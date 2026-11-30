@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, Save, ShieldCheck, Lock, Edit3
 } from 'lucide-react';
 
+const RANK_ICONS = ['🎵', '📖', '🕯️', '✝', '👑'];
 const DEACON_RANKS = [
   'أبصالتس (مرتل)',
   'اغنسطس (قارئ)',
@@ -81,6 +82,7 @@ const FONT_PRESETS = {
 export default function CertificatesRegistry({ users = [], onRefresh, initialTab = 'baptism' }) {
   const [tab, setTab] = useState(initialTab || 'baptism');
   const [searchQ, setSearchQ] = useState('');
+  const [ordRank, setOrdRank] = useState('all');
 
   useEffect(() => {
     if (initialTab) setTab(initialTab);
@@ -438,6 +440,7 @@ export default function CertificatesRegistry({ users = [], onRefresh, initialTab
   );
 
   const filteredOrdinations = ordinations.filter(o =>
+    (ordRank === 'all' || o.deacon_rank === ordRank) &&
     (String(o.record_number) + ' ' + o.deacon_full_name + ' ' + o.deacon_rank + ' ' + o.bishop_name).toLowerCase().includes(searchQ.toLowerCase())
   );
 
@@ -580,30 +583,49 @@ tr:nth-child(even) td{background:#f6f1f1}`;
       {/* 1. سجل المعمودية */}
       {tab === 'baptism' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveBaptism} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl text-sm font-black text-[#7a1c24]">🕊️ قيد معمودية جديدة واستخراج الشهادة</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-              <input required placeholder="اسم الطفل / الطفلة رباعي *" className="sm:col-span-2 p-2.5 border rounded-xl" value={bapForm.child_full_name} onChange={e => setBapForm({ ...bapForm, child_full_name: e.target.value })} />
-              <input placeholder="اسم المعمودية (إن وجد)" className="p-2.5 border rounded-xl" value={bapForm.baptism_name} onChange={e => setBapForm({ ...bapForm, baptism_name: e.target.value })} />
-              <select className="p-2.5 border rounded-xl bg-white" value={bapForm.gender} onChange={e => setBapForm({ ...bapForm, gender: e.target.value })}><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-              <div><label className="block text-[10px] text-gray-500 mb-0.5">تاريخ الميلاد</label><input type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.dob} onChange={e => setBapForm({ ...bapForm, dob: e.target.value })} /></div>
-              <div><label className="block text-[10px] text-gray-500 mb-0.5">تاريخ المعمودية *</label><input required type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.baptism_date} onChange={e => setBapForm({ ...bapForm, baptism_date: e.target.value })} /></div>
-              <div><label className="block text-[10px] text-gray-500 mb-0.5">اسم الأب رباعي *</label><input required className="w-full p-2.5 border rounded-xl" value={bapForm.father_name} onChange={e => setBapForm({ ...bapForm, father_name: e.target.value })} /></div>
-              <div><label className="block text-[10px] text-gray-500 mb-0.5">اسم الأم رباعي *</label><input required className="w-full p-2.5 border rounded-xl" value={bapForm.mother_name} onChange={e => setBapForm({ ...bapForm, mother_name: e.target.value })} /></div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input required placeholder="اسم الإشبين *" className="p-2.5 border rounded-xl" value={bapForm.godparent_name} onChange={e => setBapForm({ ...bapForm, godparent_name: e.target.value })} />
-              <div>
-                <input required list="priests-datalist" placeholder="اسم الأب الكاهن المعمد *" className="w-full p-2.5 border rounded-xl" value={bapForm.priest_name} onChange={e => setBapForm({ ...bapForm, priest_name: e.target.value })} />
-                <datalist id="priests-datalist">{priestsList.map(p => <option key={p.id} value={p.full_name} />)}</datalist>
+          <form onSubmit={saveBaptism} className="space-y-3 font-bold">
+            <div className="grid lg:grid-cols-2 gap-3">
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> الطفل / الطفلة</h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[{ v: 'ذكر', icon: '👦' }, { v: 'أنثى', icon: '👧' }].map(g => {
+                    const on = bapForm.gender === g.v;
+                    return (
+                      <button key={g.v} type="button" onClick={() => setBapForm({ ...bapForm, gender: g.v })}
+                        className={`p-3 rounded-2xl border-2 cursor-pointer transition flex items-center gap-2 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                        style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shadow">{g.icon}</span>
+                        <strong className="text-sm">{g.v}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+                <input required placeholder="اسم الطفل / الطفلة رباعي *" className="w-full p-2.5 border rounded-xl" value={bapForm.child_full_name} onChange={e => setBapForm({ ...bapForm, child_full_name: e.target.value })} />
+                <input placeholder="اسم المعمودية (إن وجد)" className="w-full p-2.5 border rounded-xl" value={bapForm.baptism_name} onChange={e => setBapForm({ ...bapForm, baptism_name: e.target.value })} />
               </div>
-              <input placeholder="رقم الهاتف (للتواصل)" className="p-2.5 border rounded-xl" value={bapForm.phone} onChange={e => setBapForm({ ...bapForm, phone: e.target.value })} />
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> التواريخ</h3>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">تاريخ الميلاد</span><input type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.dob} onChange={e => setBapForm({ ...bapForm, dob: e.target.value })} /></label>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">تاريخ المعمودية *</span><input required type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.baptism_date} onChange={e => setBapForm({ ...bapForm, baptism_date: e.target.value })} /></label>
+                {bapForm.baptism_date && <span className="block text-[11px] text-[#7a1c24]">التاريخ القبطي للمعمودية: {toCopticDate(bapForm.baptism_date)}</span>}
+              </div>
             </div>
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
-              <Plus size={15} /> حفظ القيد ومعاينة الشهادة
-            </button>
+            <div className="grid lg:grid-cols-2 gap-3">
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">3</span> الأسرة والإشبين</h3>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">اسم الأب رباعي *</span><input required className="w-full p-2.5 border rounded-xl" value={bapForm.father_name} onChange={e => setBapForm({ ...bapForm, father_name: e.target.value })} /></label>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">اسم الأم رباعي *</span><input required className="w-full p-2.5 border rounded-xl" value={bapForm.mother_name} onChange={e => setBapForm({ ...bapForm, mother_name: e.target.value })} /></label>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">اسم الإشبين *</span><input required className="w-full p-2.5 border rounded-xl" value={bapForm.godparent_name} onChange={e => setBapForm({ ...bapForm, godparent_name: e.target.value })} /></label>
+              </div>
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">4</span> الكاهن والتواصل</h3>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">الأب الكاهن المعمّد *</span><input required list="priests-datalist" placeholder="اختر أو اكتب" className="w-full p-2.5 border rounded-xl" value={bapForm.priest_name} onChange={e => setBapForm({ ...bapForm, priest_name: e.target.value })} /><datalist id="priests-datalist">{priestsList.map(p => <option key={p.id} value={p.full_name} />)}</datalist></label>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">رقم الهاتف (للتواصل)</span><input className="w-full p-2.5 border rounded-xl" value={bapForm.phone} onChange={e => setBapForm({ ...bapForm, phone: e.target.value })} /></label>
+                <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow-lg font-black cursor-pointer">
+                  <Plus size={16} /> حفظ القيد ومعاينة الشهادة
+                </button>
+              </div>
+            </div>
           </form>
 
           <div className="grid gap-2.5">
@@ -637,59 +659,106 @@ tr:nth-child(even) td{background:#f6f1f1}`;
       {/* 2. سجل رشومات وترقيات الشمامسة (ذكور فقط) */}
       {tab === 'deacons' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveOrdination} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl text-sm font-black text-[#7a1c24]">🕯️ قيد رشومات أو ترقية رتبة شماسية</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <select
-                className="p-2.5 border rounded-xl bg-gray-50"
-                value={ordForm.user_id}
-                onChange={e => {
-                  const u = users.find(x => x.id === e.target.value);
-                  setOrdForm({
-                    ...ordForm,
-                    user_id: e.target.value,
-                    deacon_full_name: u?.full_name || ordForm.deacon_full_name
-                  });
-                }}
-              >
-                <option value="">-- اختر من المسجلين (ذكور فقط) --</option>
-                {maleCandidates.map(u => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name} {u.is_deacon ? `(${u.deacon_rank || 'شماس'})` : ''}
-                  </option>
-                ))}
-              </select>
+          <form onSubmit={saveOrdination} className="space-y-3 font-bold">
+            <div className="grid lg:grid-cols-2 gap-3">
+              {/* 1) نوع القيد */}
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> نوع القيد</h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[{ v: 'رسامة جديدة', icon: '✝', t: 'رسامة جديدة', d: 'شماس جديد يُرسم لأول مرة' }, { v: 'ترقية رتبة', icon: '⬆️', t: 'ترقية رتبة', d: 'شماس حالي يُرقّى لرتبة أعلى' }].map(o => {
+                    const on = ordForm.action_type === o.v;
+                    return (
+                      <button key={o.v} type="button" onClick={() => setOrdForm({ ...ordForm, action_type: o.v })}
+                        className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                        style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{o.icon}</span>
+                        <strong className="block mt-1.5 text-sm">{o.t}</strong>
+                        <span className={`block text-[10px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{o.d}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-              <input
-                required
-                placeholder="اسم الشماس رباعي *"
-                className="p-2.5 border rounded-xl"
-                value={ordForm.deacon_full_name}
-                onChange={e => setOrdForm({ ...ordForm, deacon_full_name: e.target.value })}
-              />
-
-              <select
-                className="p-2.5 border rounded-xl bg-white"
-                value={ordForm.action_type}
-                onChange={e => setOrdForm({ ...ordForm, action_type: e.target.value })}
-              >
-                <option value="رسامة جديدة">رسامة جديدة</option>
-                <option value="ترقية رتبة">ترقية رتبة شماسية</option>
-              </select>
+              {/* 2) الشخص */}
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> الشماس</h3>
+                <select
+                  className="w-full p-2.5 border rounded-xl bg-gray-50"
+                  value={ordForm.user_id}
+                  onChange={e => {
+                    const u = users.find(x => x.id === e.target.value);
+                    setOrdForm({ ...ordForm, user_id: e.target.value, deacon_full_name: u?.full_name || ordForm.deacon_full_name });
+                  }}
+                >
+                  <option value="">-- اختر من المسجلين (ذكور فقط) --</option>
+                  {maleCandidates.map(u => (
+                    <option key={u.id} value={u.id}>{u.full_name} {u.is_deacon ? `(${u.deacon_rank || 'شماس'})` : ''}</option>
+                  ))}
+                </select>
+                <input required placeholder="اسم الشماس رباعي *" className="w-full p-2.5 border rounded-xl" value={ordForm.deacon_full_name} onChange={e => setOrdForm({ ...ordForm, deacon_full_name: e.target.value })} />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <select className="p-2.5 border rounded-xl bg-gray-50" value={ordForm.deacon_rank} onChange={e => setOrdForm({ ...ordForm, deacon_rank: e.target.value })}>
-                {DEACON_RANKS.map((r, i) => <option key={i} value={r}>{r}</option>)}
-              </select>
-              <input required type="date" className="p-2.5 border rounded-xl" value={ordForm.ordination_date} onChange={e => setOrdForm({ ...ordForm, ordination_date: e.target.value })} />
-              <input required placeholder="اسم نيافة الأب الأسقف المرشم *" className="p-2.5 border rounded-xl" value={ordForm.bishop_name} onChange={e => setOrdForm({ ...ordForm, bishop_name: e.target.value })} />
+            {/* 3) الرتبة */}
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+              <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">3</span> الرتبة الشماسية</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                {DEACON_RANKS.map((r, i) => {
+                  const on = ordForm.deacon_rank === r;
+                  const [name, ...rest] = r.split(' ');
+                  return (
+                    <button key={r} type="button" onClick={() => setOrdForm({ ...ordForm, deacon_rank: r })}
+                      className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition hover:-translate-y-0.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                      style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                      <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">{RANK_ICONS[i] || '✝'}</span>
+                      <strong className="block mt-1.5 text-sm leading-tight">{name}</strong>
+                      <span className={`block text-[10px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{rest.join(' ').replace(/[()]/g, '')}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
-              <Plus size={15} /> حفظ القيد ومعاينة شهادة الشماسية
-            </button>
+            <div className="grid lg:grid-cols-2 gap-3">
+              {/* 4) بيانات الرسامة */}
+              <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5">
+                <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">4</span> بيانات الرسامة</h3>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">تاريخ الرسامة *</span>
+                  <input required type="date" className="w-full p-2.5 border rounded-xl" value={ordForm.ordination_date} onChange={e => setOrdForm({ ...ordForm, ordination_date: e.target.value })} />
+                  {ordForm.ordination_date && <span className="block mt-1 text-[11px] text-[#7a1c24]">التاريخ القبطي: {toCopticDate(ordForm.ordination_date)}</span>}
+                </label>
+                <label className="block"><span className="block text-[11px] text-gray-500 mb-1">نيافة الأب الأسقف المرشم *</span>
+                  <input required placeholder="مثال: نيافة الأنبا ..." className="w-full p-2.5 border rounded-xl" value={ordForm.bishop_name} onChange={e => setOrdForm({ ...ordForm, bishop_name: e.target.value })} />
+                </label>
+              </div>
+
+              {/* 5) المعاينة والحفظ */}
+              <div className="relative overflow-hidden rounded-3xl p-4 text-white space-y-2.5" style={{ background: 'linear-gradient(to left,#7a1c24,#8f2530 55%,#a8404b)' }}>
+                <div className="absolute -left-3 -bottom-6 text-[100px] opacity-10 leading-none select-none">✝</div>
+                <h3 className="relative text-sm font-black flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-white text-[#7a1c24] text-xs flex items-center justify-center">5</span> ملخص القيد</h3>
+                <div className="relative space-y-1 text-sm">
+                  <div><span className="text-white/70 text-[11px]">الاسم: </span><strong>{ordForm.deacon_full_name || '—'}</strong></div>
+                  <div><span className="text-white/70 text-[11px]">{ordForm.action_type}: </span><strong>{ordForm.deacon_rank}</strong></div>
+                  <div><span className="text-white/70 text-[11px]">التاريخ: </span><strong>{ordForm.ordination_date || '—'}</strong></div>
+                  <div><span className="text-white/70 text-[11px]">بيد: </span><strong>{ordForm.bishop_name || '—'}</strong></div>
+                </div>
+                <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="relative w-full px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shadow font-black cursor-pointer">
+                  <Plus size={16} /> حفظ القيد ومعاينة شهادة الشماسية
+                </button>
+              </div>
+            </div>
           </form>
+
+          {/* عدّادات الرتب كفلاتر */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {[{ key: 'all', label: 'كل القيود', n: ordinations.length }, ...DEACON_RANKS.map(r => ({ key: r, label: r.split(' ')[0], n: ordinations.filter(o => o.deacon_rank === r).length }))].map(t => (
+              <button key={t.key} type="button" onClick={() => setOrdRank(t.key)} className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition ${ordRank === t.key ? 'border-[#7a1c24] bg-[#f9ecee]' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}>
+                <strong className="block text-xl text-[#7a1c24]">{t.n}</strong>
+                <span className="text-[11px] font-black text-gray-700">{t.label}</span>
+              </button>
+            ))}
+          </div>
 
           <div className="grid gap-2.5">
             {filteredOrdinations.length === 0 && <div className="bg-white p-6 rounded-2xl border border-dashed text-center text-gray-400">لا توجد قيود شمامسة مطابقة.</div>}
@@ -722,8 +791,8 @@ tr:nth-child(even) td{background:#f6f1f1}`;
       {/* 3. كارت وسجل خلو الموانع (تسلسل رقمي + الرقم القومي كمفتاح أساسي غير قابل للتغيير) */}
       {tab === 'clearance' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveClearance} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <div className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-5 py-3 bg-[#f9ecee] border-b border-[#e8c9cd] rounded-t-3xl flex flex-wrap justify-between items-center gap-2">
+          <form onSubmit={saveClearance} className="space-y-3 font-bold">
+            <div className="px-5 py-3.5 bg-[#f9ecee] border border-[#e8c9cd] rounded-3xl flex flex-wrap justify-between items-center gap-2">
               <div>
                 <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">
                   <ShieldCheck size={17} /> {editingClearanceNid ? `✏️ تعديل شهادة خلو موانع (الرقم القومي مقفل كمفتاح أساسي)` : '📜 إصدار قيد وشهادة خلو موانع (تسلسل رقمي + رقم البطاقة الشخصية كمفتاح أساسي)'}
@@ -743,6 +812,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
               )}
             </div>
 
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> البيانات الشخصية</h3>
             {!editingClearanceNid && users.length > 0 && (
               <div className="bg-[#f9ecee]/60 p-2.5 rounded-2xl border border-[#e8c9cd]">
                 <label className="block text-[10px] text-[#7a1c24] mb-1">اختيار سريع من شعب الكنيسة لملء البيانات تلقائياً (اختياري):</label>
@@ -811,7 +881,9 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 </select>
               </div>
             </div>
+            </div>
 
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> التواريخ والحالة</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
                 <label className="block text-[10px] text-gray-500 mb-0.5">تاريخ الميلاد</label>
@@ -832,7 +904,9 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 <input type="tel" placeholder="01xxxxxxxxx" className="w-full p-2.5 border rounded-xl" value={clearanceForm.phone} onChange={e => setClearanceForm({ ...clearanceForm, phone: e.target.value })} />
               </div>
             </div>
+            </div>
 
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">3</span> الكنيسة والتواصل</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <input placeholder="العنوان بالكامل" className="p-2.5 border rounded-xl" value={clearanceForm.address} onChange={e => setClearanceForm({ ...clearanceForm, address: e.target.value })} />
               <input placeholder="كنيسة المعمودية" className="p-2.5 border rounded-xl" value={clearanceForm.baptism_church} onChange={e => setClearanceForm({ ...clearanceForm, baptism_church: e.target.value })} />
@@ -842,14 +916,17 @@ tr:nth-child(even) td{background:#f6f1f1}`;
                 <datalist id="priests-datalist-cl">{priestsList.map(p => <option key={p.id} value={p.full_name} />)}</datalist>
               </div>
             </div>
+            </div>
 
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">4</span> الطرف الآخر والغرض</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input placeholder="اسم الطرف الآخر (الخطيب / الخطيبة)" className="p-2.5 border rounded-xl" value={clearanceForm.fiance_name} onChange={e => setClearanceForm({ ...clearanceForm, fiance_name: e.target.value })} />
               <input placeholder="الرقم القومي للطرف الآخر (اختياري)" maxLength={14} className="p-2.5 border rounded-xl" value={clearanceForm.fiance_national_id} onChange={e => setClearanceForm({ ...clearanceForm, fiance_national_id: e.target.value.replace(/\D/g, '').slice(0, 14) })} />
               <input placeholder="الغرض (مثلاً: إتمام سر الزيجة المقدس)" className="p-2.5 border rounded-xl" value={clearanceForm.purpose} onChange={e => setClearanceForm({ ...clearanceForm, purpose: e.target.value })} />
             </div>
+            </div>
 
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3.5 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> {editingClearanceNid ? 'حفظ التعديلات ومعاينة الشهادة' : 'حفظ القيد (بالتسلسل الرقمي) ومعاينة الشهادة'}
             </button>
           </form>
