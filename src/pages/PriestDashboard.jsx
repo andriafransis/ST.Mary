@@ -34,6 +34,7 @@ import { lazyView } from '../lib/lazyView';
 const CertificatesRegistry = lazyView(() => import('../components/CertificatesRegistry'));
 const EducationalCenterManager = lazyView(() => import('../components/EducationalCenterManager'));
 const JosephArimatheaManager = lazyView(() => import('../components/JosephArimatheaManager'));
+const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
 const PriestThemeManager = lazyView(() => import('../components/priest/PriestThemeManager'));
 const PriestFamilyVisitation = lazyView(() => import('../components/priest/PriestFamilyVisitation'));
 const PriestInvitationsTab = lazyView(() => import('../components/priest/PriestInvitationsTab'));
@@ -834,6 +835,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
       { id: 'confessions', label: '🙏 الاعترافات' },
       { id: 'family_visitation', label: '👨‍👩‍👧‍👦 افتقاد الأسر' },
       { id: 'event_invitations', label: '💌 دعوات المناسبات' },
+      { id: 'insights', label: '📊 التقويم والتقارير' },
       { id: 'certificates', label: '📜 الشهادات الكنسية' },
       { id: 'masses', label: '⛪ القداسات' },
       { id: 'personal', label: '📅 الجدول الخاص', badge: pendingInvitesCount },
@@ -1868,7 +1870,8 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
     personal: 'from-[#7a1c24] to-[#a8404b]',
     cases: 'from-[#7a1c24] to-[#a8404b]',
     edu_center: 'from-[#7a1c24] to-[#a8404b]',
-    joseph_arimathea: 'from-[#7a1c24] to-[#a8404b]'
+    joseph_arimathea: 'from-[#7a1c24] to-[#a8404b]',
+    insights: 'from-[#7a1c24] to-[#a8404b]'
   };
 
   if (activeCard === 'hub') {
@@ -1877,6 +1880,7 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
       { id: 'confessions', icon: '🙏', title: 'الاعترافات', desc: `المواعيد والمدة (${confessionIntervalDays} يوم)، المعترفون (داخل/خارج الكنيسة) والملف الروحي، والافتقاد`, count: `${myConfessors.length} معترف • ${confessionSlots.length} موعد`, color: 'border-red-200 bg-white' },
       { id: 'family_visitation', icon: '👨‍👩‍👧‍👦', title: 'افتقاد أسر الكاهن', desc: 'تفاصيل الأسرة: الزوج والزوجة والأبناء والوالد والوالدة، تواريخ الميلاد، الحالة الاجتماعية والدراسية والوظائف، وسجل الزيارات', count: 'سجل الأسر', color: 'border-rose-200 bg-rose-50/30' },
       { id: 'event_invitations', icon: '💌', title: 'دعوات المناسبات والـ QR', desc: 'إرسال دعوات VIP أو عامة للمناسبات الكبرى (تدشين، مهرجان، احتفالية، يوبيل) للنوتيفيكيشن وواتساب ومتابعة السكان', count: `${eventInvitationsCount} دعوة صادرة`, color: 'border-amber-300 bg-amber-50/40' },
+      { id: 'insights', icon: '📊', title: 'التقويم والمكتبة والتقارير والتكريم', desc: 'التقويم الكنسي (صيام وأعياد) • مكتبة الكتب والعظات • نمو الحضور والغياب والمناطق • الأوائل وشهادات التكريم', count: '4 أقسام', color: 'border-amber-300 bg-amber-50/40' },
       { id: 'certificates', icon: '📜', title: 'الشهادات الكنسية', desc: 'شهادات المعمودية والشمامسة، وكارت خلو الموانع (تسلسل رقمي + الرقم القومي كمفتاح أساسي)', count: 'خلو الموانع والتوثيق', color: 'border-amber-300 bg-amber-50/40' },
       { id: 'masses', icon: '⛪', title: 'جدول القداسات', desc: 'اسم القداس، كاهن خادم أو شريك، والفئات', count: `${masses.length} قداس`, color: 'border-blue-200 bg-white' },
       { id: 'personal', icon: '📅', title: 'الجدول الخاص بالكاهن والدعوات', desc: 'استقبال دعوات الشعب، صلاة طشت، خطوبة، أكاليل، رحلات ومؤتمرات بالأقساط والأتوبيسات', count: pendingInvitesCount > 0 ? `💌 ${pendingInvitesCount} دعوة • ${personalItems.length} موعد` : `${personalItems.length} موعد`, color: pendingInvitesCount > 0 ? 'border-purple-400 bg-purple-50/40' : 'border-purple-200 bg-white' },
@@ -2659,6 +2663,13 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
               users={localUsers}
               services={myServices}
             />
+          </div>
+        )}
+
+        {activeCard === 'insights' && (
+          <div className="space-y-4">
+            {renderTopBar('📊 التقويم والمكتبة والتقارير والتكريم')}
+            <ChurchInsights users={localUsers} canEdit />
           </div>
         )}
 

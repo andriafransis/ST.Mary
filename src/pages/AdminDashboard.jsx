@@ -24,6 +24,7 @@ import { RefreshCw, ArrowRight, Lock, X } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
 const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
 const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
+const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
 const AdminBackup = lazyView(() => import('../components/admin/AdminBackup'));
 const AdminCardStyle = lazyView(() => import('../components/admin/AdminCardStyle'));
 const AdminChurchSettingsAndBurial = lazyView(() => import('../components/AdminChurchSettingsAndBurial'));
@@ -439,6 +440,7 @@ export default function AdminDashboard({
     { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
     { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
     ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
+    { id: 'insights', icon: '📊', title: 'التقويم والمكتبة والتقارير والتكريم', desc: 'التقويم الكنسي • مكتبة الكتب والعظات • نمو الحضور والغياب • الأوائل وشهادات التكريم', count: '4 أقسام', color: 'border-amber-300 bg-amber-50/40' },
     ...(isAdmin ? [{ id: 'backup', icon: '💾', title: 'النسخ الاحتياطي والتصدير', desc: 'تنزيل نسخة كاملة من كل الجداول، أو تصدير أي جدول كملف Excel/CSV', count: 'للأدمن فقط', color: 'border-emerald-300 bg-emerald-50/30' }] : []),
     ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'تتحكم في لون الكروت والأيقونة والإطار حوالينها وشكلها (دايرة / مربع) — بيتطبق على كل التطبيق', count: 'تصميم موحّد' }] : []),
     ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص ربط الداتابيز', desc: 'يجرّب القراءة من كل جداول التطبيق ويوريك الشغال والناقص' }] : [])
@@ -752,7 +754,7 @@ export default function AdminDashboard({
               ? [
                   { title: '👥 الأفراد والصلاحيات', accent: 'border-r-red-500', ids: ['users', 'roles_permissions'] },
                   { title: '⚙️ الهوية والكروت', accent: 'border-r-pink-500', ids: ['settings', 'nested_cards', 'card_style'] },
-                  { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health', 'backup'] }
+                  { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health', 'backup', 'insights'] }
                 ]
               : [
                   { title: '🛠️ الإدارة والتقارير', accent: 'border-r-rose-500', ids: ['setup_hub', 'master_sheet'] },
@@ -1007,6 +1009,13 @@ export default function AdminDashboard({
               onAddCustomCard={onAddCustomCard}
               onDeleteCustomCard={onDeleteCustomCard}
             />
+          </div>
+        )}
+
+        {activeCard === 'insights' && (
+          <div className="space-y-3">
+            {renderTopBack('📊 التقويم والمكتبة والتقارير والتكريم')}
+            <ChurchInsights users={users} canEdit={isAdmin} />
           </div>
         )}
 
