@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import { buildUserAddress } from '../lib/addressFormat';
+import { syncUserAssignments } from '../lib/serviceLinks';
 
 const ROLE_LABELS = {
   admin: 'سوبر أدمن',
@@ -74,8 +75,10 @@ const keywordService = (text, role) => {
 
 // الخدمة المحفوظة صراحةً (service_stage) هي المرجع الأول: لو الأدمن غيّرها تفضل زي ما اختارها.
 // التخمين من باقي الحقول (الفصل/الوظيفة...) بيشتغل بس لو مفيش خدمة محفوظة.
-const detectUserService = (u) => {
+const detectUserService = (u, known = null) => {
   const explicit = String(u.service_stage || '').trim();
+  // لو الخدمة المحفوظة اسم خدمة حقيقية من الداتابيز، تتعرض زي ما هي (من غير تحويلها لكلمة مفتاحية)
+  if (explicit && known && known.has(explicit)) return explicit;
   if (explicit) return keywordService(explicit, u.role) || explicit;
   const fromStage = keywordService(String(u.detailed_stage || ''), u.role);
   if (fromStage) return fromStage;
@@ -115,6 +118,7 @@ export default function MasterCongregationSheet({
   const [savingRowId, setSavingRowId] = useState(null);
   const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'));
   const [limit, setLimit] = useState(100);
+  const [flash, setFlash] = useState('');
   const TITLE_KEY = 'church_master_sheet_title';
   const [sheetTitleNote, setSheetTitleNoteState] = useState(() => {
     try { return localStorage.getItem(TITLE_KEY) || 'كشف افتقاد ومتابعة الرعية والخدام'; } catch { return 'كشف افتقاد ومتابعة الرعية والخدام'; }
@@ -125,6 +129,13 @@ export default function MasterCongregationSheet({
   };
 
   const todayISO = new Date().toISOString().split('T')[0];
+
+  const knownServices = useMemo(() => {
+    const set = new Set(BASE_SERVICES);
+    serviceGroups.forEach(g => { if (g?.group_name) set.add(String(g.group_name).trim()); });
+    services.forEach(sv => { if (sv?.stage_name) set.add(String(sv.stage_name).trim()); });
+    return set;
+  }, [serviceGroups, services]);
 
   const sequencedUsers = useMemo(() => {
     const sorted = [...users].sort((a, b) => {
@@ -137,11 +148,11 @@ export default function MasterCongregationSheet({
     return sorted.map((u, idx) => ({
       ...u,
       serialNo: idx + 1,
-      detectedService: detectUserService(u),
+      detectedService: detectUserService(u, knownServices),
       statusKey: STATUS_META[u.member_status] ? u.member_status : 'active',
       fullAddressSummary: buildRowAddressSummary(u)
     }));
-  }, [users]);
+  }, [users, knownServices]);
 
   const serviceTabs = useMemo(() => {
     const set = new Set(BASE_SERVICES);
@@ -265,25 +276,25 @@ export default function MasterCongregationSheet({
     if (!allowAction) return;
     setSavingRowId(row.id);
     try {
-      if (supabase && typeof supabase.from === 'function') {
-        const { error } = await supabase
-          .from('church_users')
-          .update(patch)
-          .eq('id', row.id);
-
-        if (error) {
-          alert('تعذر حفظ التعديل في قاعدة البيانات: ' + error.message);
-          return;
-        }
+      const { data, error } = await supabase
+        .from('church_users')
+        .update(patch)
+        .eq('id', row.id)
+        .select('id');
+      if (error) {
+        alert('تعذر حفظ التعديل في قاعدة البيانات: ' + error.message);
+        return;
       }
-
-      if (typeof onUpdateUser === 'function') {
-        await onUpdateUser({ ...row, ...patch });
+      if (!data || data.length === 0) {
+        alert('لم يتم الحفظ: قاعدة البيانات لم تعدّل أي صف (غالبًا صلاحية RLS على جدول church_users).');
+        return;
       }
-
-      if (typeof onRefresh === 'function') {
-        await onRefresh();
-      }
+      // ربط الخدمة بجدول التكليفات عشان تظهر في كل الشاشات
+      try { await syncUserAssignments({ user: { ...row, ...patch }, groups: serviceGroups, classes: services }); } catch { /* ignore */ }
+      if (typeof onRefresh === 'function') await onRefresh();
+      else if (typeof onUpdateUser === 'function') await onUpdateUser({ ...row, ...patch });
+      setFlash(`✅ تم حفظ تعديل ${row.full_name || ''}`);
+      setTimeout(() => setFlash(''), 2500);
     } finally {
       setSavingRowId(null);
     }
@@ -406,7 +417,7 @@ tbody tr:nth-child(even) td{background:#faf7f2}`;
   ));
   const serviceControl = (row) => (canReassignService ? (
     <select disabled={savingRowId === row.id} value={row.detectedService} onChange={e => handleServiceChange(row, e.target.value)} className="px-2 py-1 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 font-black text-[11px] outline-none cursor-pointer">
-      {serviceTabs.map(srv => (<option key={srv} value={srv}>{srv}</option>))}
+      {(serviceTabs.includes(row.detectedService) ? serviceTabs : [row.detectedService, ...serviceTabs]).map(srv => (<option key={srv} value={srv}>{srv}</option>))}
     </select>
   ) : (<span className="font-bold text-gray-800">{row.detectedService}</span>));
 
@@ -428,6 +439,8 @@ tbody tr:nth-child(even) td{background:#faf7f2}`;
           </div>
         </div>
       </div>
+
+      {flash && <div className="fixed top-4 left-1/2 -translate-x-1/2 z-70 px-5 py-3 bg-emerald-700 text-white rounded-2xl font-black shadow-xl print:hidden">{flash}</div>}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {statTiles.map(t => {
