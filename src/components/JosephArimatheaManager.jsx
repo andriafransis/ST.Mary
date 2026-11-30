@@ -1241,6 +1241,14 @@ export default function JosephArimatheaManager({
       setCases([data, ...cases]);
     }
 
+    // تسجيل الوفاة مرة واحدة على حساب الشخص → يظهر "المرحوم" في كل الشاشات
+    if (payload.deceased_user_id) {
+      await supabase.from('church_users').update({ is_deceased: true, deceased_date: payload.death_date || null }).eq('id', payload.deceased_user_id);
+    }
+    if (oldCase?.deceased_user_id && oldCase.deceased_user_id !== payload.deceased_user_id) {
+      await supabase.from('church_users').update({ is_deceased: false, deceased_date: null }).eq('id', oldCase.deceased_user_id);
+    }
+
     if (oldCase?.casket_id && oldCase.casket_id !== payload.casket_id) {
       await supabase.from('funeral_caskets').update({ status: 'متاح' }).eq('id', oldCase.casket_id);
     }
@@ -1281,6 +1289,9 @@ export default function JosephArimatheaManager({
     }
     const { error } = await supabase.from('joseph_arimathea_cases').delete().eq('id', c.id);
     if (error) return alert('خطأ أثناء الحذف: ' + error.message);
+    if (c.deceased_user_id) {
+      await supabase.from('church_users').update({ is_deceased: false, deceased_date: null }).eq('id', c.deceased_user_id);
+    }
     if (editingId === c.id) {
       setEditingId(null);
       setDeathForm(emptyDeathCase);

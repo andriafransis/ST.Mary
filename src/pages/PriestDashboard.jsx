@@ -21,6 +21,8 @@ import MasterCongregationSheet from '../components/MasterCongregationSheet';
 import { useOccasionTypes, FIXED_SCHEDULE_TYPES } from '../lib/occasionTypes';
 import { usePriestTheme, gradFor, solidFor, iconStyleFor } from '../lib/priestTheme';
 import PriestThemeManager from '../components/priest/PriestThemeManager';
+import ConferenceLodging from '../components/priest/ConferenceLodging';
+import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import {
   BusVisualizerSection,
   PrintBusModal,
@@ -221,7 +223,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     event_type: 'إكليل (فرح) 👑', activity_kind: 'رحلة', title: '',
     event_date: '', event_time: '', location: '', target_service: '',
     trip_cost: 0, days_count: 1, destinations: '', daily_program: '',
-    bus_seats: [createNewBus(1, 'الأتوبيس الأول')], is_public: true, notes: ''
+    bus_seats: [createNewBus(1, 'الأتوبيس الأول')], lodging: { buildings: [] }, is_public: true, notes: ''
   };
   const [persForm, setPersForm] = useState(emptyPers);
   const occasionTypes = useOccasionTypes();
@@ -831,7 +833,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
       { id: 'confessions', label: '🙏 الاعترافات' },
       { id: 'family_visitation', label: '👨‍👩‍👧‍👦 افتقاد الأسر' },
       { id: 'event_invitations', label: '💌 دعوات المناسبات' },
-      { id: 'certificates', label: '📜 التوثيق وخلو الموانع' },
+      { id: 'certificates', label: '📜 الشهادات الكنسية' },
       { id: 'masses', label: '⛪ القداسات' },
       { id: 'personal', label: '📅 الجدول الخاص', badge: pendingInvitesCount },
       { id: 'cases', label: '🔍 بحث الحالة', badge: pendingHiddenReqsCount },
@@ -935,6 +937,31 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
         </div>
       </div>
     );
+  };
+
+  const printCasesSheet = () => {
+    const list = families.filter(f => (searchCatFilter === 'all' || f.poverty_level === searchCatFilter) && (!caseSearch.trim() || JSON.stringify(f).toLowerCase().includes(caseSearch.toLowerCase())));
+    if (!list.length) { alert('لا توجد حالات مطابقة للطباعة.'); return; }
+    const e = (v) => escapeHtml(String(v ?? '').trim() || '—');
+    const rows = list.map((f, i) => {
+      const kids = (f.children || []).map(c => `• ${escapeHtml(c.child_name || '')}${c.stage ? ` (${escapeHtml(c.stage)})` : ''}${c.has_disability ? ' ♿' : ''}`).join('<br>') || '—';
+      const needs = [f.house_needs ? `<b>احتياجات:</b> ${escapeHtml(f.house_needs)}` : '', f.case_notes ? `<b>ملاحظات:</b> ${escapeHtml(f.case_notes)}` : ''].filter(Boolean).join('<br>') || '—';
+      return `<tr><td>${i + 1}</td><td>${e(f.case_number)}</td><td class="r"><b>${e(f.head_name)}</b></td><td class="m">${e(f.phone)}</td>
+<td class="r">${e(f.spouse_full_name)}${f.spouse_phone ? `<div class="m">${escapeHtml(f.spouse_phone)}</div>` : ''}</td>
+<td class="r">${kids}</td><td class="r">${e(f.area)}<div class="s">${e(f.area_type)} • ${e(f.housing)}</div></td><td>${e(f.poverty_level)}</td><td class="r">${needs}</td></tr>`;
+    }).join('');
+    const css = `@page{size:A4 landscape;margin:8mm}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #7a1c24;padding-bottom:6px;margin-bottom:8px}
+h1{margin:0;font-size:20px;color:#7a1c24}.meta{font-size:11px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
+th,td{border:1px solid #333;padding:4px 5px;vertical-align:top;text-align:center}
+th{background:#7a1c24;color:#fff;font-weight:900;font-size:11px;vertical-align:middle}
+td.r{text-align:right}td.m{font-family:monospace;font-size:10px}.s{font-size:9px;color:#555;font-weight:700}
+tbody tr:nth-child(even) td{background:#f7f2f2}`;
+    const html = `<div class="top"><div><h1>كشف بحث الحالات</h1><div class="meta">${searchCatFilter === 'all' ? 'كل الفئات' : escapeHtml(searchCatFilter)}${caseSearch.trim() ? ` • بحث: ${escapeHtml(caseSearch)}` : ''}</div></div>
+<div class="meta">الأب الكاهن: <b>${escapeHtml(priest?.full_name || '—')}</b><br>التاريخ: <b>${todayISO}</b> • العدد: <b>${list.length}</b></div></div>
+<table><thead><tr><th style="width:3%">م</th><th style="width:5%">رقم</th><th style="width:11%">رب الأسرة</th><th style="width:8%">الموبايل</th><th style="width:11%">الزوج / الزوجة</th><th style="width:15%">الأبناء</th><th style="width:14%">المنطقة والسكن</th><th style="width:8%">الفئة</th><th style="width:25%">الاحتياجات والملاحظات</th></tr></thead><tbody>${rows}</tbody></table>`;
+    openPrintWindow('كشف بحث الحالات', html, css);
   };
 
   const calcAge = (dob) => {
@@ -1186,20 +1213,30 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     const payload = { ...persForm, trip_cost: Number(persForm.trip_cost || 0), days_count: Number(persForm.days_count || 1), bus_seats: busesClean };
     if (editingPersId) {
       const { id, created_at, priest_id, ...clean } = payload;
-      const { data, error } = await supabase.from('priest_personal_schedule').update(clean).eq('id', editingPersId).select().single();
+      let { data, error } = await supabase.from('priest_personal_schedule').update(clean).eq('id', editingPersId).select().single();
+      if (error && /lodging/i.test(error.message || '')) {
+        const { lodging: _l, ...noLodging } = clean;
+        ({ data, error } = await supabase.from('priest_personal_schedule').update(noLodging).eq('id', editingPersId).select().single());
+        if (!error) alert('تم الحفظ، لكن بيانات السكن لم تُحفظ: شغّل ملف conference_lodging.sql في Supabase أولاً.');
+      }
       if (!error && data) {
         setPersonalItems(personalItems.map(x => (x.id === editingPersId ? data : x)));
         await syncTripPaymentsTable(data.id, busesClean, priest.id, todayISO);
         logActivity({ user: priest, actionType: 'تعديل_الجدول_الخاص', targetTable: 'priest_personal_schedule', targetId: data.id, description: `عدل (${data.event_type}): ${data.title}` });
-        setEditingPersId(null); setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')] });
+        setEditingPersId(null); setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')], lodging: { buildings: [] } });
       } else if (error) alert(error.message);
     } else {
-      const { data, error } = await supabase.from('priest_personal_schedule').insert([{ ...payload, priest_id: priest.id }]).select().single();
+      let { data, error } = await supabase.from('priest_personal_schedule').insert([{ ...payload, priest_id: priest.id }]).select().single();
+      if (error && /lodging/i.test(error.message || '')) {
+        const { lodging: _l, ...noLodging } = payload;
+        ({ data, error } = await supabase.from('priest_personal_schedule').insert([{ ...noLodging, priest_id: priest.id }]).select().single());
+        if (!error) alert('تم الحفظ، لكن بيانات السكن لم تُحفظ: شغّل ملف conference_lodging.sql في Supabase أولاً.');
+      }
       if (!error && data) {
         setPersonalItems([...personalItems, data]);
         await syncTripPaymentsTable(data.id, busesClean, priest.id, todayISO);
         logActivity({ user: priest, actionType: 'إضافة_الجدول_الخاص', targetTable: 'priest_personal_schedule', targetId: data.id, description: `أضاف (${data.event_type}): ${data.title}` });
-        setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')] });
+        setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')], lodging: { buildings: [] } });
       } else if (error) alert(error.message);
     }
   };
@@ -1839,7 +1876,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
       { id: 'confessions', icon: '🙏', title: 'الاعترافات', desc: `المواعيد والمدة (${confessionIntervalDays} يوم)، المعترفون (داخل/خارج الكنيسة) والملف الروحي، والافتقاد`, count: `${myConfessors.length} معترف • ${confessionSlots.length} موعد`, color: 'border-red-200 bg-white' },
       { id: 'family_visitation', icon: '👨‍👩‍👧‍👦', title: 'افتقاد أسر الكاهن', desc: 'تفاصيل الأسرة: الزوج والزوجة والأبناء والوالد والوالدة، تواريخ الميلاد، الحالة الاجتماعية والدراسية والوظائف، وسجل الزيارات', count: 'سجل الأسر', color: 'border-rose-200 bg-rose-50/30' },
       { id: 'event_invitations', icon: '💌', title: 'دعوات المناسبات والـ QR', desc: 'إرسال دعوات VIP أو عامة للمناسبات الكبرى (تدشين، مهرجان، احتفالية، يوبيل) للنوتيفيكيشن وواتساب ومتابعة السكان', count: `${eventInvitationsCount} دعوة صادرة`, color: 'border-amber-300 bg-amber-50/40' },
-      { id: 'certificates', icon: '📜', title: 'التوثيق والشهادات وخلو الموانع', desc: 'شهادات المعمودية والشمامسة، وكارت خلو الموانع (تسلسل رقمي + الرقم القومي كمفتاح أساسي)', count: 'خلو الموانع والتوثيق', color: 'border-amber-300 bg-amber-50/40' },
+      { id: 'certificates', icon: '📜', title: 'الشهادات الكنسية', desc: 'شهادات المعمودية والشمامسة، وكارت خلو الموانع (تسلسل رقمي + الرقم القومي كمفتاح أساسي)', count: 'خلو الموانع والتوثيق', color: 'border-amber-300 bg-amber-50/40' },
       { id: 'masses', icon: '⛪', title: 'جدول القداسات', desc: 'اسم القداس، كاهن خادم أو شريك، والفئات', count: `${masses.length} قداس`, color: 'border-blue-200 bg-white' },
       { id: 'personal', icon: '📅', title: 'الجدول الخاص بالكاهن والدعوات', desc: 'استقبال دعوات الشعب، صلاة طشت، خطوبة، أكاليل، رحلات ومؤتمرات بالأقساط والأتوبيسات', count: pendingInvitesCount > 0 ? `💌 ${pendingInvitesCount} دعوة • ${personalItems.length} موعد` : `${personalItems.length} موعد`, color: pendingInvitesCount > 0 ? 'border-purple-400 bg-purple-50/40' : 'border-purple-200 bg-white' },
       { id: 'cases', icon: '🔍', title: 'بحث الحالة / العيلة', desc: 'البحث، التصنيفات، الإضافة، المرفقات (بطاقة/إيجار/تحاليل)، وطلبات الأسر المستترة وطباعة PDF', count: pendingHiddenReqsCount > 0 ? `📩 ${pendingHiddenReqsCount} طلب • ${families.length} أسرة` : `${families.length} أسرة`, color: pendingHiddenReqsCount > 0 ? 'border-amber-400 bg-amber-50/40' : 'border-emerald-200 bg-white' },
@@ -2626,7 +2663,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
 
         {activeCard === 'certificates' && (
           <div className="space-y-4">
-            {renderTopBar('📜 التوثيق والشهادات وكارت خلو الموانع')}
+            {renderTopBar('📜 الشهادات الكنسية')}
             <CertificatesRegistry
               users={localUsers}
               onRefresh={loadPriestData}
@@ -2800,6 +2837,16 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                       onLocalRenameBuses={(updated) => setPersForm(prev => ({ ...prev, bus_seats: updated }))}
                       onOpenWhatsApp={openWhatsAppComposer}
                     />
+
+                    {isConference && (
+                      <ConferenceLodging
+                        title={persForm.title || 'المؤتمر'}
+                        value={persForm.lodging}
+                        onChange={(lodging) => setPersForm(prev => ({ ...prev, lodging }))}
+                        rawBuses={persForm.bus_seats}
+                        localUsers={localUsers}
+                      />
+                    )}
                   </div>
                 )}
 
@@ -2810,7 +2857,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                 </div>
                 <div className="flex gap-2">
                   <button type="submit" className="px-6 py-3 bg-[#7a1c24] text-white rounded-xl cursor-pointer">{editingPersId ? 'حفظ التعديل' : 'حفظ الموعد'}</button>
-                  {editingPersId && <button type="button" onClick={() => { setEditingPersId(null); setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')] }); }} className="px-4 border rounded-xl">إلغاء التعديل</button>}
+                  {editingPersId && <button type="button" onClick={() => { setEditingPersId(null); setPersForm({ ...emptyPers, bus_seats: [createNewBus(1, 'الأتوبيس الأول')], lodging: { buildings: [] } }); }} className="px-4 border rounded-xl">إلغاء التعديل</button>}
                 </div>
               </form>
 
@@ -3015,8 +3062,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                 <div className="space-y-4">
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <button type="button" onClick={() => setCasesSubView('menu')} className="px-4 py-2 bg-white border rounded-xl font-bold text-sm">← رجوع لكروت بحث الحالة</button>
-                    <button type="button" onClick={() => window.print()} className="px-4 py-2 bg-slate-800 text-white rounded-xl font-bold flex items-center gap-1.5 text-xs"><Printer size={15} /> طباعة شيت رسمي</button>
-                    <style>{`@media print { @page { size: A4 landscape; margin: 8mm; } }`}</style>
+                    <button type="button" onClick={printCasesSheet} className="px-4 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center gap-1.5 text-xs shadow cursor-pointer"><Printer size={15} /> طباعة كشف الحالات (جدول A4)</button>
                   </div>
                   <div className="bg-white p-4 rounded-3xl border space-y-3">
                     <div className="flex flex-wrap gap-1.5">

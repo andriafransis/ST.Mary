@@ -662,29 +662,28 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
           </div>
         </div>
 
-        <div className="app-tabs app-tabs-grid flex items-center gap-1.5 overflow-x-auto w-full p-1.5 rounded-2xl border bg-white">
-          {canViewSchedule && (
-            <button type="button" onClick={() => setTab('schedule')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'schedule' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>📅 جدول الدروس</button>
-          )}
-          {(canViewSchedule || canViewPrices || canEditEdu) && (
-            <button type="button" onClick={() => setTab('subjects')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'subjects' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>
-              {canViewPrices ? '📚 المواد والأسعار' : '📚 المواد'}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 w-full">
+          {[
+            canViewSchedule && { id: 'schedule', icon: '📅', label: 'جدول الدروس', sub: `${lessons.length} درس` },
+            (canViewSchedule || canViewPrices || canEditEdu) && { id: 'subjects', icon: '📚', label: canViewPrices ? 'المواد والأسعار' : 'المواد', sub: `${subjects.length} مادة` },
+            canViewBookings && { id: 'bookings', icon: '📌', label: 'الحجوزات', sub: `${bookings.length} حجز` },
+            canViewStudentAtt && { id: 'student_att', icon: '👥', label: 'حضور وانصراف الطلاب', sub: `${studentAtt.length} سجل` },
+            canViewTeacherAtt && { id: 'teacher_att', icon: '👨‍🏫', label: 'حضور وانصراف المدرسين', sub: 'متابعة المدرسين' },
+            canViewRevenue && { id: 'revenue_sheet', icon: '💰', label: 'إيراد ومحاسبة المدرسين', sub: `${totalCollectedStudents} ج.م` }
+          ].filter(Boolean).map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`group relative overflow-hidden p-3 rounded-2xl text-right cursor-pointer transition border-2 flex flex-col gap-2 ${
+                tab === t.id ? 'bg-white text-[#7a1c24] border-white shadow-lg scale-[1.02]' : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+              }`}
+            >
+              <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow">{t.icon}</span>
+              <span className="text-sm font-black leading-tight">{t.label}</span>
+              <span className="text-[11px] font-bold opacity-75">{t.sub}</span>
             </button>
-          )}
-          {canViewBookings && (
-            <button type="button" onClick={() => setTab('bookings')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'bookings' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>📌 الحجوزات ({bookings.length})</button>
-          )}
-          {canViewStudentAtt && (
-            <button type="button" onClick={() => setTab('student_att')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'student_att' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>👥 حضور وانصراف الطلاب</button>
-          )}
-          {canViewTeacherAtt && (
-            <button type="button" onClick={() => setTab('teacher_att')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'teacher_att' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>👨‍🏫 حضور وانصراف المدرسين</button>
-          )}
-          {canViewRevenue && (
-            <button type="button" onClick={() => setTab('revenue_sheet')} className={`px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${tab === 'revenue_sheet' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-900 border border-emerald-200'}`}>
-              💰 إيراد ومحاسبة المدرسين
-            </button>
-          )}
+          ))}
         </div>
       </div>
 

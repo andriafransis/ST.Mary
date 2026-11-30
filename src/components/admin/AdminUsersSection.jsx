@@ -116,7 +116,7 @@ export default function AdminUsersSection({
                 <div key={u.id} className="bg-white p-3.5 rounded-2xl border text-xs flex flex-wrap justify-between items-center gap-2.5 shadow-2xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <strong className="text-sm text-gray-950">{u.full_name}</strong>
+                      <strong className="text-sm text-gray-950">{u.is_deceased ? `${u.gender === 'أنثى' ? 'المرحومة' : 'المرحوم'} ` : ''}{u.full_name}</strong>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-[#7a1c24]">{u.permissions?.custom_role_label || ROLE_LABELS[u.role] || u.role}</span>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-50 text-pink-900">
                         {u.gender === 'أنثى' ? '♀️ أنثى' : '♂️ ذكر'}

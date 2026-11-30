@@ -58,6 +58,10 @@ const REVERSE_KINSHIP_MAP = {
   'زوج الأخت': 'نسيب / صهر'
 };
 
+// المتوفى: يتكتب قدام اسمه "المرحوم" / "المرحومة"
+const DECEASED_IDS = new Set();
+const lateName = (p, female = false) => (p?.full_name ? ((p.is_alive === false || p.is_deceased === true || (p.user_id && DECEASED_IDS.has(p.user_id))) ? `${female ? 'المرحومة' : 'المرحوم'} ${p.full_name}` : p.full_name) : '');
+
 const normalizeArabic = (str = '') =>
   String(str || '')
     .trim()
@@ -179,7 +183,7 @@ const toPersonObjectFromUser = (u, defaultMarital = 'متزوج', streetMap = nu
   phone: u.phone || '',
   gender: u.gender || '',
   address: extractUserAddress(u, streetMap),
-  is_alive: true
+  is_alive: u.is_deceased ? false : true
 });
 
 async function safeUpdateChurchUser(userId, patch) {
@@ -209,6 +213,8 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
   const todayISO = new Date().toLocaleDateString('en-CA');
   const [savedRecords, setSavedRecords] = useState([]);
   const [churchUsers, setChurchUsers] = useState(Array.isArray(passedUsers) ? passedUsers : []);
+  DECEASED_IDS.clear();
+  (churchUsers || []).forEach(u => { if (u?.is_deceased) DECEASED_IDS.add(u.id); });
   const [streetsList, setStreetsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [clearingAll, setClearingAll] = useState(false);
@@ -1120,14 +1126,14 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
 
     const rows = filteredRecords.map((fam, index) => {
       const hInfo = fam.husband?.full_name
-        ? `${fam.husband.full_name} (${calcAge(fam.husband.dob)} - ${fam.husband.job_title || '—'} - ${fam.husband.phone || '—'})`
+        ? `${lateName(fam.husband)} (${calcAge(fam.husband.dob)} - ${fam.husband.job_title || '—'} - ${fam.husband.phone || '—'})`
         : '—';
       const wInfo = fam.wife?.full_name
-        ? `${fam.wife.full_name} (${calcAge(fam.wife.dob)} - ${fam.wife.phone || '—'})`
+        ? `${lateName(fam.wife, true)} (${calcAge(fam.wife.dob)} - ${fam.wife.phone || '—'})`
         : '—';
       const parentsInfo = [
-        fam.father?.full_name ? `الوالد: ${fam.father.full_name}` : '',
-        fam.mother?.full_name ? `الوالدة: ${fam.mother.full_name}` : ''
+        fam.father?.full_name ? `الوالد: ${lateName(fam.father)}` : '',
+        fam.mother?.full_name ? `الوالدة: ${lateName(fam.mother, true)}` : ''
       ].filter(Boolean).join(' | ') || '—';
 
       const kidsPart = Array.isArray(fam.children) && fam.children.length > 0
@@ -1311,7 +1317,7 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
     return (
       <div className="p-3 bg-[#fbfaf7] border border-gray-200 rounded-2xl space-y-1 text-xs">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <strong className="text-[#7a1c24]">{emoji} {label}: {person.full_name}</strong>
+          <strong className="text-[#7a1c24]">{emoji} {label}: {lateName(person, label === 'الزوجة' || label === 'الوالدة')}</strong>
           <div className="flex items-center gap-1">
             {person.user_id && (
               <span className="px-2 py-0.5 bg-blue-100 text-blue-900 rounded text-[9px] font-black">حساب كنيسة ✓</span>
@@ -1345,10 +1351,10 @@ export default function PriestFamilyVisitation({ priest, users: passedUsers = nu
         const phones = [fam.phone, fam.husband?.phone, fam.wife?.phone].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('<br>');
         const unit = [fam.building_no ? `عمارة ${fam.building_no}` : '', fam.floor_no ? `دور ${fam.floor_no}` : '', fam.apartment_no ? `شقة ${fam.apartment_no}` : ''].filter(Boolean).join(' / ');
         const people = [
-          fam.husband?.full_name ? `<b>الزوج:</b> ${escapeHtml(fam.husband.full_name)}` : '',
-          fam.wife?.full_name ? `<b>الزوجة:</b> ${escapeHtml(fam.wife.full_name)}` : '',
-          fam.father?.full_name ? `<b>الوالد:</b> ${escapeHtml(fam.father.full_name)}` : '',
-          fam.mother?.full_name ? `<b>الوالدة:</b> ${escapeHtml(fam.mother.full_name)}` : ''
+          fam.husband?.full_name ? `<b>الزوج:</b> ${escapeHtml(lateName(fam.husband))}` : '',
+          fam.wife?.full_name ? `<b>الزوجة:</b> ${escapeHtml(lateName(fam.wife, true))}` : '',
+          fam.father?.full_name ? `<b>الوالد:</b> ${escapeHtml(lateName(fam.father))}` : '',
+          fam.mother?.full_name ? `<b>الوالدة:</b> ${escapeHtml(lateName(fam.mother, true))}` : ''
         ].filter(Boolean).join('<br>') || '—';
         const skel = (t) => normalizeArabic(t || '').replace(/[اويى]/g, '');
         const known = new Set([fam.husband, fam.wife, fam.father, fam.mother].map(x => skel(x?.full_name)).filter(Boolean));
@@ -1987,20 +1993,20 @@ tr{page-break-inside:avoid}tbody tr:nth-child(even) td{background:#f7f2f2}
                       </td>
                       <td className="border border-black p-1.5 align-top">
                         <div className="font-black">{fam.family_title}</div>
-                        {fam.husband?.full_name && <div>الزوج: {fam.husband.full_name}</div>}
+                        {fam.husband?.full_name && <div>الزوج: {lateName(fam.husband)}</div>}
                         {fam.husband?.job_title && <div>العمل: {fam.husband.job_title}</div>}
                       </td>
                       <td className="border border-black p-1.5 align-top">
                         {fam.wife?.full_name ? (
                           <>
-                            <div className="font-bold">{fam.wife.full_name}</div>
+                            <div className="font-bold">{lateName(fam.wife, true)}</div>
                             {fam.wife.phone && <div>ت: {fam.wife.phone}</div>}
                           </>
                         ) : '—'}
                       </td>
                       <td className="border border-black p-1.5 align-top">
-                        {fam.father?.full_name && <div>الوالد: {fam.father.full_name}</div>}
-                        {fam.mother?.full_name && <div>الوالدة: {fam.mother.full_name}</div>}
+                        {fam.father?.full_name && <div>الوالد: {lateName(fam.father)}</div>}
+                        {fam.mother?.full_name && <div>الوالدة: {lateName(fam.mother, true)}</div>}
                         {!fam.father?.full_name && !fam.mother?.full_name && '—'}
                       </td>
                       <td className="border border-black p-1.5 align-top">

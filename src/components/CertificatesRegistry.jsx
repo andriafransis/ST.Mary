@@ -532,7 +532,7 @@ tr:nth-child(even) td{background:#f6f1f1}`;
       {/* هيدر + تبويبات التوثيق */}
       <div className="relative overflow-hidden rounded-3xl bg-linear-to-l from-[#7a1c24] via-[#8f2530] to-[#a8404b] text-white p-4 md:p-5 shadow-md print:hidden">
         <div className="absolute -left-6 -bottom-8 text-[120px] opacity-10 leading-none select-none">📜</div>
-        <h3 className="text-base md:text-lg font-black relative">سجلات التوثيق الكنسي</h3>
+        <h3 className="text-base md:text-lg font-black relative">الشهادات الكنسية</h3>
         <p className="text-xs text-white/80 font-bold relative">قيد المعمودية والشمامسة وخلو الموانع، مع استخراج الشهادات وطباعتها وطباعة السجل كاملاً.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3 relative">
           {[

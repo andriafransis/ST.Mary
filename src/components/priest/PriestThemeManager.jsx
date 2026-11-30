@@ -4,7 +4,7 @@ import { PALETTE, ICON_STYLES, sanitizeTheme, savePriestTheme } from '../../lib/
 
 const CARD_NAMES = {
   service_hub: '🏫 الخدمة', confessions: '🙏 الاعترافات', family_visitation: '👨‍👩‍👧‍👦 افتقاد الأسر',
-  event_invitations: '💌 دعوات المناسبات', certificates: '📜 التوثيق وخلو الموانع', masses: '⛪ القداسات',
+  event_invitations: '💌 دعوات المناسبات', certificates: '📜 الشهادات الكنسية', masses: '⛪ القداسات',
   personal: '📅 الجدول الخاص', cases: '🔍 بحث الحالة', edu_center: '🎓 المركز التعليمي', joseph_arimathea: '🕊️ يوسف الرامي'
 };
 
