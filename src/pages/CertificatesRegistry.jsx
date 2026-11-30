@@ -834,34 +834,22 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
 
       {/* التبويبات */}
       <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3 font-bold print:hidden">
-        <div className="app-tabs flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto p-1.5 rounded-2xl border bg-white">
-          <button
-            type="button"
-            onClick={() => setTab('baptism')}
-            className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-              tab === 'baptism' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-800 hover:bg-gray-50'
-            }`}
-          >
-            <Droplets size={16} /> سجل وشهادات المعمودية ({baptisms.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('deacons')}
-            className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-              tab === 'deacons' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-800 hover:bg-gray-50'
-            }`}
-          >
-            <Award size={16} /> سجل وشهادات الشمامسة ({ordinations.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('clearance')}
-            className={`px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition ${
-              tab === 'clearance' ? 'bg-[#7a1c24] text-white shadow-sm' : 'bg-amber-50/40 border border-amber-300 text-amber-950 hover:bg-amber-50'
-            }`}
-          >
-            <ShieldCheck size={16} /> سجل وكارت خلو الموانع ({clearances.length})
-          </button>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full sm:flex-1">
+          {[
+            { id: 'baptism', icon: <Droplets size={20} />, label: 'سجل وشهادات المعمودية', n: baptisms.length },
+            { id: 'deacons', icon: <Award size={20} />, label: 'سجل وشهادات الشمامسة', n: ordinations.length },
+            { id: 'clearance', icon: <ShieldCheck size={20} />, label: 'سجل وكارت خلو الموانع', n: clearances.length }
+          ].map(t => (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)}
+              className={`flex items-center gap-3 p-3 rounded-2xl text-right cursor-pointer transition border-2 ${tab === t.id ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+              style={tab === t.id ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+              <span className="w-11 h-11 rounded-xl flex items-center justify-center shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{t.icon}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-black leading-tight">{t.label}</span>
+                <span className={`block text-[11px] font-bold ${tab === t.id ? 'text-white/80' : 'text-gray-500'}`}>{t.n} سجل</span>
+              </span>
+            </button>
+          ))}
         </div>
 
         <button
@@ -888,19 +876,24 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
       {/* 1. سجل المعمودية */}
       {tab === 'baptism' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveBaptism} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="text-sm font-black text-[#7a1c24]">🕊️ قيد معمودية جديدة واستخراج الشهادة</h3>
+          <form onSubmit={saveBaptism} className="space-y-3 font-bold">
+            <h3 className="text-sm font-black text-[#7a1c24] px-5 py-3.5 bg-[#f9ecee] border border-[#e8c9cd] rounded-3xl">🕊️ قيد معمودية جديدة واستخراج الشهادة</h3>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> الطفل / الطفلة</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <input required placeholder="اسم الطفل / الطفلة رباعي *" className="sm:col-span-2 p-2.5 border rounded-xl" value={bapForm.child_full_name} onChange={e => setBapForm({ ...bapForm, child_full_name: e.target.value })} />
               <input placeholder="اسم المعمودية (إن وجد)" className="p-2.5 border rounded-xl" value={bapForm.baptism_name} onChange={e => setBapForm({ ...bapForm, baptism_name: e.target.value })} />
               <select className="p-2.5 border rounded-xl bg-white" value={bapForm.gender} onChange={e => setBapForm({ ...bapForm, gender: e.target.value })}><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
             </div>
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> التواريخ والأبوان</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div><label className="block text-[10px] text-gray-500 mb-0.5">تاريخ الميلاد</label><input type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.dob} onChange={e => setBapForm({ ...bapForm, dob: e.target.value })} /></div>
               <div><label className="block text-[10px] text-gray-500 mb-0.5">تاريخ المعمودية *</label><input required type="date" className="w-full p-2.5 border rounded-xl" value={bapForm.baptism_date} onChange={e => setBapForm({ ...bapForm, baptism_date: e.target.value })} /></div>
               <div><label className="block text-[10px] text-gray-500 mb-0.5">اسم الأب رباعي *</label><input required className="w-full p-2.5 border rounded-xl" value={bapForm.father_name} onChange={e => setBapForm({ ...bapForm, father_name: e.target.value })} /></div>
               <div><label className="block text-[10px] text-gray-500 mb-0.5">اسم الأم رباعي *</label><input required className="w-full p-2.5 border rounded-xl" value={bapForm.mother_name} onChange={e => setBapForm({ ...bapForm, mother_name: e.target.value })} /></div>
             </div>
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">3</span> الإشبين والكاهن والتواصل</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input required placeholder="اسم الإشبين *" className="p-2.5 border rounded-xl" value={bapForm.godparent_name} onChange={e => setBapForm({ ...bapForm, godparent_name: e.target.value })} />
               <div>
@@ -909,7 +902,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </div>
               <input placeholder="رقم الهاتف (للتواصل)" className="p-2.5 border rounded-xl" value={bapForm.phone} onChange={e => setBapForm({ ...bapForm, phone: e.target.value })} />
             </div>
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            </div>
+            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> حفظ القيد ومعاينة الشهادة
             </button>
           </form>
@@ -949,8 +943,9 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
       {/* 2. سجل رشومات وترقيات الشمامسة (ذكور فقط) */}
       {tab === 'deacons' && (
         <div className="space-y-4 print:hidden">
-          <form onSubmit={saveOrdination} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-3 font-bold shadow-sm">
-            <h3 className="text-sm font-black text-[#7a1c24]">🕯️ قيد رشومات أو ترقية رتبة شماسية</h3>
+          <form onSubmit={saveOrdination} className="space-y-3 font-bold">
+            <h3 className="text-sm font-black text-[#7a1c24] px-5 py-3.5 bg-[#f9ecee] border border-[#e8c9cd] rounded-3xl">🕯️ قيد رشومات أو ترقية رتبة شماسية</h3>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> الشخص ونوع القيد</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
                 className="p-2.5 border rounded-xl bg-blue-50/40"
@@ -990,6 +985,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </select>
             </div>
 
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> الرتبة والتاريخ والأسقف</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select className="p-2.5 border rounded-xl bg-purple-50/40" value={ordForm.deacon_rank} onChange={e => setOrdForm({ ...ordForm, deacon_rank: e.target.value })}>
                 {DEACON_RANKS.map((r, i) => <option key={i} value={r}>{r}</option>)}
@@ -998,7 +995,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               <input required placeholder="اسم نيافة الأب الأسقف المرشم *" className="p-2.5 border rounded-xl" value={ordForm.bishop_name} onChange={e => setOrdForm({ ...ordForm, bishop_name: e.target.value })} />
             </div>
 
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            </div>
+            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> حفظ القيد ومعاينة شهادة الشماسية
             </button>
           </form>
@@ -1110,8 +1108,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
           </div>
 
           {/* ب. نموذج إصدار قيد وشهادة خلو موانع */}
-          <form onSubmit={saveClearance} className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-amber-300 space-y-3 font-bold shadow-sm">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <form onSubmit={saveClearance} className="space-y-3 font-bold">
+            <div className="flex flex-wrap justify-between items-center gap-2 px-5 py-3.5 bg-[#f9ecee] border border-[#e8c9cd] rounded-3xl">
               <div>
                 <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-1.5">
                   <ShieldCheck size={17} /> {editingClearanceNid ? '✏️ تعديل شهادة خلو موانع (الرقم القومي مقفل كمفتاح أساسي)' : '📜 إصدار قيد وشهادة خلو موانع (تسلسل رقمي + رقم البطاقة الشخصية كمفتاح أساسي)'}
@@ -1131,6 +1129,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               )}
             </div>
 
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">1</span> البيانات الشخصية والصورة</h3>
             {!editingClearanceNid && users.length > 0 && (
               <div className="bg-blue-50/50 p-2.5 rounded-2xl border border-blue-200">
                 <label className="block text-[10px] text-blue-950 mb-1">اختيار سريع من شعب الكنيسة لملء البيانات تلقائياً (اختياري):</label>
@@ -1217,6 +1216,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </div>
             </div>
 
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">2</span> الرقم القومي والاسم</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
                 <label className="text-[10px] text-[#7a1c24] mb-0.5 flex items-center gap-1">
@@ -1257,6 +1258,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </div>
             </div>
 
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">3</span> التواريخ والحالة</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <div>
                 <label className="block text-[10px] text-gray-500 mb-0.5">تاريخ الميلاد</label>
@@ -1278,6 +1281,8 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </div>
             </div>
 
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">4</span> الكنيسة والتواصل</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
               <input placeholder="العنوان بالكامل" className="p-2.5 border rounded-xl" value={clearanceForm.address} onChange={e => setClearanceForm({ ...clearanceForm, address: e.target.value })} />
               <input placeholder="كنيسة المعمودية" className="p-2.5 border rounded-xl" value={clearanceForm.baptism_church} onChange={e => setClearanceForm({ ...clearanceForm, baptism_church: e.target.value })} />
@@ -1295,13 +1300,16 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               </div>
             </div>
 
+            </div>
+            <div className="bg-white p-4 rounded-3xl border border-gray-200 shadow-sm space-y-2.5"><h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">5</span> الطرف الآخر والغرض</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input placeholder="اسم الطرف الآخر (الخطيب / الخطيبة)" className="p-2.5 border rounded-xl" value={clearanceForm.fiance_name} onChange={e => setClearanceForm({ ...clearanceForm, fiance_name: e.target.value })} />
               <input placeholder="الرقم القومي للطرف الآخر (اختياري)" maxLength={14} className="p-2.5 border rounded-xl" value={clearanceForm.fiance_national_id} onChange={e => setClearanceForm({ ...clearanceForm, fiance_national_id: e.target.value.replace(/\D/g, '').slice(0, 14) })} />
               <input placeholder="الغرض (مثلاً: إتمام سر الزيجة المقدس)" className="p-2.5 border rounded-xl" value={clearanceForm.purpose} onChange={e => setClearanceForm({ ...clearanceForm, purpose: e.target.value })} />
             </div>
 
-            <button type="submit" className="w-full sm:w-auto px-5 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl flex items-center justify-center gap-1.5 shadow cursor-pointer">
+            </div>
+            <button type="submit" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-full px-5 py-3 rounded-2xl font-black shadow-lg flex items-center justify-center gap-1.5 shadow cursor-pointer">
               <Plus size={15} /> {editingClearanceNid ? 'حفظ التعديلات ومعاينة الشهادة' : 'حفظ القيد (بالتسلسل الرقمي) ومعاينة الشهادة'}
             </button>
           </form>

@@ -1878,11 +1878,11 @@ export default function ServantDashboard({
           </div>
         )}
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {displayedServiceTabs.map((srv, idx) => {
             const count = allMembers.filter(m => memberMatchesScope(m, srv, selectedGenderFilter)).length;
             const isSelected = selectedScope === srv;
-
+            const svcIcon = /حضان/.test(srv) ? '🧸' : /ابتدائ/.test(srv) ? '📘' : /اعداد|إعداد/.test(srv) ? '📗' : /ثانو/.test(srv) ? '📙' : /جامع|شباب|حرفي/.test(srv) ? '🎓' : /كتاب/.test(srv) ? '📖' : /اجتماع/.test(srv) ? '🕯️' : /بنات/.test(srv) ? '👧' : /بنين/.test(srv) ? '👦' : '⛪';
             return (
               <button
                 key={idx}
@@ -1895,22 +1895,25 @@ export default function ServantDashboard({
                   if (srv.includes('بنات')) setSelectedGenderFilter('بنات');
                   else if (srv.includes('بنين')) setSelectedGenderFilter('بنين');
                 }}
-                className={`shrink-0 px-3.5 py-2 rounded-2xl border text-right transition cursor-pointer flex items-center gap-2 ${
-                  isSelected
-                    ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow-xs font-black'
-                    : 'bg-[#fbfaf7] text-gray-800 hover:bg-gray-100 border-gray-200 font-bold'
-                }`}
+                className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${isSelected ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                style={isSelected ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}
               >
-                <span>{srv}</span>
-                <span className={`px-2 py-0.5 rounded-xl text-[10px] font-black ${isSelected ? 'bg-white/20 text-white' : 'bg-red-50 text-[#7a1c24]'}`}>
-                  {count}
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{svcIcon}</span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-xs leading-tight">{srv}</strong>
+                  <span className={`text-[11px] font-bold ${isSelected ? 'text-white/80' : 'text-gray-500'}`}>{count} مخدوم</span>
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div className="bg-[#fbfaf7] p-3 rounded-2xl border border-gray-200/80 space-y-2">
+        <div className="bg-[#fffdfa] rounded-3xl border border-[#e8c9cd] overflow-hidden">
+          <div className="px-4 py-2 text-white text-sm font-black flex items-center gap-2" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+            <span>📂</span> {selectedScope}
+            <span className="text-[11px] text-white/80 font-bold mr-auto">اختر السنة / الفصل ثم افتح القسم المطلوب من الكروت بالأسفل</span>
+          </div>
+          <div className="p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 font-black text-[11px]">
               <span className="text-gray-500 font-normal">المسار:</span>
@@ -1998,31 +2001,35 @@ export default function ServantDashboard({
               ))}
             </div>
           )}
+          </div>
         </div>
       </div>
 
-      <div className="app-tabs bg-white p-2 rounded-2xl border shadow-2xs flex items-center gap-1.5 overflow-x-auto font-black">
-        {tabsList.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-3.5 py-2 rounded-xl shrink-0 cursor-pointer flex items-center gap-1.5 transition ${
-              activeTab === tab.id
-                ? 'bg-[#7a1c24] text-white shadow-2xs'
-                : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
-            }`}
-          >
-            <span>{tab.label}</span>
-            {tab.badge !== undefined && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-[#f9ecee] text-[#7a1c24]'
-              }`}>
-                {tab.badge}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="space-y-2">
+        <div className="text-[11px] font-black text-gray-500 px-1">افتح القسم المطلوب في «{selectedScope}»:</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 font-black">
+          {tabsList.map(tab => {
+            const m = String(tab.label).match(/^([^\u0600-\u06FFa-zA-Z0-9\s(]+)\s+(.*)$/);
+            const ico = m ? m[1] : '📌';
+            const txt = m ? m[2] : tab.label;
+            const on = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}
+              >
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{ico}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs leading-tight">{txt}</span>
+                  {tab.badge !== undefined && <span className={`text-[11px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{tab.badge}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <MyServiceLinks user={servant} />

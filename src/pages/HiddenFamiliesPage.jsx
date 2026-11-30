@@ -62,6 +62,7 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
 
   const [searchQ, setSearchQ] = useState('');
   const [catFilter, setCatFilter] = useState('all');
+  const [catTab, setCatTab] = useState('ov');
 
   const [famForm, setFamForm] = useState(() => makeEmptyFamily());
   const [confMap, setConfMap] = useState({});
@@ -707,16 +708,104 @@ export default function HiddenFamiliesPage({ currentUser, users = [], onRefresh 
                 </div>
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5 text-xs font-bold">
-                <button type="button" onClick={() => setCatFilter('all')} className={`px-3 py-1.5 rounded-xl border shrink-0 cursor-pointer ${catFilter === 'all' ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'}`}>
-                  الكل ({families.length})
-                </button>
-                {categoryNames.map(cat => (
-                  <button key={cat.id} type="button" onClick={() => setCatFilter(cat.name)} className={`px-3 py-1.5 rounded-xl border shrink-0 whitespace-nowrap cursor-pointer ${catFilter === cat.name ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'}`}>
-                    {cat.icon} {cat.name} ({families.filter(f => f.poverty_level === cat.name).length})
-                  </button>
-                ))}
-              </div>
+              {/* كروت الفئات: اضغط على كارت يفتح تفاصيله وتاباته */}
+              {(() => {
+                const DESC = {
+                  'حالة مستترة': 'أسر محتاجة لا تطلب ولا تُظهر احتياجها، وتُخدم بسرية تامة بواسطة الخدام المسؤولين.',
+                  'إخوة الرب (مفتقرة جداً)': 'أسر شديدة الاحتياج تحتاج دعماً عاجلاً ومنتظماً (غذاء، علاج، سكن).',
+                  'متوسطة الاحتياج': 'أسر تغطي جزءاً من احتياجها وتحتاج دعماً جزئياً أو في مواسم محددة.',
+                  'مستقرة': 'أسر مستقرة حالياً، تُتابع دورياً فقط للاطمئنان.'
+                };
+                const COLORS = ['#7a1c24', '#a8404b', '#9a6b12', '#2f6b4f'];
+                const sum = (arr, k) => arr.reduce((t, f) => t + (Number(f[k]) || 0), 0);
+                const cards = [{ id: 'all', name: 'all', label: 'كل الأسر', icon: '📋', list: families }, ...categoryNames.map(c => ({ id: c.id, name: c.name, label: c.name, icon: c.icon, list: families.filter(f => f.poverty_level === c.name) }))];
+                const cur = cards.find(c => c.name === catFilter) || cards[0];
+                const panelTabs = [{ id: 'ov', t: 'نظرة عامة' }, { id: 'fam', t: 'الأسر' }, ...(canSeeConfidential ? [{ id: 'needs', t: 'الاحتياجات' }] : []), { id: 'aid', t: 'الدعم المالي' }];
+                const tabId = panelTabs.some(x => x.id === catTab) ? catTab : 'ov';
+                return (
+                  <>
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+                      {cards.map((c, i) => {
+                        const on = cur.name === c.name;
+                        return (
+                          <button key={c.id} type="button" onClick={() => { setCatFilter(c.name); setCatTab('ov'); }}
+                            className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                            style={on ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                            <span className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow shrink-0" style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }}>{c.icon}</span>
+                            <span className="min-w-0">
+                              <strong className="block text-xs leading-tight">{c.label}</strong>
+                              <span className={`text-[11px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{c.list.length} أسرة</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="rounded-3xl border border-[#e8c9cd] bg-[#fffdfa] overflow-hidden">
+                      <div className="px-4 py-2.5 flex items-center gap-2 text-white" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+                        <span className="text-lg">{cur.icon}</span><strong className="text-sm">{cur.label}</strong>
+                        <span className="text-[11px] text-white/80 mr-auto">{cur.list.length} أسرة • {cur.list.reduce((t, f) => t + (f.children || []).length, 0)} ابن/ابنة</span>
+                      </div>
+                      <div className="flex gap-1.5 p-2 border-b bg-white overflow-x-auto">
+                        {panelTabs.map(x => (
+                          <button key={x.id} type="button" onClick={() => setCatTab(x.id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 cursor-pointer ${tabId === x.id ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700'}`}>{x.t}</button>
+                        ))}
+                      </div>
+                      <div className="p-3 text-xs font-bold">
+                        {tabId === 'ov' && (
+                          <div className="space-y-2.5">
+                            <p className="text-gray-600 leading-relaxed">{cur.name === 'all' ? 'كل الأسر المسجلة في الخدمة. اختر فئة من الكروت أعلاه لتظهر تفاصيلها.' : (DESC[cur.name] || 'فئة مخصصة من إعدادات الخدمة.')}</p>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {[['الأسر', cur.list.length, 'bg-[#f9ecee] text-[#7a1c24]'], ['الأبناء', cur.list.reduce((t, f) => t + (f.children || []).length, 0), 'bg-indigo-50 text-indigo-900'], ['المصروفات الشهرية', sum(cur.list, 'monthly_expenses') + ' ج.م', 'bg-gray-100 text-gray-800'], ['الدعم الشهري', sum(cur.list, 'monthly_aid_amount') + ' ج.م', 'bg-emerald-50 text-emerald-900']].map(([l, v, c]) => (
+                                <div key={l} className={`p-2.5 rounded-2xl ${c}`}><div className="text-[10px] opacity-70">{l}</div><div className="text-base font-black">{v}</div></div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {tabId === 'fam' && (
+                          cur.list.length === 0 ? <div className="text-gray-400 py-4 text-center">لا توجد أسر في هذه الفئة.</div> : (
+                            <div className="grid sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
+                              {cur.list.map(f => (
+                                <button key={f.id} type="button" onClick={() => setInspectFamily(f)} className="p-2.5 rounded-2xl border bg-white hover:bg-[#f9ecee] text-right cursor-pointer flex items-center gap-2">
+                                  <span className="px-2 py-0.5 bg-gray-900 text-white rounded-lg text-[10px] font-black">#{f.case_number}</span>
+                                  <span className="truncate flex-1">{f.head_name || '—'}</span>
+                                  <span className="text-[10px] text-gray-500 truncate">{f.area || ''}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )
+                        )}
+                        {tabId === 'needs' && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {NEED_TYPES.map(t => {
+                              const n = cur.list.filter(f => confMap[String(f.id)]?.care_profile?.needs?.[t.key]?.on).length;
+                              return (
+                                <button key={t.key} type="button" onClick={() => { setNeedFilter(needFilter === t.key ? 'all' : t.key); }}
+                                  className={`p-2.5 rounded-2xl border text-right cursor-pointer ${needFilter === t.key ? 'bg-purple-900 text-white border-purple-900' : 'bg-white hover:bg-purple-50'}`}>
+                                  <div className="text-lg">{t.icon}</div><div className="text-[11px]">{t.label}</div><div className="font-black">{n}</div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {tabId === 'aid' && (
+                          <div className="space-y-1.5 max-h-72 overflow-y-auto">
+                            {[...cur.list].sort((x, y) => (Number(y.monthly_aid_amount) || 0) - (Number(x.monthly_aid_amount) || 0)).map(f => (
+                              <div key={f.id} className="flex items-center gap-2 p-2 rounded-xl bg-white border">
+                                <span className="px-2 py-0.5 bg-gray-900 text-white rounded-lg text-[10px] font-black">#{f.case_number}</span>
+                                <span className="truncate flex-1">{f.head_name || '—'}</span>
+                                <span className="text-[11px] text-gray-500">مصروفات {Number(f.monthly_expenses) || 0}</span>
+                                <span className="text-emerald-800 font-black">{Number(f.monthly_aid_amount) || 0} ج.م</span>
+                              </div>
+                            ))}
+                            {cur.list.length === 0 && <div className="text-gray-400 py-4 text-center">لا توجد بيانات.</div>}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
               {canSeeConfidential && (
                 <div className="flex gap-2 overflow-x-auto pb-0.5">
