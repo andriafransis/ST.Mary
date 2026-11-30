@@ -9,6 +9,7 @@ import {
   getTripSourceInfo
 } from '../components/priest/BusTripManager';
 import PrintBusModal from '../components/priest/PrintBusModal';
+import ConferenceLodging, { normalizeLodging } from '../components/priest/ConferenceLodging';
 import {
   Bus, Plus, Trash2, Edit3, Printer, Globe, Lock, X,
   ArrowRight, BedDouble, Wind, Sun, Moon, Users, Phone, MessageCircle, ShieldAlert
@@ -79,6 +80,9 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   const [editingId, setEditingId] = useState(null);
   const [viewBusTrip, setViewBusTrip] = useState(null);
   const [viewRoomsTrip, setViewRoomsTrip] = useState(null);
+  const [modalLodging, setModalLodging] = useState(null);
+  const [savingLodging, setSavingLodging] = useState(false);
+  useEffect(() => { setModalLodging(viewRoomsTrip ? normalizeLodging(viewRoomsTrip.lodging) : null); }, [viewRoomsTrip?.id]);
   const [viewRegsTrip, setViewRegsTrip] = useState(null);
   const [printBusState, setPrintBusState] = useState(null);
 
@@ -109,7 +113,8 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     notes: '',
     is_public: undefined, // رحلات المكتب العام: مقترحة (مخفية) لحد ما تتنشر. رحلات الخدمات: ظاهرة لأعضاء الخدمة.
     bus_seats: [createNewBus(1, 'الأتوبيس الأول')],
-    rooms: []
+    rooms: [],
+    lodging: { buildings: [] }
   };
   const [form, setForm] = useState(emptyForm);
   const [tripSearch, setTripSearch] = useState('');
@@ -271,16 +276,23 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       is_public: form.is_public === undefined ? !srcInfo.isGeneral : Boolean(form.is_public),
       bus_seats: busesClean,
       rooms: isDayUse ? [] : (Array.isArray(form.rooms) ? form.rooms : []),
+      lodging: isDayUse ? { buildings: [] } : normalizeLodging(form.lodging),
       manager_id: currentUser?.id || null
     };
+    const stripLodging = (pl) => { const { lodging: _l, ...rest } = pl; return rest; };
+    const missingLodgingCol = (err) => err && /lodging/i.test(err.message || '');
 
     if (editingId) {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('church_trips')
         .update(payload)
         .eq('id', editingId)
         .select()
         .single();
+      if (missingLodgingCol(error)) {
+        ({ data, error } = await supabase.from('church_trips').update(stripLodging(payload)).eq('id', editingId).select().single());
+        if (!error) alert('تم الحفظ، لكن المباني والأدوار لم تُحفظ: شغّل trip_lodging.sql في Supabase أولاً.');
+      }
       if (error) return alert('خطأ: ' + error.message);
       setTrips(trips.map(t => (t.id === editingId ? data : t)));
       logActivity({
@@ -294,11 +306,15 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       setActiveCard(data.trip_category || 'منتظمة');
       setForm({ ...emptyForm, bus_seats: [createNewBus(1, 'الأتوبيس الأول')] });
     } else {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('church_trips')
         .insert([payload])
         .select()
         .single();
+      if (missingLodgingCol(error)) {
+        ({ data, error } = await supabase.from('church_trips').insert([stripLodging(payload)]).select().single());
+        if (!error) alert('تم الحفظ، لكن المباني والأدوار لم تُحفظ: شغّل trip_lodging.sql في Supabase أولاً.');
+      }
       if (error) return alert('خطأ: ' + error.message);
       setTrips([...trips, data]);
       if (!data.is_public && srcInfo.isGeneral) proposeToPriests(data, true);
@@ -337,6 +353,17 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
         description: `حدّث مقاعد أو أقساط رحلة: ${data.title}`
       });
     }
+  };
+
+  const saveModalLodging = async () => {
+    if (!canEditTrips || !viewRoomsTrip) return;
+    setSavingLodging(true);
+    const { data, error } = await supabase.from('church_trips').update({ lodging: modalLodging }).eq('id', viewRoomsTrip.id).select().single();
+    setSavingLodging(false);
+    if (error) return alert('خطأ في حفظ السكن: ' + error.message + '\n(شغّل trip_lodging.sql في Supabase)');
+    setTrips(trips.map(t => (t.id === data.id ? data : t)));
+    setViewRoomsTrip(data);
+    alert('تم حفظ المباني والغرف ✅');
   };
 
   const persistTripRooms = async (tripId, updatedRooms) => {
@@ -472,7 +499,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       return;
     }
     setEditingId(t.id);
-    const isOvernight = Number(t.days_count || 1) > 1 || (Array.isArray(t.rooms) && t.rooms.length > 0);
+    const isOvernight = Number(t.days_count || 1) > 1 || (Array.isArray(t.rooms) && t.rooms.length > 0) || (t.lodging?.buildings?.length > 0);
     setStayMode(isOvernight ? 'overnight' : 'day_use');
     const srcInfo = getTripSourceInfo(t);
     setForm({
@@ -481,7 +508,8 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       source_type: srcInfo.sourceType,
       target_service: srcInfo.serviceName,
       bus_seats: normalizeBuses(t.bus_seats),
-      rooms: Array.isArray(t.rooms) ? t.rooms : []
+      rooms: Array.isArray(t.rooms) ? t.rooms : [],
+      lodging: normalizeLodging(t.lodging)
     });
     setActiveCard('add');
   };
@@ -701,6 +729,16 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
           </div>
 
           {isOvernight && (
+            <ConferenceLodging
+              title={form.title || 'الرحلة'}
+              value={form.lodging}
+              onChange={(next) => setForm(prev => ({ ...prev, lodging: next }))}
+              rawBuses={form.bus_seats}
+              localUsers={users}
+            />
+          )}
+
+          {isOvernight && (form.rooms || []).length > 0 && (
             <div className="p-4 rounded-2xl border-2 bg-blue-50/50 border-blue-200 space-y-3">
               <strong className="text-sm text-[#7a1c24] flex items-center gap-1.5">
                 <BedDouble size={18} /> حجوزات الأوض / الغرف ({form.rooms?.length || 0} أوضة)
@@ -806,8 +844,9 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
               const bookedSeats = busesList.reduce((acc, b) => acc + (b.seats || []).filter(s => !s.isDoor && s.occupant).length, 0);
               const totalSeats = busesList.reduce((acc, b) => acc + (b.seats || []).filter(s => !s.isDoor).length, 0);
               const roomsList = Array.isArray(t.rooms) ? t.rooms : [];
+              const lodgeRooms = (t.lodging?.buildings || []).reduce((n, b) => n + (b.floors || []).reduce((m, f) => m + (f.rooms || []).length, 0), 0);
               const tripRegs = registrations.filter(r => r.trip_id === t.id);
-              const isOvernight = Number(t.days_count || 1) > 1 || roomsList.length > 0;
+              const isOvernight = Number(t.days_count || 1) > 1 || roomsList.length > 0 || lodgeRooms > 0;
               const peopleSum = buildGroupedPeopleSummary(busesList, Number(t.cost_per_person || 0), users);
               const collectedSum = peopleSum.reduce((sum, x) => sum + x.totalPaid, 0);
               const remainingSum = peopleSum.reduce((sum, x) => sum + x.totalRemaining, 0);
@@ -858,7 +897,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                       <div className="flex flex-wrap gap-2 pt-1">
                         <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-black text-emerald-800">محصل: {collectedSum} ج.م</span>
                         {remainingSum > 0 && <span className="px-2.5 py-1 bg-red-50 border border-red-200 rounded-lg text-xs font-black text-red-700">متبقي: {remainingSum} ج.م</span>}
-                        {isOvernight && <span className="px-2.5 py-1 bg-blue-50 border border-blue-200 rounded-lg text-xs font-black text-blue-900">🚪 الأوض: {roomsList.length}</span>}
+                        {isOvernight && <span className="px-2.5 py-1 bg-blue-50 border border-blue-200 rounded-lg text-xs font-black text-blue-900">🚪 الأوض: {roomsList.length + lodgeRooms}</span>}
                       </div>
                     </div>
 
@@ -868,7 +907,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                       </button>
                       {isOvernight && (
                         <button type="button" onClick={() => setViewRoomsTrip(t)} className="px-3.5 py-2 bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer text-xs">
-                          <BedDouble size={16} /> الأوض والغرف ({roomsList.length})
+                          <BedDouble size={16} /> الأوض والغرف ({roomsList.length + lodgeRooms})
                         </button>
                       )}
                       <button type="button" onClick={() => setViewBusTrip(t)} className="px-3.5 py-2 bg-amber-500 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer text-xs">
@@ -989,7 +1028,27 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                 <button type="button" onClick={() => setViewRoomsTrip(null)} className="p-2 bg-gray-100 rounded-xl cursor-pointer"><X size={18} /></button>
               </div>
 
-              {canEditTrips && (
+              {modalLodging && (
+                <div className="space-y-2">
+                  {canEditTrips ? (
+                    <>
+                      <ConferenceLodging title={viewRoomsTrip.title} value={modalLodging} onChange={setModalLodging} rawBuses={viewRoomsTrip.bus_seats} localUsers={users} />
+                      <button type="button" disabled={savingLodging} onClick={saveModalLodging} className="w-full py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">{savingLodging ? 'جاري الحفظ...' : '💾 حفظ المباني والغرف والتسكين'}</button>
+                    </>
+                  ) : (
+                    modalLodging.buildings.map(b => (
+                      <div key={b.id} className="rounded-2xl border p-3 space-y-1.5">
+                        <strong className="text-[#7a1c24]">🏢 {b.name}</strong>
+                        {b.floors.map(f => (
+                          <div key={f.id} className="text-xs"><b>🪜 {f.name}:</b> {f.rooms.map(r => `${r.name} (${r.occupants.length}/${r.capacity})`).join(' • ') || '—'}</div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {canEditTrips && (viewRoomsTrip.rooms || []).length > 0 && (
                 <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200 space-y-2.5 font-bold">
                   <span className="text-xs text-blue-950 block">+ إضافة أوضة / شاليه جديد:</span>
                   <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-2">
@@ -1009,9 +1068,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                 </div>
               )}
 
-              {(viewRoomsTrip.rooms || []).length === 0 ? (
-                <div className="p-4 md:p-6 bg-gray-50 rounded-2xl border text-center text-gray-500">لم تُضف أوض لهذه الرحلة بعد.</div>
-              ) : (
+              {(viewRoomsTrip.rooms || []).length === 0 ? null : (
                 <div className="grid sm:grid-cols-2 gap-3">
                   {viewRoomsTrip.rooms.map(rm => (
                     <div key={rm.id} className="p-3.5 bg-[#fbfaf7] border-2 border-gray-200 rounded-2xl space-y-2">

@@ -6,13 +6,14 @@ import { openPrintWindow, escapeHtml } from '../../lib/printWindow';
 // تسكين المؤتمر: مباني ← أدوار ← غرف ← أفراد. الراكبين بيتسحبوا من حجز الأتوبيسات.
 const uid = (p) => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 const FLOOR_NAMES = ['الدور الأرضي', 'الدور الأول', 'الدور الثاني', 'الدور الثالث', 'الدور الرابع', 'الدور الخامس', 'الدور السادس', 'الدور السابع'];
+const AC_TYPES = ['مكيفة ❄️', 'مروحة 🌀', 'بدون تكييف'];
 const GENDERS = ['ذكور', 'إناث', 'مختلط (عائلات)'];
 const genderOk = (roomGender, personGender) => !personGender || roomGender.startsWith('مختلط') || (roomGender === 'ذكور' && personGender === 'ذكر') || (roomGender === 'إناث' && personGender === 'أنثى');
 
 export const emptyLodging = () => ({ buildings: [] });
 export const normalizeLodging = (v) => {
   const b = Array.isArray(v?.buildings) ? v.buildings : [];
-  return { buildings: b.map(x => ({ id: x.id || uid('b'), name: x.name || 'مبنى', floors: (x.floors || []).map(f => ({ id: f.id || uid('f'), name: f.name || 'دور', rooms: (f.rooms || []).map(r => ({ id: r.id || uid('r'), name: r.name || 'غرفة', capacity: Number(r.capacity || 2), gender: r.gender || 'ذكور', occupants: Array.isArray(r.occupants) ? r.occupants : [] })) })) })) };
+  return { buildings: b.map(x => ({ id: x.id || uid('b'), name: x.name || 'مبنى', floors: (x.floors || []).map(f => ({ id: f.id || uid('f'), name: f.name || 'دور', rooms: (f.rooms || []).map(r => ({ id: r.id || uid('r'), name: r.name || 'غرفة', capacity: Number(r.capacity || 2), gender: r.gender || 'ذكور', ac: r.ac || '', occupants_note: r.occupants_note || '', occupants: Array.isArray(r.occupants) ? r.occupants : [] })) })) })) };
 };
 
 export default function ConferenceLodging({ value, onChange, rawBuses, localUsers = [], title = 'المؤتمر' }) {
@@ -20,6 +21,7 @@ export default function ConferenceLodging({ value, onChange, rawBuses, localUser
   const set = (next) => onChange(next);
   const [bName, setBName] = useState('');
   const [floorCount, setFloorCount] = useState({});
+  const [floorName, setFloorName] = useState({});
   const [roomForm, setRoomForm] = useState({});
   const [open, setOpen] = useState(true);
 
@@ -46,15 +48,17 @@ export default function ConferenceLodging({ value, onChange, rawBuses, localUser
   const addBuilding = () => { const n = bName.trim(); if (!n) return; mutate(l => l.buildings.push({ id: uid('b'), name: n, floors: [] })); setBName(''); };
   const addFloors = (bid) => {
     const cnt = Math.max(1, Math.min(12, Number(floorCount[bid] || 1)));
-    mutate(l => { const b = l.buildings.find(x => x.id === bid); for (let i = 0; i < cnt; i++) b.floors.push({ id: uid('f'), name: FLOOR_NAMES[b.floors.length] || `الدور ${b.floors.length}`, rooms: [] }); });
+    const custom = String(floorName[bid] || '').trim();
+    mutate(l => { const b = l.buildings.find(x => x.id === bid); for (let i = 0; i < cnt; i++) b.floors.push({ id: uid('f'), name: custom ? (cnt > 1 ? `${custom} ${i + 1}` : custom) : (FLOOR_NAMES[b.floors.length] || `الدور ${b.floors.length}`), rooms: [] }); });
     setFloorCount({ ...floorCount, [bid]: 1 });
+    setFloorName({ ...floorName, [bid]: '' });
   };
-  const rf = (fid) => ({ count: 1, capacity: 4, gender: 'ذكور', prefix: 'غرفة', ...(roomForm[fid] || {}) });
+  const rf = (fid) => ({ count: 1, capacity: 4, gender: 'ذكور', ac: 'مكيفة ❄️', prefix: 'غرفة', ...(roomForm[fid] || {}) });
   const addRooms = (bid, fid) => {
     const f = rf(fid);
     mutate(l => {
       const fl = l.buildings.find(x => x.id === bid).floors.find(x => x.id === fid);
-      for (let i = 0; i < Math.max(1, Math.min(60, Number(f.count))); i++) fl.rooms.push({ id: uid('r'), name: `${f.prefix} ${fl.rooms.length + 1}`, capacity: Math.max(1, Number(f.capacity)), gender: f.gender, occupants: [] });
+      for (let i = 0; i < Math.max(1, Math.min(60, Number(f.count))); i++) fl.rooms.push({ id: uid('r'), name: `${f.prefix} ${fl.rooms.length + 1}`, capacity: Math.max(1, Number(f.capacity)), gender: f.gender, ac: f.ac, occupants: [] });
     });
   };
   const edit = (bid, fid, rid, patch) => mutate(l => { const r = l.buildings.find(x => x.id === bid).floors.find(x => x.id === fid).rooms.find(x => x.id === rid); Object.assign(r, patch); });
@@ -84,9 +88,9 @@ export default function ConferenceLodging({ value, onChange, rawBuses, localUser
   const printSheet = () => {
     if (!roomsCount) return alert('أضف مباني وغرف أولاً.');
     const sections = lodging.buildings.map(b => {
-      const rows = b.floors.flatMap(f => f.rooms.map(r => `<tr><td>${escapeHtml(f.name)}</td><td class="b">${escapeHtml(r.name)}</td><td>${escapeHtml(r.gender)}</td><td>${r.occupants.length}/${r.capacity}</td><td class="r">${r.occupants.map((o, i) => `${i + 1}. ${escapeHtml(o.name)}`).join('<br>') || '—'}</td><td class="sg"></td></tr>`)).join('');
+      const rows = b.floors.flatMap(f => f.rooms.map(r => `<tr><td>${escapeHtml(f.name)}</td><td class="b">${escapeHtml(r.name)}</td><td>${escapeHtml(r.gender)}${r.ac ? '<br>' + escapeHtml(r.ac) : ''}</td><td>${r.occupants.length}/${r.capacity}</td><td class="r">${r.occupants.map((o, i) => `${i + 1}. ${escapeHtml(o.name)}`).join('<br>') || '—'}</td><td class="sg"></td></tr>`)).join('');
       return `<section class="pg"><div class="top"><div><h1>كشف تسكين ${escapeHtml(title)}</h1><div class="st">${escapeHtml(b.name)}</div></div></div>
-<table><thead><tr><th style="width:12%">الدور</th><th style="width:12%">الغرفة</th><th style="width:10%">النوع</th><th style="width:8%">العدد</th><th>الأسماء</th><th style="width:12%">استلام المفتاح</th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد غرف</td></tr>'}</tbody></table></section>`;
+<table><thead><tr><th style="width:12%">الدور</th><th style="width:12%">الغرفة</th><th style="width:10%">النوع</th><th style="width:8%">السراير</th><th>الأسماء</th><th style="width:12%">استلام المفتاح</th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد غرف</td></tr>'}</tbody></table></section>`;
     }).join('');
     const un = unassigned.length ? `<section class="pg"><div class="top"><h1>غير مسكّنين (${unassigned.length})</h1></div><div class="un">${unassigned.map((p, i) => `${i + 1}. ${escapeHtml(p.name)}`).join('<br>')}</div></section>` : '';
     const css = `@page{size:A4 portrait;margin:10mm}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}
@@ -125,9 +129,10 @@ th{background:#7a1c24;color:#fff;font-weight:900}td.r{text-align:right}td.b{font
           {lodging.buildings.map(b => (
             <div key={b.id} className="rounded-3xl border-2 border-[#e8c9cd] overflow-hidden">
               <div className="bg-[#f9ecee] p-3 flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-sm text-[#7a1c24] flex items-center gap-1.5"><Building2 size={16} /> {b.name}</strong>
+                <strong className="text-sm text-[#7a1c24] flex items-center gap-1.5"><Building2 size={16} /> <input className="bg-transparent border-b border-dashed border-[#c9a0a6] font-black outline-none w-40" value={b.name} onChange={e => mutate(l => { l.buildings.find(x => x.id === b.id).name = e.target.value; })} /> <span className="text-gray-500 font-bold">({b.floors.length} دور)</span></strong>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <input type="number" min="1" max="12" className={`${cell} w-16`} value={floorCount[b.id] || 1} onChange={e => setFloorCount({ ...floorCount, [b.id]: e.target.value })} />
+                  <input className={`${cell} w-36`} placeholder="اسم الدور (اختياري)" value={floorName[b.id] || ''} onChange={e => setFloorName({ ...floorName, [b.id]: e.target.value })} />
+                  <input type="number" min="1" max="12" className={`${cell} w-16`} title="عدد الأدوار" value={floorCount[b.id] || 1} onChange={e => setFloorCount({ ...floorCount, [b.id]: e.target.value })} />
                   <button type="button" onClick={() => addFloors(b.id)} className="px-3 py-2 bg-white border border-[#e8c9cd] text-[#7a1c24] rounded-xl font-black cursor-pointer">+ أدوار</button>
                   <button type="button" onClick={() => delBuilding(b.id)} className="p-2 bg-red-50 text-red-700 rounded-xl cursor-pointer"><Trash2 size={14} /></button>
                 </div>
@@ -140,12 +145,13 @@ th{background:#7a1c24;color:#fff;font-weight:900}td.r{text-align:right}td.b{font
                   return (
                     <div key={f.id} className="rounded-2xl border border-gray-200 bg-gray-50/60 p-3 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-sm">🪜 {f.name} <span className="text-gray-400 font-bold">({f.rooms.length} غرفة)</span></strong>
+                        <strong className="text-sm flex items-center gap-1">🪜 <input className="bg-transparent border-b border-dashed border-gray-300 font-black outline-none w-32" value={f.name} onChange={e => mutate(l => { l.buildings.find(x => x.id === b.id).floors.find(x => x.id === f.id).name = e.target.value; })} /> <span className="text-gray-400 font-bold">({f.rooms.length} غرفة • {f.rooms.reduce((n, r) => n + r.capacity, 0)} سرير)</span></strong>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <input className={`${cell} w-20`} placeholder="بادئة" value={x.prefix} onChange={e => upd({ prefix: e.target.value })} />
                           <input type="number" min="1" className={`${cell} w-16`} title="عدد الغرف" value={x.count} onChange={e => upd({ count: e.target.value })} />
-                          <input type="number" min="1" className={`${cell} w-16`} title="السعة (أسرّة/غرفة)" value={x.capacity} onChange={e => upd({ capacity: e.target.value })} />
+                          <input type="number" min="1" className={`${cell} w-16`} title="عدد السراير في الغرفة" value={x.capacity} onChange={e => upd({ capacity: e.target.value })} />
                           <select className={cell} value={x.gender} onChange={e => upd({ gender: e.target.value })}>{GENDERS.map(g => <option key={g}>{g}</option>)}</select>
+                          <select className={cell} value={x.ac} onChange={e => upd({ ac: e.target.value })}>{AC_TYPES.map(g => <option key={g}>{g}</option>)}</select>
                           <button type="button" onClick={() => addRooms(b.id, f.id)} className="px-3 py-2 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">+ غرف</button>
                           <button type="button" onClick={() => delFloor(b.id, f.id)} className="p-2 bg-red-50 text-red-700 rounded-xl cursor-pointer"><Trash2 size={13} /></button>
                         </div>
@@ -165,7 +171,10 @@ th{background:#7a1c24;color:#fff;font-weight:900}td.r{text-align:right}td.b{font
                                   <button type="button" onClick={() => delRoom(b.id, f.id, r.id)} className="p-1 text-red-600 cursor-pointer"><X size={14} /></button>
                                 </div>
                               </div>
-                              <select className="w-full p-1.5 border rounded-lg bg-gray-50" value={r.gender} onChange={e => edit(b.id, f.id, r.id, { gender: e.target.value })}>{GENDERS.map(g => <option key={g}>{g}</option>)}</select>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <select className="w-full p-1.5 border rounded-lg bg-gray-50" value={r.gender} onChange={e => edit(b.id, f.id, r.id, { gender: e.target.value })}>{GENDERS.map(g => <option key={g}>{g}</option>)}</select>
+                                <select className="w-full p-1.5 border rounded-lg bg-gray-50" value={r.ac || ''} onChange={e => edit(b.id, f.id, r.id, { ac: e.target.value })}><option value="">التكييف؟</option>{AC_TYPES.map(g => <option key={g}>{g}</option>)}</select>
+                              </div>
                               <div className="space-y-1 min-h-[24px]">
                                 {r.occupants.map(o => (
                                   <div key={o.key} className="flex items-center justify-between gap-1 px-2 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-lg font-bold">
