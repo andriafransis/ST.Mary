@@ -43,6 +43,7 @@ import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, 
 import { MOBILE_NAV_META } from './lib/mobileNav';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useCardStyle } from './lib/cardStyle';
+import { enqueue, flushQueue, isNetworkError, pendingCount as queuedCount } from './lib/offlineQueue';
 import { useMobileNavConfig } from './lib/mobileNavConfig';
 
 const SAVED_USER_KEY = 'church_app_logged_user_id';
@@ -221,6 +222,7 @@ const isDuplicateUsernameError = (error) =>
 function AppInner() {
   const roleLabelsCfg = useRoleLabels();
   useCardStyle();
+  const [offlinePending, setOfflinePending] = useState(() => queuedCount());
   const [currentUser, setCurrentUser] = useState(() => readUserSnapshot());
   const [authView, setAuthView] = useState(() => {
     try {
@@ -251,6 +253,15 @@ function AppInner() {
   const [caseCategories, setCaseCategories] = useState([]);
   const [customCards, setCustomCards] = useState([]);
   const [memberActivities, setMemberActivities] = useState([]);
+  useEffect(() => {
+    const sync = () => setOfflinePending(queuedCount());
+    const tryFlush = () => flushQueue((table, row) => { if (table === 'member_activities') setMemberActivities(prev => [row, ...prev]); }).then(sync);
+    window.addEventListener('offline-queue-changed', sync);
+    window.addEventListener('online', tryFlush);
+    tryFlush();
+    const t = setInterval(() => { if (queuedCount() > 0) tryFlush(); }, 30000);
+    return () => { window.removeEventListener('offline-queue-changed', sync); window.removeEventListener('online', tryFlush); clearInterval(t); };
+  }, []);
   const [memberNotes, setMemberNotes] = useState([]);
   const [confessionSlots, setConfessionSlots] = useState([]);
   const [priestMasses, setPriestMasses] = useState([]);
@@ -274,6 +285,8 @@ function AppInner() {
 
   const fetchData = async () => {
     try {
+      // التحميل الأولي: آخر ~14 شهر فقط من الحضور والأنشطة (أخف وأسرع)؛ الأقدم متاح من النسخة الاحتياطية
+      const histCutoff = new Date(Date.now() - 425 * 86400000).toISOString().slice(0, 10);
       const [
         u, rs, tplRes, logoRes, stRes, f, a, n, e, srv, grpRes, cats, cc, act, mNotes, cs, pm, pps,
         allNotifsRes, invRes, jcRes, jmRes, todayBkRes
@@ -284,14 +297,14 @@ function AppInner() {
         supabase.from('church_public_content').select('title, body, url').eq('kind', 'logo').limit(1).maybeSingle(),
         supabase.from('church_settings').select('church_name, logo_url').limit(1).maybeSingle(),
         supabase.from('pastoral_families').select('*, children:family_children(*)').order('case_number', { ascending: true }),
-        supabase.from('attendance_records').select('*').order('event_date', { ascending: false }),
+        supabase.from('attendance_records').select('*').gte('event_date', histCutoff).order('event_date', { ascending: false }).limit(5000),
         supabase.from('spiritual_notes').select('*'),
         supabase.from('church_events').select('*').order('created_at', { ascending: false }),
         supabase.from('church_services').select('*').order('created_at', { ascending: false }),
         supabase.from('service_groups').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
         supabase.from('case_categories').select('*').order('sort_order', { ascending: true }),
         supabase.from('priest_custom_cards').select('*').order('created_at', { ascending: false }),
-        supabase.from('member_activities').select('*').order('activity_date', { ascending: false }),
+        supabase.from('member_activities').select('*').gte('activity_date', histCutoff).order('activity_date', { ascending: false }).limit(5000),
         supabase.from('servant_member_notes').select('*').order('created_at', { ascending: false }),
         supabase.from('priest_confession_slots').select('*').order('slot_date', { ascending: true }),
         supabase.from('priest_masses').select('*').order('mass_date', { ascending: true }),
@@ -1266,8 +1279,17 @@ function AppInner() {
   };
 
   const handleSaveActivity = async (memberId, actForm) => {
-    const { data } = await supabase.from('member_activities').insert([{ member_id: memberId, ...actForm }]).select().single();
-    if (data) { setMemberActivities([data, ...memberActivities]); alert('تم تسجيل النشاط بنجاح!'); }
+    const row = { member_id: memberId, ...actForm };
+    let res;
+    try { res = await supabase.from('member_activities').insert([row]).select().single(); } catch (e) { res = { error: e }; }
+    const { data, error } = res;
+    if (data) { setMemberActivities(prev => [data, ...prev]); alert('تم تسجيل النشاط بنجاح!'); return; }
+    if (isNetworkError(error)) {
+      enqueue('member_activities', row);
+      alert('مفيش نت دلوقتي — اتحفظ التسجيل على جهازك وهيترفع لوحده أول ما النت يرجع.');
+    } else {
+      alert('تعذر حفظ النشاط: ' + (error?.message || 'خطأ غير معروف'));
+    }
   };
 
   const handleSaveMemberNote = async (note) => {
@@ -1805,6 +1827,12 @@ function AppInner() {
           })()}
         </header>
 
+        {offlinePending > 0 && (
+          <div className="mx-3 mt-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black flex items-center gap-2 print:hidden">
+            <span>📡</span> {offlinePending} تسجيل محفوظ على جهازك وهيترفع تلقائيًا أول ما النت يرجع
+            <button type="button" onClick={() => flushQueue((t, r) => { if (t === 'member_activities') setMemberActivities(prev => [r, ...prev]); })} className="mr-auto px-3 py-1 rounded-xl bg-amber-700 text-white cursor-pointer">ارفع الآن</button>
+          </div>
+        )}
         <main className="screen-root flex-1 w-full p-3 sm:p-5 md:p-6 pb-24 lg:pb-6 max-w-6xl mx-auto">
           <Suspense fallback={<div className="py-16 text-center text-sm font-bold text-gray-500">جاري التحميل...</div>}>
           {extraScreen === 'edu_center' && (

@@ -1,29 +1,17 @@
 import { sectionAccess, cardVisibleFor, hasSectionsConfig } from '../lib/adminSections';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
-import AdminLogsAndWaWidget from '../components/AdminLogsAndWaWidget';
-import AdminDbHealth from '../components/admin/AdminDbHealth';
-import AdminCardStyle from '../components/admin/AdminCardStyle';
-import AdminChurchSettingsAndBurial from '../components/AdminChurchSettingsAndBurial';
-import EducationalCenterManager from '../components/EducationalCenterManager';
-import JosephArimatheaManager from '../components/JosephArimatheaManager';
-import AdminOccasionTypes from '../components/admin/AdminOccasionTypes';
 import MasterCongregationSheet, { canExtractMasterSheet } from '../components/MasterCongregationSheet';
 import { DEFAULT_SERVICE_GROUPS, normalizeGroupStages } from '../components/ServiceGroupFeed';
 import NestedCardsBuilder, { loadAdminCardsConfig } from '../components/NestedCardsBuilder';
-import PermissionsPage from './PermissionsPage';
 
-import ChurchIdentitySettings from '../components/admin/ChurchIdentitySettings';
-import AdminEventsSection from '../components/admin/AdminEventsSection';
 import {
   AdminCategoriesSection,
   AdminPriestCustomCardsSection
 } from '../components/admin/AdminCategoriesAndCards';
 import AdminUsersSection from '../components/admin/AdminUsersSection';
-import PriestInvitationsTab from '../components/priest/PriestInvitationsTab';
 import UserFormModal from '../components/admin/UserFormModal';
 import TransferUsersModal from '../components/admin/TransferUsersModal';
-import AdminServicesSection from '../components/admin/AdminServicesSection';
 
 import {
   emptyUser,
@@ -33,6 +21,20 @@ import {
   splitList
 } from '../utils/churchHierarchy';
 import { RefreshCw, ArrowRight, Lock, X } from 'lucide-react';
+import { lazyView } from '../lib/lazyView';
+const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
+const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
+const AdminBackup = lazyView(() => import('../components/admin/AdminBackup'));
+const AdminCardStyle = lazyView(() => import('../components/admin/AdminCardStyle'));
+const AdminChurchSettingsAndBurial = lazyView(() => import('../components/AdminChurchSettingsAndBurial'));
+const EducationalCenterManager = lazyView(() => import('../components/EducationalCenterManager'));
+const JosephArimatheaManager = lazyView(() => import('../components/JosephArimatheaManager'));
+const AdminOccasionTypes = lazyView(() => import('../components/admin/AdminOccasionTypes'));
+const PermissionsPage = lazyView(() => import('./PermissionsPage'));
+const ChurchIdentitySettings = lazyView(() => import('../components/admin/ChurchIdentitySettings'));
+const AdminEventsSection = lazyView(() => import('../components/admin/AdminEventsSection'));
+const AdminServicesSection = lazyView(() => import('../components/admin/AdminServicesSection'));
+const PriestInvitationsTab = lazyView(() => import('../components/priest/PriestInvitationsTab'));
 
 const SETUP_SUB_CARDS = ['users', 'roles_permissions', 'settings', 'logs', 'nested_cards'];
 
@@ -437,6 +439,7 @@ export default function AdminDashboard({
     { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
     { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
     ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
+    ...(isAdmin ? [{ id: 'backup', icon: '💾', title: 'النسخ الاحتياطي والتصدير', desc: 'تنزيل نسخة كاملة من كل الجداول، أو تصدير أي جدول كملف Excel/CSV', count: 'للأدمن فقط', color: 'border-emerald-300 bg-emerald-50/30' }] : []),
     ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'تتحكم في لون الكروت والأيقونة والإطار حوالينها وشكلها (دايرة / مربع) — بيتطبق على كل التطبيق', count: 'تصميم موحّد' }] : []),
     ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص ربط الداتابيز', desc: 'يجرّب القراءة من كل جداول التطبيق ويوريك الشغال والناقص' }] : [])
   ], [users.length, roleTemplatesCount, activeNestedRows.length, isAdmin]);
@@ -749,7 +752,7 @@ export default function AdminDashboard({
               ? [
                   { title: '👥 الأفراد والصلاحيات', accent: 'border-r-red-500', ids: ['users', 'roles_permissions'] },
                   { title: '⚙️ الهوية والكروت', accent: 'border-r-pink-500', ids: ['settings', 'nested_cards', 'card_style'] },
-                  { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health'] }
+                  { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health', 'backup'] }
                 ]
               : [
                   { title: '🛠️ الإدارة والتقارير', accent: 'border-r-rose-500', ids: ['setup_hub', 'master_sheet'] },
@@ -1004,6 +1007,13 @@ export default function AdminDashboard({
               onAddCustomCard={onAddCustomCard}
               onDeleteCustomCard={onDeleteCustomCard}
             />
+          </div>
+        )}
+
+        {activeCard === 'backup' && isAdmin && (
+          <div className="space-y-3">
+            {renderTopBack('💾 النسخ الاحتياطي والتصدير')}
+            <AdminBackup />
           </div>
         )}
 

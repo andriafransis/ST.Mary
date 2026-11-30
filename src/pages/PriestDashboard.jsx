@@ -12,16 +12,9 @@ import PriestTodayPanel from '../components/priest/PriestTodayPanel';
 import PriestQuickSearch from '../components/priest/PriestQuickSearch';
 import BellNotificationsPanel from '../components/priest/BellNotificationsPanel';
 import ConfessorProfileModal from '../components/priest/ConfessorProfileModal';
-import PriestFamilyVisitation from '../components/priest/PriestFamilyVisitation';
-import PriestInvitationsTab from '../components/priest/PriestInvitationsTab';
-import CertificatesRegistry from '../components/CertificatesRegistry';
-import EducationalCenterManager from '../components/EducationalCenterManager';
-import JosephArimatheaManager from '../components/JosephArimatheaManager';
 import MasterCongregationSheet from '../components/MasterCongregationSheet';
 import { useOccasionTypes, FIXED_SCHEDULE_TYPES } from '../lib/occasionTypes';
 import { usePriestTheme, gradFor, solidFor, iconStyleFor } from '../lib/priestTheme';
-import PriestThemeManager from '../components/priest/PriestThemeManager';
-import ConferenceLodging from '../components/priest/ConferenceLodging';
 import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import {
   BusVisualizerSection,
@@ -37,6 +30,14 @@ import {
   Upload, Paperclip, Eye, ExternalLink, Cake, BellRing, AlertTriangle,
   Award, ClipboardCheck, Gift, ClipboardList, School, CheckCircle2, Plus
 } from 'lucide-react';
+import { lazyView } from '../lib/lazyView';
+const CertificatesRegistry = lazyView(() => import('../components/CertificatesRegistry'));
+const EducationalCenterManager = lazyView(() => import('../components/EducationalCenterManager'));
+const JosephArimatheaManager = lazyView(() => import('../components/JosephArimatheaManager'));
+const PriestThemeManager = lazyView(() => import('../components/priest/PriestThemeManager'));
+const PriestFamilyVisitation = lazyView(() => import('../components/priest/PriestFamilyVisitation'));
+const PriestInvitationsTab = lazyView(() => import('../components/priest/PriestInvitationsTab'));
+const ConferenceLodging = lazyView(() => import('../components/priest/ConferenceLodging'));
 
 const MASS_AUDIENCES = [
   'قداس عام للشعب', 'قداس خدمة ابتدائي', 'قداس خدمة إعدادي',
