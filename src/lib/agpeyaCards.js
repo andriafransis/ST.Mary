@@ -3,11 +3,7 @@ import { supabase } from './supabase';
 
 // كروت الأجبية: لكل ساعة قايمة كروت، وكل كارت ليه تابات (نص الصلاة / ماذا تصلي ...).
 // الشكل: { hours: { baker: [ { id, title, icon, color, image, tabs: [{ id, title, body }] } ] } }
-const KIND = 'agpeya_cards';
 const EMPTY = { hours: {} };
-let cache = null;
-const listeners = new Set();
-const emit = () => listeners.forEach((fn) => fn(cache));
 
 export const CARD_COLORS = {
   burgundy: { label: 'نبيتي', a: '#7a1c24', b: '#a8404b' },
@@ -40,37 +36,51 @@ export const sanitizeCards = (raw) => {
   return { hours };
 };
 
-export async function loadAgpeyaCards() {
-  try {
-    const { data, error } = await supabase.from('church_public_content').select('id,body').eq('kind', KIND)
+// مخزن كروت عام: كل "مجموعة" (ساعة / كتاب طقسي / ...) ليها قايمة كروت
+export function createCardStore(KIND) {
+  let cache = null;
+  const listeners = new Set();
+  const emit = () => listeners.forEach((fn) => fn(cache));
+
+  async function load() {
+    try {
+      const { data, error } = await supabase.from('church_public_content').select('id,body').eq('kind', KIND)
+        .order('created_at', { ascending: true }).limit(1);
+      cache = !error && data?.[0]?.body ? sanitizeCards(JSON.parse(data[0].body)) : EMPTY;
+    } catch { cache = EMPTY; }
+    emit();
+    return cache;
+  }
+
+  async function saveGroup(groupKey, cards) {
+    const base = cache || (await load());
+    const next = sanitizeCards({ hours: { ...base.hours, [groupKey]: cards } });
+    const body = JSON.stringify(next);
+    const { data: rows, error: readErr } = await supabase.from('church_public_content').select('id').eq('kind', KIND)
       .order('created_at', { ascending: true }).limit(1);
-    cache = !error && data?.[0]?.body ? sanitizeCards(JSON.parse(data[0].body)) : EMPTY;
-  } catch { cache = EMPTY; }
-  emit();
-  return cache;
+    if (readErr) return { error: readErr };
+    const res = rows?.[0]?.id
+      ? await supabase.from('church_public_content').update({ body }).eq('id', rows[0].id)
+      : await supabase.from('church_public_content').insert([{ kind: KIND, title: KIND, body, location: 'hidden', sort_order: 0 }]);
+    if (!res.error) { cache = next; emit(); }
+    return { error: res.error || null };
+  }
+
+  function useCards() {
+    const [cfg, setCfg] = useState(cache || EMPTY);
+    useEffect(() => {
+      listeners.add(setCfg);
+      if (!cache) load(); else setCfg(cache);
+      return () => { listeners.delete(setCfg); };
+    }, []);
+    return cfg;
+  }
+  return { load, saveGroup, useCards };
 }
 
-// بيحفظ كروت ساعة واحدة وبيسيب باقي الساعات زي ما هي
-export async function saveHourCards(hourKey, cards) {
-  const base = cache || (await loadAgpeyaCards());
-  const next = sanitizeCards({ hours: { ...base.hours, [hourKey]: cards } });
-  const body = JSON.stringify(next);
-  const { data: rows, error: readErr } = await supabase.from('church_public_content').select('id').eq('kind', KIND)
-    .order('created_at', { ascending: true }).limit(1);
-  if (readErr) return { error: readErr };
-  const res = rows?.[0]?.id
-    ? await supabase.from('church_public_content').update({ body }).eq('id', rows[0].id)
-    : await supabase.from('church_public_content').insert([{ kind: KIND, title: KIND, body, location: 'hidden', sort_order: 0 }]);
-  if (!res.error) { cache = next; emit(); }
-  return { error: res.error || null };
-}
-
-export function useAgpeyaCards() {
-  const [cfg, setCfg] = useState(cache || EMPTY);
-  useEffect(() => {
-    listeners.add(setCfg);
-    if (!cache) loadAgpeyaCards(); else setCfg(cache);
-    return () => { listeners.delete(setCfg); };
-  }, []);
-  return cfg;
-}
+const agpeyaStore = createCardStore('agpeya_cards');
+export const loadAgpeyaCards = agpeyaStore.load;
+export const saveHourCards = agpeyaStore.saveGroup;
+export const useAgpeyaCards = agpeyaStore.useCards;
+export const liturgyStore = createCardStore('liturgy_cards');
+export const katamerosStore = createCardStore('katameros_cards');

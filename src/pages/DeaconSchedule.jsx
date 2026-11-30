@@ -7,9 +7,12 @@ import {
   isCardAllowedForRole,
   CARDS_UPDATED_EVENT
 } from '../components/NestedCardsBuilder';
-import AgpeyaPanel from '../components/AgpeyaPanel';
+import CardsBoard from '../components/CardsBoard';
+import { liturgyStore, katamerosStore } from '../lib/agpeyaCards';
+import AgpeyaPanel, { splitCards } from '../components/AgpeyaPanel';
 import RichTextEditor from '../components/RichTextEditor';
 import RichText from '../components/RichText';
+import { isEmptyRich } from '../lib/richText';
 import {
   Calendar, Plus, Trash2, Edit3, BookOpen, HeartHandshake, Save,
   ArrowRight, Church, ScrollText, Upload, BookMarked, X
@@ -37,6 +40,51 @@ const ROLE_GROUPS = [
   { label: 'أسبوع الآلام', hours: ['بصخة نهارية (أسبوع الآلام)', 'بصخة مسائية (أسبوع الآلام)', 'الجمعة العظيمة', 'ليلة أبوغالمسيس'], roles: ['قراءة نبوات / أناجيل البصخة (أسبوع الآلام) 🕯️'] }
 ];
 const LITURGICAL_ROLES = ROLE_GROUPS.flatMap(g => g.roles);
+
+const KAT_KINDS = [
+  { key: 'daily', label: 'يومي (بالتاريخ القبطي)', icon: '📅' },
+  { key: 'sunday', label: 'قطمارس الآحاد', icon: '☀️' },
+  { key: 'feast', label: 'الأعياد والمواسم', icon: '🎉' },
+  { key: 'lent', label: 'الصوم الكبير', icon: '🌿' },
+  { key: 'holyweek', label: 'أسبوع الآلام', icon: '✝' },
+  { key: 'other', label: 'أخرى', icon: '📜' }
+];
+// عيد القيامة (التقويم القبطي = الجوليان) ثم تحديد نوع قطمارس اليوم تلقائيًا
+const copticEaster = (year) => {
+  const a = year % 4, b = year % 7, c = year % 19;
+  const d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  const m = Math.floor((d + e + 114) / 31), dd = ((d + e + 114) % 31) + 1;
+  return new Date(year, m - 1, dd + 13); // تحويل جوليان → ميلادي (1900-2099)
+};
+const detectKatKind = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const day = new Date(y, m - 1, d);
+  const easter = copticEaster(y);
+  const diff = Math.round((day - easter) / 86400000);
+  if (diff >= -7 && diff <= -1) return 'holyweek';
+  if (diff >= -55 && diff <= -8) return 'lent';
+  if (day.getDay() === 0) return 'sunday';
+  return 'daily';
+};
+const KAT_FIELDS = [
+  { key: 'vespers_gospel', icon: '🕯️', label: 'إنجيل عشية' },
+  { key: 'matins_gospel', icon: '🌅', label: 'إنجيل باكر' },
+  { key: 'pauline', icon: '📜', label: 'البولس' },
+  { key: 'catholic', icon: '📜', label: 'الكاثوليكون' },
+  { key: 'praxis', icon: '📜', label: 'الإبركسيس' },
+  { key: 'synaxarium', icon: '📖', label: 'السنكسار' },
+  { key: 'liturgy_psalm_gospel', icon: '✝', label: 'المزمور وإنجيل القداس' }
+];
+const MASS_PARTS = [['🌅','رفع بخور باكر'],['🕯️','صلاة الشكر'],['🙏','الأواشي'],['📜','المجمع (السنكسار)'],['📖','القراءات'],['✝','الإنجيل والمزمور'],['🍞','قانون الإيمان والصلح'],['⛪','الأنافورا (التقديس)'],['🕊️','القسمة'],['👑','التوزيع والبركة']];
+const SKELETON_CARDS = {
+  mass_basil: MASS_PARTS, mass_gregory: MASS_PARTS, mass_cyril: MASS_PARTS,
+  euchologion_basil: MASS_PARTS, euchologion_gregory: MASS_PARTS, euchologion_cyril: MASS_PARTS,
+  ritual_funeral: [['🕯️','صلاة الجناز'],['📖','القراءات'],['🙏','الأواشي'],['🕊️','التحليل والختام']],
+  ritual_third_day: [['🕯️','صلاة الثالث'],['📖','القراءات'],['🙏','الأواشي']],
+  ritual_laqqan: [['💧','صلوات اللقان'],['📖','القراءات'],['🙏','الطلبات']],
+  ritual_baptism: [['💧','تقديس الماء'],['🕯️','صلوات المعمودية'],['🕊️','الميرون']]
+};
+const skeletonFor = (key) => (SKELETON_CARDS[key] || []).map(([icon, title]) => ({ title, icon, html: '' }));
 
 const DEFAULT_LITURGY_BOOKS = [
   { key: 'mass_basil', title: '⛪ القداس الباسيلي', category: 'القداس الإلهي' },
@@ -100,6 +148,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   const [schedules, setSchedules] = useState([]);
   const [visitations, setVisitations] = useState([]);
   const [liturgyBooks, setLiturgyBooks] = useState([]);
+  const [katOpen, setKatOpen] = useState(null);
 
   const [cardsConfig, setCardsConfig] = useState({
     rowId: null,
@@ -137,6 +186,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     catholic: '', praxis: '', synaxarium: '', liturgy_psalm_gospel: ''
   });
   const [savingKat, setSavingKat] = useState(false);
+  const [katKind, setKatKind] = useState(() => detectKatKind(todayISO));
+  const [specialRows, setSpecialRows] = useState([]);
+  const [selSpecialId, setSelSpecialId] = useState(null);
 
   const emptyForm = {
     deacon_id: '', event_title: '', service_date: todayISO, coptic_date: copticText(todayISO),
@@ -174,6 +226,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
       loadAdminCardsConfig(),
       supabase.from('priest_custom_entries').select('*').order('created_at', { ascending: false })
     ]);
+    supabase.from('katameros_special').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }).then(r => { if (!r.error && r.data) setSpecialRows(r.data); });
     if (ds.data) setSchedules(ds.data);
     if (vs.data) setVisitations(vs.data);
     if (kt.data) setKatamerosAll(kt.data);
@@ -536,9 +589,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   };
 
   useEffect(() => {
-    const found = katamerosAll.find(
-      k => k.coptic_month === selectedCopticMonth && Number(k.coptic_day) === Number(selectedCopticDay)
-    );
+    const found = katKind === 'daily'
+      ? katamerosAll.find(k => k.coptic_month === selectedCopticMonth && Number(k.coptic_day) === Number(selectedCopticDay))
+      : specialRows.find(r => r.id === selSpecialId);
     if (found) {
       setKatForm({
         day_title: found.day_title || '', vespers_gospel: found.vespers_gospel || '',
@@ -552,7 +605,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
         catholic: '', praxis: '', synaxarium: '', liturgy_psalm_gospel: ''
       });
     }
-  }, [selectedCopticMonth, selectedCopticDay, katamerosAll]);
+  }, [selectedCopticMonth, selectedCopticDay, katamerosAll, katKind, selSpecialId, specialRows]);
 
   useEffect(() => {
     const found = liturgyBooks.find(b => b.book_key === selectedBookKey);
@@ -665,6 +718,13 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     if (!canEdit) return;
     setSavingKat(true);
     try {
+      if (katKind !== 'daily') {
+        if (!selSpecialId) return alert('اختر أو أضف عنصرًا أولًا.');
+        const { data, error } = await supabase.from('katameros_special').update({ ...katForm, updated_at: new Date().toISOString() }).eq('id', selSpecialId).select().single();
+        if (error) return alert('خطأ: ' + error.message);
+        setSpecialRows(prev => prev.map(r => (r.id === selSpecialId ? data : r)));
+        return alert('تم الحفظ ✅');
+      }
       const payload = {
         coptic_month: selectedCopticMonth,
         coptic_day: Number(selectedCopticDay),
@@ -687,6 +747,34 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     } finally {
       setSavingKat(false);
     }
+  };
+
+  const kindRows = specialRows.filter(r => r.kind === katKind);
+  useEffect(() => {
+    if (katKind !== 'daily' && !selSpecialId && kindRows.length > 0) setSelSpecialId(kindRows[0].id);
+  }, [katKind, selSpecialId, specialRows]);
+  const addSpecial = async () => {
+    if (!canEdit) return;
+    const title = window.prompt('اسم العنصر (مثال: أحد التناصير / عيد الغطاس / الجمعة العظيمة):');
+    if (!title || !title.trim()) return;
+    const { data, error } = await supabase.from('katameros_special').insert([{ kind: katKind, title: title.trim(), sort_order: kindRows.length }]).select().single();
+    if (error) return alert('خطأ: ' + error.message + '\n(شغّل katameros_special.sql في Supabase)');
+    setSpecialRows(prev => [...prev, data]);
+    setSelSpecialId(data.id);
+  };
+  const renameSpecial = async (r) => {
+    const title = window.prompt('الاسم الجديد:', r.title);
+    if (!title || !title.trim()) return;
+    const { data, error } = await supabase.from('katameros_special').update({ title: title.trim() }).eq('id', r.id).select().single();
+    if (error) return alert('خطأ: ' + error.message);
+    setSpecialRows(prev => prev.map(x => (x.id === r.id ? data : x)));
+  };
+  const deleteSpecial = async (r) => {
+    if (!window.confirm(`مسح "${r.title}" بقراءاته؟`)) return;
+    const { error } = await supabase.from('katameros_special').delete().eq('id', r.id);
+    if (error) return alert('خطأ: ' + error.message);
+    setSpecialRows(prev => prev.filter(x => x.id !== r.id));
+    if (selSpecialId === r.id) setSelSpecialId(null);
   };
 
   const handleDateChange = (iso) => {
@@ -991,36 +1079,23 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
           </div>
         </div>
 
-        {canEdit ? (
-          <form onSubmit={handleSaveBook} className="bg-white p-3.5 md:p-5 rounded-3xl border shadow-sm space-y-3 font-bold">
-            <div className="flex justify-between items-center border-b pb-2">
-              <strong className="text-base text-[#7a1c24] flex items-center gap-1.5">
-                {activeCard === 'liturgy' ? <Church size={18} /> : activeCard === 'euchologion' ? <BookMarked size={18} /> : <ScrollText size={18} />} {activeBookMeta?.title}
-              </strong>
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => handleRenameBook(activeBookMeta)} className="px-3 py-2 bg-amber-50 text-amber-950 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">✏️ تغيير الاسم</button>
+        {activeBookMeta && (
+          <>
+            {canEdit && (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" onClick={() => handleRenameBook(activeBookMeta)} className="px-3 py-2 bg-amber-50 text-amber-950 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">✏️ تغيير اسم "{activeBookMeta.title}"</button>
                 <button type="button" onClick={() => handleDeleteBook(activeBookMeta, filteredBooks)} className="px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-black cursor-pointer">🗑️ مسح</button>
-                <button type="submit" disabled={savingBook} className="px-5 py-2 bg-[#7a1c24] text-white rounded-xl flex items-center gap-1.5 cursor-pointer">
-                  <Save size={15} /> {savingBook ? 'جاري الحفظ...' : 'حفظ في الداتابيز'}
-                </button>
               </div>
-            </div>
-            <RichTextEditor
-              minHeight={320}
-              placeholder="اكتب أو الصق نص هذا القسم الطقسي هنا..."
-              value={bookText}
-              onChange={setBookText}
-            />
-          </form>
-        ) : (
-          <div className="bg-white p-4 md:p-6 rounded-3xl border shadow-sm space-y-3">
-            <h3 className="text-lg font-black text-[#7a1c24] border-b pb-2">{activeBookMeta?.title}</h3>
-            {bookText ? (
-              <div className="text-sm leading-loose text-gray-800"><RichText value={bookText} /></div>
-            ) : (
-              <p className="text-gray-500 text-center py-6">لم يُضف محتوى ({activeBookMeta?.title}) من قِبل الإدارة بعد.</p>
             )}
-          </div>
+            <CardsBoard
+              key={activeBookMeta.key}
+              store={liturgyStore}
+              groupKey={activeBookMeta.key}
+              groupTitle={activeBookMeta.title}
+              canEdit={canEdit}
+              legacyCards={(() => { const l = splitCards(bookText, activeBookMeta.title, activeCard === 'liturgy' ? '⛪' : activeCard === 'euchologion' ? '📘' : '🕯️', 'b'); return l.length ? l : skeletonFor(activeBookMeta.key); })()}
+            />
+          </>
         )}
 
         {renderDynamicCardModal()}
@@ -1036,7 +1111,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
 
         <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <strong className="text-sm text-[#7a1c24]">اختر الشهر القبطي واليوم لفتح القراءات:</strong>
+            <strong className="text-sm text-[#7a1c24]">{katKind === 'daily' ? 'اختر الشهر القبطي واليوم لفتح القراءات:' : 'اختر من القائمة لفتح القراءات:'}</strong>
             <div className="flex flex-wrap gap-2">
               {canEdit && (
                 <label className="px-3 py-1.5 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl font-bold cursor-pointer">
@@ -1074,7 +1149,37 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {KAT_KINDS.map(k => (
+              <button key={k.key} type="button" onClick={() => { setKatKind(k.key); setSelSpecialId(specialRows.find(r => r.kind === k.key)?.id || null); }}
+                className={`p-2.5 rounded-2xl border-2 text-right cursor-pointer transition ${katKind === k.key ? 'text-white border-[#7a1c24] shadow' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                style={katKind === k.key ? { background: 'linear-gradient(to left,#7a1c24,#a8404b)' } : undefined}>
+                <span className="text-xl">{k.icon}</span>
+                <span className="block text-[11px] font-black leading-tight mt-1">{k.label}</span>
+              </button>
+            ))}
+          </div>
+          {katKind !== detectKatKind(todayISO) && detectKatKind(todayISO) !== 'daily' && (
+            <button type="button" onClick={() => { setKatKind(detectKatKind(todayISO)); setSelSpecialId(null); }} className="px-3 py-1.5 bg-amber-100 text-amber-950 rounded-xl font-black text-[11px] cursor-pointer">
+              النهارده: {KAT_KINDS.find(k => k.key === detectKatKind(todayISO))?.label} — افتحه
+            </button>
+          )}
+
+          {katKind !== 'daily' && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {kindRows.map(r => (
+                  <button key={r.id} type="button" onClick={() => setSelSpecialId(r.id)} className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${selSpecialId === r.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 hover:bg-gray-100 text-gray-800'}`}>{r.title}</button>
+                ))}
+                {canEdit && <button type="button" onClick={addSpecial} className="px-3.5 py-2 rounded-xl border border-dashed border-emerald-500 text-emerald-800 bg-emerald-50 text-xs font-black cursor-pointer">+ إضافة</button>}
+              </div>
+              {kindRows.length === 0 && <p className="text-gray-500 font-bold">{canEdit ? 'لا توجد عناصر بعد — اضغط "+ إضافة".' : 'لم يُضف محتوى لهذا النوع بعد.'}</p>}
+              {canEdit && selSpecialId && (() => { const r = kindRows.find(x => x.id === selSpecialId); return r ? (
+                <div className="flex gap-2"><button type="button" onClick={() => renameSpecial(r)} className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl font-black cursor-pointer">✏️ تغيير الاسم</button><button type="button" onClick={() => deleteSpecial(r)} className="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-xl font-black cursor-pointer">🗑️ مسح</button></div>) : null; })()}
+            </div>
+          )}
+
+          {katKind === 'daily' && <div className="flex flex-wrap gap-1.5">
             {COPTIC_MONTHS.map(m => (
               <button
                 key={m}
@@ -1085,9 +1190,9 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                 {m}
               </button>
             ))}
-          </div>
+          </div>}
 
-          <div className="flex flex-wrap gap-1">
+          {katKind === 'daily' && <div className="flex flex-wrap gap-1">
             {Array.from({ length: maxDaysInMonth }).map((_, idx) => {
               const d = idx + 1;
               const hasSaved = savedDaysInSelectedMonth.has(d);
@@ -1108,13 +1213,13 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
                 </button>
               );
             })}
-          </div>
+          </div>}
         </div>
 
-        <form onSubmit={handleSaveKatameros} className="bg-white p-3.5 md:p-5 rounded-3xl border shadow-sm space-y-3 font-bold">
+        {(katKind === 'daily' || selSpecialId) && <form onSubmit={handleSaveKatameros} className="bg-white p-3.5 md:p-5 rounded-3xl border shadow-sm space-y-3 font-bold">
           <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
             <h3 className="text-base font-black text-[#7a1c24]">
-              ✝ قراءات يوم ({selectedCopticDay} {selectedCopticMonth})
+              {katKind === 'daily' ? `✝ قراءات يوم (${selectedCopticDay} ${selectedCopticMonth})` : `✝ ${kindRows.find(r => r.id === selSpecialId)?.title || ''}`}
             </h3>
             {canEdit && (
               <button type="submit" disabled={savingKat} className="px-4 py-2 bg-[#7a1c24] text-white rounded-xl flex items-center gap-1.5 cursor-pointer">
@@ -1128,17 +1233,48 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
             <input disabled={!canEdit} className="w-full p-2.5 border rounded-xl bg-amber-50/40" value={katForm.day_title} onChange={e => setKatForm({ ...katForm, day_title: e.target.value })} />
           </div>
 
-          <div className="grid md:grid-cols-2 gap-3">
-            <div><label className="block mb-1 text-[#7a1c24]">🕯️ إنجيل عشية</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.vespers_gospel} onChange={v => setKatForm({ ...katForm, vespers_gospel: v })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">🌅 إنجيل باكر</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.matins_gospel} onChange={v => setKatForm({ ...katForm, matins_gospel: v })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 البولس</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.pauline} onChange={v => setKatForm({ ...katForm, pauline: v })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 الكاثوليكون</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.catholic} onChange={v => setKatForm({ ...katForm, catholic: v })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📜 الإبركسيس</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.praxis} onChange={v => setKatForm({ ...katForm, praxis: v })} /></div>
-            <div><label className="block mb-1 text-[#7a1c24]">📖 السنكسار</label><RichTextEditor compact readOnly={!canEdit} minHeight={84} value={katForm.synaxarium} onChange={v => setKatForm({ ...katForm, synaxarium: v })} /></div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {KAT_FIELDS.map(f => {
+              const filled = !isEmptyRich(katForm[f.key]);
+              return (
+                <button key={f.key} type="button" onClick={() => setKatOpen(f.key)} className="group text-right bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition overflow-hidden cursor-pointer">
+                  <div className="h-2" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                  <div className="p-3.5 space-y-2">
+                    <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
+                    <strong className="block text-sm text-gray-900 leading-tight">{f.label}</strong>
+                    <span className={`inline-flex px-2 py-0.5 rounded-lg text-[10px] font-black ${filled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'}`}>{filled ? 'فيه نص' : 'فاضي'}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
+        </form>}
 
-          <div><label className="block mb-1 text-[#7a1c24]">✝ المزمور وإنجيل القداس</label><RichTextEditor compact readOnly={!canEdit} minHeight={112} value={katForm.liturgy_psalm_gospel} onChange={v => setKatForm({ ...katForm, liturgy_psalm_gospel: v })} /></div>
-        </form>
+        {katOpen && (() => {
+          const f = KAT_FIELDS.find(x => x.key === katOpen);
+          const idx = KAT_FIELDS.findIndex(x => x.key === katOpen);
+          return (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setKatOpen(null)}>
+              <div className="bg-white w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+                  <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{f.icon}</span>
+                  <div className="flex-1"><h4 className="text-lg font-black">{f.label}</h4><p className="text-xs text-white/80 font-bold">{katKind === 'daily' ? `${selectedCopticDay} ${selectedCopticMonth}` : kindRows.find(r => r.id === selSpecialId)?.title}</p></div>
+                  <button type="button" onClick={() => setKatOpen(null)} className="p-2 bg-white/20 rounded-xl cursor-pointer"><X size={18} /></button>
+                </div>
+                <div className="p-4 overflow-y-auto flex-1">
+                  {canEdit
+                    ? <RichTextEditor minHeight={220} value={katForm[f.key]} onChange={v => setKatForm({ ...katForm, [f.key]: v })} />
+                    : (isEmptyRich(katForm[f.key]) ? <p className="text-center text-gray-400 font-bold">لا يوجد نص.</p> : <div className="text-base leading-loose"><RichText value={katForm[f.key]} /></div>)}
+                </div>
+                <div className="p-3 border-t flex justify-between gap-2 bg-gray-50">
+                  <button type="button" disabled={idx <= 0} onClick={() => setKatOpen(KAT_FIELDS[idx - 1].key)} className="px-4 py-2 bg-white border rounded-xl font-black disabled:opacity-30 cursor-pointer">السابق</button>
+                  {canEdit && <button type="button" disabled={savingKat} onClick={(e) => handleSaveKatameros(e)} className="px-5 py-2 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">{savingKat ? 'جاري الحفظ...' : 'حفظ قراءات اليوم'}</button>}
+                  <button type="button" disabled={idx >= KAT_FIELDS.length - 1} onClick={() => setKatOpen(KAT_FIELDS[idx + 1].key)} className="px-4 py-2 bg-white border rounded-xl font-black disabled:opacity-30 cursor-pointer">التالي</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {renderDynamicCardModal()}
       </div>

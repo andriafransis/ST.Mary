@@ -42,7 +42,7 @@ const ICON_BY_WORD = [
 const iconFor = (title, fallback) => (ICON_BY_WORD.find(([re]) => re.test(title)) || [null, fallback])[1];
 
 // أي نص فيه "• عنوان:" بيتقسم لكروت منفصلة (كارت لكل صلاة)، والجزء اللي قبل أول نقطة هو الكارت الرئيسي
-function splitCards(value, defaultTitle, defaultIcon, keyPrefix) {
+export function splitCards(value, defaultTitle, defaultIcon, keyPrefix) {
   if (isEmptyRich(value)) return [];
   const raw = String(value);
   const parts = raw.split('•');
