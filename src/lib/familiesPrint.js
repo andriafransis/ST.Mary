@@ -1,5 +1,6 @@
 // طباعة شيت الأسر المستترة (PDF من نافذة الطباعة) + تصدير Excel (CSV بترميز UTF-8)
 import { escapeHtml } from './richText';
+import { openPrintWindow } from './printWindow';
 import { FAMILY_SECTIONS, fmtValue, fmtDate } from './familyFields';
 
 const dash = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : String(v));
@@ -90,7 +91,6 @@ export function exportCsv(rows, cols, filename = 'families.csv') {
 }
 
 const BASE_CSS = `
-@page { size: A4 landscape; margin: 8mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { font-family: 'Cairo', Tahoma, Arial, sans-serif; color: #111827; direction: rtl; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -101,7 +101,7 @@ body { font-family: 'Cairo', Tahoma, Arial, sans-serif; color: #111827; directio
 .stats { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
 .stat { border:1px solid #e5e7eb; background:#faf7f2; border-radius:8px; padding:4px 10px; font-size:10px; }
 .stat b { color:#7a1c24; font-size:12px; margin-right:4px; }
-table { width:100%; border-collapse:collapse; table-layout:auto; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; }
 thead { display: table-header-group; }
 th { background:#7a1c24; color:#fff; font-weight:900; padding:5px 4px; border:1px solid #5c1319; font-size:9.5px; text-align:center; }
 th.conf { background:#4c1d95; border-color:#3b0764; }
@@ -115,25 +115,11 @@ td.money { text-align:center; white-space:nowrap; font-weight:700; }
 td.c { text-align:center; }
 tfoot td { background:#f3f4f6 !important; font-weight:900; }
 .ft { margin-top:8px; display:flex; justify-content:space-between; color:#6b7280; font-size:9px; border-top:1px solid #e5e7eb; padding-top:4px; }
-.bar { position:sticky; top:0; background:#111827; color:#fff; padding:8px 12px; display:flex; gap:10px; align-items:center; font-size:12px; }
-.bar button { background:#d4a63a; border:0; border-radius:8px; padding:6px 14px; font-weight:900; cursor:pointer; font-family:inherit; }
-@media print { .bar { display:none; } }
 `;
 
 function openWindow(title, bodyHtml, extraCss = '') {
-  const w = window.open('', '_blank');
-  if (!w) {
-    alert('المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع وجرّب تاني.');
-    return;
-  }
-  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
-<style>${BASE_CSS}${extraCss}\nthead th { text-align: center !important; font-weight: 900 !important; font-size: 1.08em; vertical-align: middle; }</style></head><body>
-<div class="bar"><span>معاينة الطباعة — اختار "حفظ كـ PDF" من نافذة الطباعة</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
-<div style="padding:6px">${bodyHtml}</div>
-<script>window.onload=function(){setTimeout(function(){window.print()},700)}<\/script>
-</body></html>`);
-  w.document.close();
+  const landscape = !/size:\s*A4 portrait/.test(extraCss);
+  openPrintWindow(title, bodyHtml, (landscape ? '@page { size: A4 landscape; margin: 8mm; }\n' : '') + BASE_CSS + extraCss);
 }
 
 // شيت كامل (أشبه بإكسيل) بكل تفاصيل الأسر
@@ -142,7 +128,10 @@ export function printFamiliesSheet(rows, cols, { churchName = 'كنيسة الس
   const sumExp = rows.reduce((s, f) => s + num(f.monthly_expenses), 0);
   const sumAid = rows.reduce((s, f) => s + num(f.monthly_aid_amount), 0);
   const kids = rows.reduce((s, f) => s + (f.children || []).length, 0);
-  const head = cols.map(c => `<th class="${c.conf ? 'conf' : ''}" style="min-width:${Math.round((c.w || 60) * 0.78)}px">${escapeHtml(c.label)}</th>`).join('');
+  const totalW = cols.reduce((t, c) => t + (c.w || 60), 0);
+  const fs = cols.length <= 10 ? 9.5 : cols.length <= 16 ? 8.5 : cols.length <= 22 ? 7.5 : 6.5;
+  const colgroup = `<colgroup>${cols.map(c => `<col style="width:${(((c.w || 60) / totalW) * 100).toFixed(2)}%">`).join('')}</colgroup>`;
+  const head = cols.map(c => `<th class="${c.conf ? 'conf' : ''}">${escapeHtml(c.label)}</th>`).join('');
   const body = rows.map(f => `<tr>${cols.map(c => {
     const v = c.get(f);
     const cls = [c.conf ? 'conf' : '', c.strong ? 'strong' : '', c.money ? 'money' : '', ['case', 'dob', 'att'].includes(c.key) ? 'c' : ''].join(' ');
@@ -162,7 +151,8 @@ ${confidential ? '<span class="conf">🔒 سري — للأب الكاهن فق�
 <div class="stat"><b>${kids}</b>طفل/ابن</div>
 <div class="stat"><b>${sumExp.toLocaleString('en-US')}</b>إجمالي المصاريف (ج.م)</div>
 <div class="stat"><b>${sumAid.toLocaleString('en-US')}</b>إجمالي الدعم المطلوب (ج.م)</div></div>
-<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>
+<style>.fit th,.fit td{font-size:${fs}px;padding:3px 2px;overflow-wrap:anywhere}.fit th{font-size:${fs}px}</style>
+<table class="fit">${colgroup}<thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>
 <div class="ft"><span>${escapeHtml(churchName)}</span><span>${rows.length} أسرة</span></div>`;
   openWindow(title, html);
 }

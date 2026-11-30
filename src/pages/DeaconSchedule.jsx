@@ -46,7 +46,8 @@ const KAT_KINDS = [
   { key: 'sunday', label: 'قطمارس الآحاد', icon: '☀️' },
   { key: 'feast', label: 'الأعياد والمواسم', icon: '🎉' },
   { key: 'lent', label: 'الصوم الكبير', icon: '🌿' },
-  { key: 'holyweek', label: 'أسبوع الآلام', icon: '✝' },
+  { key: 'holyweek', label: 'أسبوع الآلام (بالساعات)', icon: '✝' },
+  { key: 'kiahk', label: 'سهرات كيهك', icon: '🌙' },
   { key: 'other', label: 'أخرى', icon: '📜' }
 ];
 // عيد القيامة (التقويم القبطي = الجوليان) ثم تحديد نوع قطمارس اليوم تلقائيًا
@@ -65,6 +66,34 @@ const detectKatKind = (iso) => {
   if (diff >= -55 && diff <= -8) return 'lent';
   if (day.getDay() === 0) return 'sunday';
   return 'daily';
+};
+// مسودة عناوين فقط (بدون نصوص الفصول) — الأدمن يراجعها ويملى النصوص من القطمارس المطبوع
+const KAT_DRAFT_TITLES = {
+  sunday: ['أحد توما', 'أحد التناصير', 'آحاد الخمسين المقدسة', 'آحاد شهر كيهك', 'آحاد السنة (عامة)'],
+  feast: ['عيد البشارة', 'عيد الميلاد المجيد', 'عيد الغطاس', 'عيد العرس الإلهي (قانا الجليل)', 'دخول المسيح الهيكل', 'دخول المسيح أرض مصر', 'عيد التجلي', 'عيد الصليب (17 توت)', 'عيد الصليب (10 برمهات)', 'عيد الصعود', 'عيد العنصرة', 'عيد الرسل', 'صوم العذراء وعيد انتقالها'],
+  lent: ['أسبوع الاستعداد', 'أحد الكنوز', 'أحد الابن الضال', 'أحد السامرية', 'أحد المخلع', 'أحد المولود أعمى'],
+  holyweek: ['سبت لعازر', 'أحد الشعانين', 'الإثنين (البصخة)', 'الثلاثاء (البصخة)', 'الأربعاء (البصخة)', 'خميس العهد', 'الجمعة العظيمة', 'سبت النور', 'أحد القيامة'],
+  kiahk: ['سهرة الأسبوع الأول من كيهك', 'سهرة الأسبوع الثاني من كيهك', 'سهرة الأسبوع الثالث من كيهك', 'سهرة الأسبوع الرابع من كيهك', 'سهرة ليلة الميلاد'],
+  other: []
+};
+// مسودة الساعات/المواقيت داخل كل عنصر: [العنوان, الفترة]
+const HW_WEEKDAY = [['باكر', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['الساعة الحادية عشرة', 'مساءً'], ['النوم', 'ليلًا'], ['البصخة الصباحية', 'صباحًا'], ['البصخة المسائية', 'مساءً']];
+const KAT_SECTION_DRAFTS = {
+  'سبت لعازر': [['عشية', 'مساءً'], ['باكر', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['الساعة الحادية عشرة', 'مساءً']],
+  'أحد الشعانين': [['عشية', 'مساءً'], ['باكر', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['الساعة الحادية عشرة', 'مساءً']],
+  'الإثنين (البصخة)': HW_WEEKDAY, 'الثلاثاء (البصخة)': HW_WEEKDAY, 'الأربعاء (البصخة)': HW_WEEKDAY,
+  'خميس العهد': [['باكر', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['الساعة الحادية عشرة', 'مساءً'], ['غسل الأرجل', 'مساءً'], ['اللقان', 'نهارًا'], ['نصف الليل', 'ليلًا']],
+  'الجمعة العظيمة': [['الساعة الأولى (باكر)', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['الساعة الحادية عشرة', 'مساءً'], ['الساعة الثانية عشرة', 'مساءً'], ['مراحل الدفن', 'مساءً']],
+  'سبت النور': [['عشية', 'مساءً'], ['باكر', 'صباحًا'], ['الساعة الثالثة', 'نهارًا'], ['الساعة السادسة', 'نهارًا'], ['الساعة التاسعة', 'نهارًا'], ['ليلة القيامة (نصف الليل)', 'ليلًا']],
+  'أحد القيامة': [['نصف ليل القيامة', 'ليلًا'], ['باكر', 'صباحًا'], ['القداس', 'صباحًا']]
+};
+const KIAHK_SECTIONS = [['الهوس الأول', 'ليلًا'], ['الهوس الثاني', 'ليلًا'], ['الهوس الثالث', 'ليلًا'], ['الهوس الرابع', 'ليلًا'], ['الذكصولوجيات', 'ليلًا'], ['قراءات السهرة', 'ليلًا']];
+const sectionsFor = (kind, title) => ((kind === 'kiahk' ? KIAHK_SECTIONS : KAT_SECTION_DRAFTS[title]) || []).map(([t, period], i) => ({ id: `sec_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`, title: t, period, body: '' }));
+const PERIODS = ['صباحًا', 'نهارًا', 'مساءً', 'ليلًا'];
+const holyWeekTodayToken = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const diff = Math.round((new Date(y, m - 1, d) - copticEaster(y)) / 86400000);
+  return ({ '-7': 'الشعانين', '-6': 'الإثنين', '-5': 'الثلاثاء', '-4': 'الأربعاء', '-3': 'العهد', '-2': 'الجمعة', '-1': 'النور', '0': 'القيامة' })[String(diff)] || null;
 };
 const KAT_FIELDS = [
   { key: 'vespers_gospel', icon: '🕯️', label: 'إنجيل عشية' },
@@ -149,6 +178,8 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   const [visitations, setVisitations] = useState([]);
   const [liturgyBooks, setLiturgyBooks] = useState([]);
   const [katOpen, setKatOpen] = useState(null);
+  const [secOpen, setSecOpen] = useState(null);
+  const [secEdit, setSecEdit] = useState(null);
 
   const [cardsConfig, setCardsConfig] = useState({
     rowId: null,
@@ -186,7 +217,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     catholic: '', praxis: '', synaxarium: '', liturgy_psalm_gospel: ''
   });
   const [savingKat, setSavingKat] = useState(false);
-  const [katKind, setKatKind] = useState(() => detectKatKind(todayISO));
+  const [katKind, setKatKind] = useState(() => (todayCoptic.monthName === 'كيهك' && detectKatKind(todayISO) === 'daily' ? 'kiahk' : detectKatKind(todayISO)));
   const [specialRows, setSpecialRows] = useState([]);
   const [selSpecialId, setSelSpecialId] = useState(null);
 
@@ -762,6 +793,37 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
     setSpecialRows(prev => [...prev, data]);
     setSelSpecialId(data.id);
   };
+  const seedDraft = async () => {
+    if (!canEdit) return;
+    const titles = (KAT_DRAFT_TITLES[katKind] || []).filter(t => !kindRows.some(r => r.title === t));
+    if (titles.length === 0) return alert('المسودة كلها موجودة بالفعل.');
+    const rows = titles.map((title, i) => ({ kind: katKind, title, sort_order: kindRows.length + i, sections: sectionsFor(katKind, title) }));
+    let { data, error } = await supabase.from('katameros_special').insert(rows).select();
+    if (error && /sections/.test(error.message || '')) {
+      alert('عمود الساعات مش موجود في الداتابيز — شغّل katameros_sections.sql في Supabase. هتتحمّل العناوين من غير الساعات دلوقتي.');
+      ({ data, error } = await supabase.from('katameros_special').insert(rows.map(({ sections, ...r }) => r)).select());
+    }
+    if (error) return alert('خطأ: ' + error.message + '\n(شغّل katameros_special.sql في Supabase)');
+    setSpecialRows(prev => [...prev, ...(data || [])]);
+  };
+  const curRow = specialRows.find(r => r.id === selSpecialId) || null;
+  const curSections = Array.isArray(curRow?.sections) ? curRow.sections : [];
+  const persistSections = async (next) => {
+    if (!canEdit || !curRow) return false;
+    const { data, error } = await supabase.from('katameros_special').update({ sections: next, updated_at: new Date().toISOString() }).eq('id', curRow.id).select().single();
+    if (error) { alert('خطأ: ' + error.message + '\n(شغّل katameros_sections.sql في Supabase)'); return false; }
+    setSpecialRows(prev => prev.map(r => (r.id === curRow.id ? data : r)));
+    return true;
+  };
+  const moveSection = async (i, d) => { const a = [...curSections]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; await persistSections(a); };
+  const removeSection = async (id) => { if (window.confirm('مسح الساعة/الموعد ده؟')) await persistSections(curSections.filter(x => x.id !== id)); };
+  const saveSecEdit = async () => {
+    if (!secEdit.title.trim()) return alert('اكتب العنوان.');
+    const next = curSections.some(x => x.id === secEdit.id) ? curSections.map(x => (x.id === secEdit.id ? secEdit : x)) : [...curSections, secEdit];
+    if (await persistSections(next)) setSecEdit(null);
+  };
+  const isDraftRow = (r) => KAT_FIELDS.every(f => isEmptyRich(r[f.key])) && (Array.isArray(r.sections) ? r.sections : []).every(x => isEmptyRich(x.body));
+  const todayToken = katKind === 'holyweek' ? holyWeekTodayToken(todayISO) : null;
   const renameSpecial = async (r) => {
     const title = window.prompt('الاسم الجديد:', r.title);
     if (!title || !title.trim()) return;
@@ -1167,12 +1229,33 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
 
           {katKind !== 'daily' && (
             <div className="space-y-2">
-              <div className="flex flex-wrap gap-2">
-                {kindRows.map(r => (
-                  <button key={r.id} type="button" onClick={() => setSelSpecialId(r.id)} className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${selSpecialId === r.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 hover:bg-gray-100 text-gray-800'}`}>{r.title}</button>
-                ))}
-                {canEdit && <button type="button" onClick={addSpecial} className="px-3.5 py-2 rounded-xl border border-dashed border-emerald-500 text-emerald-800 bg-emerald-50 text-xs font-black cursor-pointer">+ إضافة</button>}
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {kindRows.map(r => {
+                  const isToday = todayToken && r.title.includes(todayToken);
+                  const draft = isDraftRow(r);
+                  const sel = selSpecialId === r.id;
+                  return (
+                    <button key={r.id} type="button" onClick={() => setSelSpecialId(r.id)}
+                      className={`relative text-right bg-white rounded-3xl border-2 shadow-sm hover:shadow-xl hover:-translate-y-1 transition overflow-hidden cursor-pointer ${sel ? 'border-[#7a1c24]' : 'border-gray-200'}`}>
+                      <div className="h-2" style={{ background: isToday ? 'linear-gradient(to left,#a87b1f,#d4a63a)' : 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                      <div className="p-3.5 space-y-2">
+                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{KAT_KINDS.find(k => k.key === katKind)?.icon}</span>
+                        <strong className="block text-sm text-gray-900 leading-tight">{r.title}</strong>
+                        <div className="flex flex-wrap gap-1">
+                          {isToday && <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-300 text-[#4a0e13]">📖 يُقرأ اليوم</span>}
+                          {draft ? <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800">مسودة للمراجعة</span> : <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-emerald-100 text-emerald-800">فيه قراءات</span>}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+              {canEdit && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={addSpecial} className="px-3.5 py-2 rounded-xl border border-dashed border-emerald-500 text-emerald-800 bg-emerald-50 text-xs font-black cursor-pointer">+ إضافة عنصر</button>
+                  {(KAT_DRAFT_TITLES[katKind] || []).length > 0 && <button type="button" onClick={seedDraft} className="px-3.5 py-2 rounded-xl border border-[#e8c9cd] text-[#7a1c24] bg-[#f9ecee] text-xs font-black cursor-pointer">📥 تحميل مسودة العناوين</button>}
+                </div>
+              )}
               {kindRows.length === 0 && <p className="text-gray-500 font-bold">{canEdit ? 'لا توجد عناصر بعد — اضغط "+ إضافة".' : 'لم يُضف محتوى لهذا النوع بعد.'}</p>}
               {canEdit && selSpecialId && (() => { const r = kindRows.find(x => x.id === selSpecialId); return r ? (
                 <div className="flex gap-2"><button type="button" onClick={() => renameSpecial(r)} className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl font-black cursor-pointer">✏️ تغيير الاسم</button><button type="button" onClick={() => deleteSpecial(r)} className="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-xl font-black cursor-pointer">🗑️ مسح</button></div>) : null; })()}
@@ -1249,6 +1332,86 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
             })}
           </div>
         </form>}
+
+        {katKind !== 'daily' && curRow && (
+          <div className="bg-white p-3.5 md:p-5 rounded-3xl border shadow-sm space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+              <h3 className="text-base font-black text-[#7a1c24]">{katKind === 'kiahk' ? '🌙 أقسام السهرة' : '🕰️ الساعات والمواقيت'} — {curRow.title}</h3>
+              {canEdit && <button type="button" onClick={() => setSecEdit({ id: `sec_${Date.now().toString(36)}`, title: '', period: 'نهارًا', body: '' })} className="px-3.5 py-2 rounded-xl border border-dashed border-emerald-500 text-emerald-800 bg-emerald-50 text-xs font-black cursor-pointer">+ إضافة ساعة / موعد</button>}
+            </div>
+            {curSections.length === 0 ? (
+              <div className="text-center py-4 space-y-2"><p className="text-gray-500 font-bold">{canEdit ? 'لا توجد ساعات — اضغط "+ إضافة ساعة / موعد".' : 'لم تُضف ساعات بعد.'}</p>{canEdit && sectionsFor(katKind, curRow.title).length > 0 && <button type="button" onClick={() => persistSections(sectionsFor(katKind, curRow.title))} className="px-4 py-2 rounded-xl border border-[#e8c9cd] text-[#7a1c24] bg-[#f9ecee] text-xs font-black cursor-pointer">📥 تحميل مسودة الساعات</button>}</div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {curSections.map((sc, i) => (
+                  <div key={sc.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col">
+                    <button type="button" onClick={() => setSecOpen(sc.id)} className="text-right flex-1 cursor-pointer">
+                      <div className="h-2" style={{ background: sc.period === 'ليلًا' ? 'linear-gradient(to left,#1e3a5f,#3a5f8a)' : sc.period === 'مساءً' ? 'linear-gradient(to left,#5a3a22,#8a5a3a)' : 'linear-gradient(to left,#7a1c24,#a8404b)' }} />
+                      <div className="p-3.5 space-y-2">
+                        <span style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow">{sc.period === 'ليلًا' ? '🌙' : sc.period === 'مساءً' ? '🌇' : sc.period === 'صباحًا' ? '🌅' : '☀️'}</span>
+                        <strong className="block text-sm text-gray-900 leading-tight">{sc.title}</strong>
+                        <div className="flex flex-wrap gap-1">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[#f9ecee] text-[#7a1c24]">{sc.period}</span>
+                          {isEmptyRich(sc.body) ? <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800">مسودة للمراجعة</span> : <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-emerald-100 text-emerald-800">فيه قراءات</span>}
+                        </div>
+                      </div>
+                    </button>
+                    {canEdit && (
+                      <div className="flex items-center justify-between gap-1 p-2 border-t bg-gray-50">
+                        <div className="flex gap-1">
+                          <button type="button" onClick={() => moveSection(i, -1)} className="px-2 py-1 bg-white border rounded-lg cursor-pointer">↑</button>
+                          <button type="button" onClick={() => moveSection(i, 1)} className="px-2 py-1 bg-white border rounded-lg cursor-pointer">↓</button>
+                        </div>
+                        <div className="flex gap-1">
+                          <button type="button" onClick={() => setSecEdit(JSON.parse(JSON.stringify(sc)))} className="px-2.5 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-lg font-black cursor-pointer">تعديل</button>
+                          <button type="button" onClick={() => removeSection(sc.id)} className="px-2 py-1 bg-red-50 text-red-700 rounded-lg cursor-pointer">🗑️</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {secOpen && !secEdit && (() => {
+          const idx = curSections.findIndex(x => x.id === secOpen);
+          const sc = curSections[idx];
+          if (!sc) return null;
+          return (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setSecOpen(null)}>
+              <div className="bg-white w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="p-4 text-white flex items-center gap-3" style={{ background: 'linear-gradient(to left,#7a1c24,#a8404b)' }}>
+                  <div className="flex-1"><h4 className="text-lg font-black">{sc.title}</h4><p className="text-xs text-white/80 font-bold">{curRow.title} • {sc.period} • {idx + 1} من {curSections.length}</p></div>
+                  <button type="button" onClick={() => setSecOpen(null)} className="p-2 bg-white/20 rounded-xl cursor-pointer"><X size={18} /></button>
+                </div>
+                <div className="p-5 overflow-y-auto flex-1 text-base leading-loose">
+                  {isEmptyRich(sc.body) ? <p className="text-center text-gray-400 font-bold">لم تُضف قراءات هذه الساعة بعد.</p> : <RichText value={sc.body} />}
+                </div>
+                <div className="p-3 border-t flex justify-between gap-2 bg-gray-50">
+                  <button type="button" disabled={idx <= 0} onClick={() => setSecOpen(curSections[idx - 1].id)} className="px-4 py-2 bg-white border rounded-xl font-black disabled:opacity-30 cursor-pointer">السابق</button>
+                  {canEdit && <button type="button" onClick={() => { setSecEdit(JSON.parse(JSON.stringify(sc))); }} className="px-5 py-2 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">✏️ تعديل</button>}
+                  <button type="button" disabled={idx >= curSections.length - 1} onClick={() => setSecOpen(curSections[idx + 1].id)} className="px-4 py-2 bg-white border rounded-xl font-black disabled:opacity-30 cursor-pointer">التالي</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {secEdit && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60 flex items-center justify-center p-3">
+            <div className="bg-white w-full max-w-3xl max-h-[94dvh] rounded-3xl overflow-y-auto p-5 space-y-3 font-bold">
+              <div className="flex justify-between items-center border-b pb-2"><h4 className="text-base font-black text-[#7a1c24]">{curSections.some(x => x.id === secEdit.id) ? '✏️ تعديل' : '➕ ساعة / موعد جديد'}</h4><button type="button" onClick={() => setSecEdit(null)} className="p-1.5 bg-gray-100 rounded-xl cursor-pointer"><X size={16} /></button></div>
+              <div className="grid md:grid-cols-2 gap-3">
+                <label><span className="block text-[11px] text-gray-500 mb-1">العنوان *</span><input className="w-full p-2.5 border rounded-xl" placeholder="مثال: الساعة الثالثة" value={secEdit.title} onChange={e => setSecEdit({ ...secEdit, title: e.target.value })} /></label>
+                <div><span className="block text-[11px] text-gray-500 mb-1">الفترة</span><div className="flex flex-wrap gap-1.5">{PERIODS.map(pr => <button key={pr} type="button" onClick={() => setSecEdit({ ...secEdit, period: pr })} className={`px-3 py-2 rounded-xl border text-xs font-black cursor-pointer ${secEdit.period === pr ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50'}`}>{pr}</button>)}</div></div>
+              </div>
+              <RichTextEditor minHeight={240} placeholder="القراءات / النص..." value={secEdit.body} onChange={v => setSecEdit(prev => ({ ...prev, body: v }))} />
+              <div className="flex gap-2 pt-2 border-t"><button type="button" onClick={saveSecEdit} className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">حفظ</button><button type="button" onClick={() => setSecEdit(null)} className="px-5 py-3 bg-gray-100 rounded-xl font-black cursor-pointer">إلغاء</button></div>
+            </div>
+          </div>
+        )}
 
         {katOpen && (() => {
           const f = KAT_FIELDS.find(x => x.key === katOpen);
