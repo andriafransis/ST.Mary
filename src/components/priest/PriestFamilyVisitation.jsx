@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { tidyAddress } from '../../lib/addressFormat';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/activityLogger';
 import {
@@ -118,7 +119,7 @@ const extractUserAddress = (u, streetMap = null) => {
       uniqueParts.push(p);
     }
   }
-  return uniqueParts.join(' - ');
+  return tidyAddress(uniqueParts.join(' - '));
 };
 
 const emptyPerson = (defaultMarital = 'متزوج') => ({

@@ -18,7 +18,14 @@ export const APP_TABLES = [
   'whatsapp_templates', 'liturgy_books', 'katameros_readings', 'agpeya_prayers', 'synaxarium_entries',
   'user_sessions', 'activity_logs', 'push_subscriptions', 'site_visitor_stats', 'receipts', 'attendance_records',
   'spiritual_tasks', 'spiritual_task_logs', 'spiritual_quizzes', 'spiritual_quiz_attempts', 'daily_verses',
-  'v_parent_member_commitment'
+  'v_parent_member_commitment', 'katameros_special'
+];
+
+// أعمدة جديدة لازم تكون موجودة (فحص مستقل لكل عمود)
+export const APP_COLUMNS = [
+  ['church_users', 'is_deceased'], ['church_users', 'deceased_date'],
+  ['priest_personal_schedule', 'lodging'], ['church_trips', 'lodging'],
+  ['katameros_special', 'sections']
 ];
 
 export default function AdminDbHealth() {
@@ -42,6 +49,14 @@ export default function AdminDbHealth() {
       out.push(...res);
       setResults([...out]);
     }
+    const colRes = await Promise.all(APP_COLUMNS.map(async ([t, c]) => {
+      try {
+        const { error } = await supabase.from(t).select(c).limit(1);
+        return { table: `${t}.${c}`, ok: !error, count: null, error: error ? `${error.message} — شغّل RUN_NEW_FEATURES.sql` : '', ms: 0 };
+      } catch (e) { return { table: `${t}.${c}`, ok: false, count: null, error: String(e?.message || e), ms: 0 }; }
+    }));
+    out.push(...colRes);
+    setResults([...out]);
     setRunning(false);
   };
 

@@ -5,6 +5,7 @@ import {
   UserCheck, AlertCircle, UserMinus, HeartHandshake, Sparkles, LayoutGrid, List, Phone, MapPin, X
 } from 'lucide-react';
 import { openPrintWindow, escapeHtml } from '../lib/printWindow';
+import { buildUserAddress } from '../lib/addressFormat';
 
 const ROLE_LABELS = {
   admin: 'سوبر أدمن',
@@ -82,17 +83,7 @@ const detectUserService = (u) => {
   return keywordService(combined, u.role) || String(u.detailed_stage || 'الاجتماع العام').trim();
 };
 
-const buildRowAddressSummary = (row) => {
-  const parts = [];
-  if (row.building_no) parts.push(`عمارة ${String(row.building_no).trim()}`);
-  if (row.floor_no) parts.push(`دور ${String(row.floor_no).trim()}`);
-  if (row.apartment_no) parts.push(`شقة ${String(row.apartment_no).trim()}`);
-  const detail = parts.join(' - ');
-  if (row.address && detail && !String(row.address).includes(detail)) {
-    return `${row.address} (${detail})`;
-  }
-  return row.address || detail || row.address_notes || '';
-};
+const buildRowAddressSummary = (row) => buildUserAddress(row);
 
 export function canExtractMasterSheet(user) {
   if (!user) return false;

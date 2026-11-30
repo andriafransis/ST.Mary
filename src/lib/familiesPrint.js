@@ -1,6 +1,7 @@
 // طباعة شيت الأسر المستترة (PDF من نافذة الطباعة) + تصدير Excel (CSV بترميز UTF-8)
 import { escapeHtml } from './richText';
 import { openPrintWindow } from './printWindow';
+import { tidyAddress } from './addressFormat';
 import { FAMILY_SECTIONS, fmtValue, fmtDate } from './familyFields';
 
 const dash = (v) => (v === null || v === undefined || String(v).trim() === '' ? '—' : String(v));
@@ -42,7 +43,7 @@ export function buildColumns({ priestsList = [], attachments = [], confidential 
     { key: 'sphone', label: 'تليفونه/ها', w: 90, get: f => f.spouse_phone },
     { key: 'sjob', label: 'عمله/ها', w: 80, get: f => f.spouse_job },
     { key: 'area', label: 'المنطقة', w: 90, get: f => f.area },
-    { key: 'addr', label: 'العنوان بالتفصيل', w: 150, get: f => [f.street, f.building_no && `عمارة ${f.building_no}`, f.floor_no && `دور ${f.floor_no}`, f.apartment_no && `شقة ${f.apartment_no}`, f.landmark, f.address].filter(Boolean).join(' - ') },
+    { key: 'addr', label: 'العنوان بالتفصيل', w: 150, get: f => tidyAddress([f.address, f.street, f.building_no && `عمارة ${f.building_no}`, f.floor_no && `دور ${f.floor_no}`, f.apartment_no && `شقة ${f.apartment_no}`, f.landmark].filter(Boolean).join(' - ')) },
     { key: 'housing', label: 'نوع السكن', w: 80, get: f => f.housing },
     { key: 'rent', label: 'الإيجار', w: 60, get: f => num(f.rent_amount), money: true },
     { key: 'income', label: 'الدخل الشهري', w: 70, get: f => num(f.monthly_income), money: true },
