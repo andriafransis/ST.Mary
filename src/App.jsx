@@ -43,6 +43,7 @@ import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, 
 import { MOBILE_NAV_META } from './lib/mobileNav';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useCardStyle } from './lib/cardStyle';
+import { submitJoinRequest, findPendingRequest, usernameInPendingRequests } from './lib/joinRequests';
 import { enqueue, flushQueue, isNetworkError, pendingCount as queuedCount } from './lib/offlineQueue';
 import { useMobileNavConfig } from './lib/mobileNavConfig';
 
@@ -210,7 +211,8 @@ async function isUsernameTaken(username, excludeId = null) {
     if (excludeId) q = q.neq('id', excludeId);
     const { data, error } = await q;
     if (error) return false; // لو الفحص فشل، قاعدة البيانات نفسها هتمنع التكرار
-    return Array.isArray(data) && data.length > 0;
+    if (Array.isArray(data) && data.length > 0) return true;
+    return await usernameInPendingRequests(clean);
   } catch {
     return false;
   }
@@ -281,6 +283,8 @@ function AppInner() {
   const [publicEditorFocus, setPublicEditorFocus] = useState(null);
   const [showBioOffer, setShowBioOffer] = useState(false);
 
+  const [joinRequests, setJoinRequests] = useState([]);
+
   const todayISO = new Date().toISOString().split('T')[0];
 
   const fetchData = async () => {
@@ -342,6 +346,11 @@ function AppInner() {
           .filter(Boolean);
         setRoleTemplates(parsedTpls);
       }
+
+      try {
+        const jr = await supabase.from('join_requests').select('*').in('status', ['pending', 'rejected']).order('created_at', { ascending: true });
+        if (!jr.error && Array.isArray(jr.data)) setJoinRequests(jr.data);
+      } catch { /* الجدول لسه مش متعمل */ }
 
       if (u.data) {
         setUsers(u.data);
@@ -483,7 +492,10 @@ function AppInner() {
     } catch { /* ignore */ }
   }, [authView, currentUser?.id]);
 
-  const pendingCount = useMemo(() => users.filter(u => u.status === 'pending').length, [users]);
+  const pendingCount = useMemo(
+    () => users.filter(u => u.status === 'pending').length + joinRequests.filter(r => r.status === 'pending').length,
+    [users, joinRequests]
+  );
 
   const myPendingChildRequests = useMemo(
     () =>
@@ -760,6 +772,17 @@ function AppInner() {
       .from('church_users').select('*')
       .eq('username', username.trim().toLowerCase())
       .eq('password', password).single();
+
+    if (!user || error) {
+      const req = await findPendingRequest(username, password);
+      if (req) {
+        try {
+          localStorage.setItem(PENDING_APPROVAL_KEY, JSON.stringify({ id: req.id, username: req.username, password: req.payload?.password, full_name: req.full_name }));
+        } catch { /* ignore */ }
+        setLoginError('⏳ طلب انضمامك قيد المراجعة وفي انتظار موافقة أدمن الكنيسة. سيصلك إشعار فور القبول.');
+        return;
+      }
+    }
 
     if (user && !error) {
       if (user.status === 'pending') {
@@ -1039,9 +1062,15 @@ function AppInner() {
       setLoginError(USERNAME_TAKEN_MSG);
       return false;
     }
-    const { data, error } = await saveUserRow((b) => supabase.from('church_users').insert([b]).select().single(), payload);
+    // الطلب يتحفظ في join_requests فقط؛ مفيش مستخدم بيتسجل ولا اسم بيتحجز قبل القبول
+    let reqRes = await submitJoinRequest(payload);
+    if (reqRes.legacy) {
+      console.warn('join_requests غير موجود — شغّل join_requests.sql. تم استخدام الطريقة القديمة مؤقتًا.');
+      reqRes = await saveUserRow((b) => supabase.from('church_users').insert([b]).select().single(), payload);
+      if (!reqRes.error && reqRes.data) setUsers(prev => [...prev, reqRes.data]);
+    }
+    const { data, error } = reqRes;
     if (!error && data) {
-      setUsers(prev => [...prev, data]);
       try {
         localStorage.setItem(PENDING_APPROVAL_KEY, JSON.stringify({
           id: data.id,
@@ -1942,7 +1971,7 @@ function AppInner() {
           )}
 
           {!extraScreen && currentScr === 'approvals' && (
-            <ApprovalsPage users={users} services={churchServices} onRefresh={fetchData} onUpdateUser={handleUpdateUser} />
+            <ApprovalsPage users={users} joinRequests={joinRequests} services={churchServices} onRefresh={fetchData} onUpdateUser={handleUpdateUser} />
           )}
 
           {!extraScreen && currentScr === 'permissions' && (

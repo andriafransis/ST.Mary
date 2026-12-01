@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { requestToUser } from '../lib/joinRequests';
 import { supabase } from '../lib/supabase';
 import { ROLES } from '../lib/permissions';
 import {
@@ -47,7 +48,7 @@ function InfoCell({ label, value }) {
 }
 
 
-export default function ApprovalsPage({ users = [], services = [], groups = [], onRefresh }) {
+export default function ApprovalsPage({ users = [], joinRequests = [], services = [], groups = [], onRefresh }) {
   const [roleOverrides, setRoleOverrides] = useState({});
   const [parentTypeOverrides, setParentTypeOverrides] = useState({});
   const [templateOverrides, setTemplateOverrides] = useState({});
@@ -64,6 +65,10 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
     }))
   );
   const [busyId, setBusyId] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const [apTab, setApTab] = useState({});
+  const [q, setQ] = useState('');
+  const [flt, setFlt] = useState('all');
   const [approvedWelcomeBanner, setApprovedWelcomeBanner] = useState(null);
 
   useEffect(() => {
@@ -144,8 +149,23 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
     return fromDb;
   })();
 
-  const pendingUsers = users.filter(u => u.status === 'pending');
-  const recentUsers = users.filter(u => u.status === 'rejected').slice(0, 10);
+  const reqUsers = joinRequests.map(requestToUser);
+  const pendingUsers = [...users.filter(u => u.status === 'pending'), ...reqUsers.filter(u => u.status === 'pending')];
+  const recentUsers = [...users.filter(u => u.status === 'rejected'), ...reqUsers.filter(u => u.status === 'rejected')].slice(0, 10);
+  const fltOf = (u) => {
+    const r = u.requested_role || u.role;
+    if (r === 'parent' || u.permissions?.also_parent) return 'parent';
+    if (resolveServiceStatus(u) === 'not_in_service') return 'visitor';
+    if (['servant', 'vice_head_servant', 'head_servant', 'meeting_servant'].includes(r)) return 'servant';
+    return 'other';
+  };
+  const shownUsers = pendingUsers.filter(u => {
+    if (flt !== 'all' && fltOf(u) !== flt) return false;
+    const t = q.trim();
+    return !t || [u.full_name, u.username, u.phone].some(x => String(x || '').includes(t));
+  });
+  const FILTERS = [['all', 'الكل'], ['servant', '🙋 خدّام'], ['parent', '👨‍👩‍👦 أولياء أمور'], ['visitor', '🚪 زوّار'], ['other', 'أخرى']];
+  const AP_TABS = [['data', '📇 البيانات'], ['service', '🏫 الخدمة والفصول'], ['parent', '👶 ولي الأمر'], ['perm', '🛡️ الصلاحيات والملخص']];
 
   const candidateChildren = users.filter(
     u => u.id && u.status !== 'pending' && u.status !== 'rejected'
@@ -334,10 +354,30 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
         updatePayload.family_role = resolvedParentType === 'mother' ? 'أم' : 'أب';
       }
 
-      const { error } = await supabase
-        .from('church_users')
-        .update(updatePayload)
-        .eq('id', user.id);
+      // طلب انضمام (من join_requests): مفيش حاجة بتتكتب في church_users إلا عند القبول
+      let error = null;
+      if (user._req) {
+        if (decision === 'rejected') {
+          ({ error } = await supabase.from('join_requests').update({ status: 'rejected' }).eq('id', user.id));
+        } else {
+          const { id: _rid, _req, created_at: _c, ...base } = user;
+          const body = { ...base, ...updatePayload, status: 'approved' };
+          let ins = { error: null, data: null };
+          for (let i = 0; i < 12; i++) {
+            ins = await supabase.from('church_users').insert([body]).select().single();
+            const col = Object.keys(body).find(k => ins.error && new RegExp(`['"]${k}['"]|column[^,]*${k}`, 'i').test(String(ins.error.message || '')));
+            if (ins.error && col) { delete body[col]; continue; }
+            break;
+          }
+          error = ins.error;
+          if (!error && ins.data) {
+            await supabase.from('join_requests').delete().eq('id', user.id);
+            user = { ...ins.data };
+          }
+        }
+      } else {
+        ({ error } = await supabase.from('church_users').update(updatePayload).eq('id', user.id));
+      }
 
       if (error) {
         alert('خطأ: ' + error.message);
@@ -418,13 +458,33 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
         </div>
       )}
 
+      {pendingUsers.length > 0 && (
+        <div className="bg-white p-3 rounded-3xl border shadow-sm space-y-2">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 ابحث بالاسم أو اليوزر أو الموبايل"
+            className="w-full p-2.5 border rounded-xl bg-gray-50 text-xs font-bold" />
+          <div className="flex flex-wrap gap-1.5">
+            {FILTERS.map(([k, l]) => {
+              const n = k === 'all' ? pendingUsers.length : pendingUsers.filter(u => fltOf(u) === k).length;
+              return (
+                <button key={k} type="button" onClick={() => setFlt(k)}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer border ${flt === k ? 'text-white border-[#7a1c24]' : 'bg-white border-gray-200'}`}
+                  style={flt === k ? { background: 'var(--ui-sel-bg, #7a1c24)' } : undefined}>{l} ({n})</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {pendingUsers.length === 0 ? (
         <div className="bg-white p-8 rounded-3xl border text-center text-gray-500 text-xs">
           لا توجد طلبات انضمام معلقة حالياً ✅
         </div>
       ) : (
         <div className="grid gap-3">
-          {pendingUsers.map(u => {
+          {shownUsers.length === 0 && <div className="bg-white p-6 rounded-3xl border text-center text-gray-500 text-xs">لا نتائج مطابقة.</div>}
+          {shownUsers.map(u => {
+            const isOpen = openId === u.id;
+            const curTab = apTab[u.id] || 'data';
             const selectedRole = roleOverrides[u.id] || u.requested_role || u.role || 'member';
             const serviceStatus = resolveServiceStatus(u);
             const isOutOfService = serviceStatus === 'not_in_service';
@@ -451,7 +511,31 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
 
             return (
               <div key={u.id} className="bg-white p-4 rounded-3xl border-2 border-amber-200 shadow-sm space-y-3">
-                <div className="flex flex-wrap justify-between items-start gap-2">
+                <button type="button" onClick={() => setOpenId(isOpen ? null : u.id)}
+                  className="w-full flex items-center gap-3 text-right cursor-pointer">
+                  <span className="w-11 h-11 flex items-center justify-center text-lg shrink-0"
+                    style={{ background: 'var(--ui-icon-bg, #f9ecee)', color: 'var(--ui-icon-fg, #7a1c24)', borderRadius: 'var(--ui-icon-radius, 16px)' }}>
+                    {isOutOfService ? '🚪' : selectedParentType === 'mother' ? '👩' : selectedParentType === 'father' ? '👨' : '🙋'}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-sm text-gray-900 truncate">{u.full_name}</strong>
+                    <span className="block text-[11px] text-gray-500 truncate">
+                      {(ROLES.find(r => r.key === selectedRole) || {}).label || selectedRole} • 📞 {u.phone || '—'} • {u.created_at ? new Date(u.created_at).toLocaleDateString('ar-EG') : ''}
+                    </span>
+                  </span>
+                  <span className="px-2 py-0.5 bg-amber-100 text-amber-950 rounded text-[11px] font-bold shrink-0">قيد الانتظار</span>
+                  <span className="text-gray-400 text-xs shrink-0">{isOpen ? '▲' : '▼'}</span>
+                </button>
+                {isOpen && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1">
+                    {AP_TABS.map(([k, l]) => (
+                      <button key={k} type="button" onClick={() => setApTab({ ...apTab, [u.id]: k })}
+                        className={`p-2 rounded-xl text-[11px] font-black cursor-pointer border-2 ${curTab === k ? 'text-white border-[#7a1c24]' : 'bg-white border-gray-200'}`}
+                        style={curTab === k ? { background: 'var(--ui-sel-bg, #7a1c24)' } : undefined}>{l}</button>
+                    ))}
+                  </div>
+                )}
+                {isOpen && curTab === 'data' && (<div className="flex flex-wrap justify-between items-start gap-2">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2 py-0.5 bg-amber-100 text-amber-950 rounded text-[11px] font-bold flex items-center gap-1">
@@ -520,6 +604,9 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
                   </div>
                 </div>
 
+                )}
+
+                {isOpen && curTab === 'service' && (<>
                 <div className="bg-cyan-50/60 border border-cyan-200 rounded-2xl p-3 grid sm:grid-cols-2 gap-2 items-start">
                   <div>
                     <label className="block text-[11px] font-black text-cyan-950 mb-1">
@@ -566,7 +653,28 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
                   </div>
                 </div>
 
-                {showParentSelector && (
+                <div className="bg-indigo-50/50 border border-indigo-200 rounded-2xl p-3 space-y-1.5">
+                  <label className="block text-[11px] font-black text-indigo-950">
+                    الفصول اللي يشوفها / يخدم فيها {splitCsv(selectedStage).length > 0 ? '(الفصول التابعة للخدمات المختارة)' : '(كل الفصول)'}
+                  </label>
+                  <ChipMultiSelect
+                    disabled={isOutOfService}
+                    options={services
+                      .filter(srv => splitCsv(selectedStage).length === 0 || splitCsv(selectedStage).includes(srv.stage_name) || splitCsv(selectedClass).includes(srv.class_name))
+                      .map(srv => srv.class_name)
+                      .filter(Boolean)}
+                    selected={isOutOfService ? [] : splitCsv(selectedClass)}
+                    onChange={(arr) => setClassOverrides({ ...classOverrides, [u.id]: arr.join(', ') })}
+                    emptyText="لا توجد فصول للخدمات المختارة"
+                  />
+                </div>
+
+                </>)}
+
+                {isOpen && curTab === 'parent' && !showParentSelector && (
+                  <div className="p-3 rounded-2xl bg-gray-50 border text-center text-[11px] text-gray-500">ليس ولي أمر. لو عايز تربطه بطفل غيّر الدور إلى «ولي أمر» من تبويب الصلاحيات.</div>
+                )}
+                {isOpen && curTab === 'parent' && showParentSelector && (
                   <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-3 grid sm:grid-cols-2 gap-2 items-center">
                     <div>
                       <label className="block text-[11px] font-black text-blue-950 mb-1 flex items-center gap-1">
@@ -603,6 +711,7 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
                   </div>
                 )}
 
+                {isOpen && curTab === 'perm' && (<>
                 <div className="grid sm:grid-cols-3 gap-2 pt-2 border-t items-center">
                   <select
                     className="p-2 border rounded-xl bg-gray-50 text-xs font-bold"
@@ -648,22 +757,6 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
 
                 </div>
 
-                <div className="bg-indigo-50/50 border border-indigo-200 rounded-2xl p-3 space-y-1.5">
-                  <label className="block text-[11px] font-black text-indigo-950">
-                    الفصول اللي يشوفها / يخدم فيها {splitCsv(selectedStage).length > 0 ? '(الفصول التابعة للخدمات المختارة)' : '(كل الفصول)'}
-                  </label>
-                  <ChipMultiSelect
-                    disabled={isOutOfService}
-                    options={services
-                      .filter(srv => splitCsv(selectedStage).length === 0 || splitCsv(selectedStage).includes(srv.stage_name) || splitCsv(selectedClass).includes(srv.class_name))
-                      .map(srv => srv.class_name)
-                      .filter(Boolean)}
-                    selected={isOutOfService ? [] : splitCsv(selectedClass)}
-                    onChange={(arr) => setClassOverrides({ ...classOverrides, [u.id]: arr.join(', ') })}
-                    emptyText="لا توجد فصول للخدمات المختارة"
-                  />
-                </div>
-
                 <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3 text-xs font-bold text-emerald-950 space-y-1">
                   <strong className="block text-[11px] font-black">📋 ملخص قبل القبول</strong>
                   <div>الدور: <b>{(ROLES.find(r => r.key === selectedRole) || {}).label || selectedRole}</b>
@@ -674,6 +767,8 @@ export default function ApprovalsPage({ users = [], services = [], groups = [], 
                     <div className="text-red-700">⚠️ خادم من غير خدمة أو فصل: مش هيشوف أي مخدومين.</div>
                   )}
                 </div>
+
+                </>)}
 
                 <div className="flex justify-end gap-2 pt-1">
                   <button

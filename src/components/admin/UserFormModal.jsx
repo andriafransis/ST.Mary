@@ -50,6 +50,8 @@ function buildUsernameSuggestions(baseRaw = '') {
   ];
 }
 
+import { submitJoinRequest, usernameInPendingRequests } from '../../lib/joinRequests';
+
 async function checkUsernameDuplicateInDb(rawUsername, excludeId = null) {
   const clean = sanitizeUsernameValue(rawUsername).trim();
   const normalized = clean.toLowerCase();
@@ -86,9 +88,9 @@ async function checkUsernameDuplicateInDb(rawUsername, excludeId = null) {
     };
   }
 
-  const matched = Array.isArray(data)
+  const matched = (Array.isArray(data)
     ? data.find((row) => String(row.username || '').trim().toLowerCase() === normalized)
-    : null;
+    : null) || ((await usernameInPendingRequests(normalized)) ? { username: normalized } : null);
 
   if (matched) {
     return {
@@ -732,11 +734,10 @@ export default function UserFormModal({
 
     setSubmittingVisitor(true);
     try {
-      const { data, error } = await supabase
-        .from('church_users')
-        .insert([builtPayload])
-        .select()
-        .single();
+      let { data, error, legacy } = await submitJoinRequest(builtPayload);
+      if (legacy) {
+        ({ data, error } = await supabase.from('church_users').insert([builtPayload]).select().single());
+      }
 
       if (error) {
         const isDup = error.code === '23505' || /duplicate key|unique/i.test(error.message || '');
