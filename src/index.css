@@ -304,3 +304,21 @@ table thead th { text-align: center !important; font-weight: 900 !important; fon
 .from-\[\#7a1c24\].to-\[\#a02a35\] {
   background-image: var(--ui-sel-bg, linear-gradient(to left, #7a1c24, #a8404b)) !important;
 }
+
+/* نصوص الصلوات: خط واحد وحجم واحد لكل الكروت مهما كان المنسوخ من ورد/مواقع */
+.prayer-uniform .rich-content,
+.prayer-uniform .rich-content * {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  background: transparent !important;
+  text-align: right !important;
+  font-style: normal !important;
+}
+.prayer-uniform .rich-content h1,
+.prayer-uniform .rich-content h2,
+.prayer-uniform .rich-content h3,
+.prayer-uniform .rich-content h4 { font-weight: 900 !important; margin: 0 0 .6em; }
+.prayer-uniform .rich-content p { margin: 0 0 1em; }
+.prayer-tabs { scrollbar-width: thin; }

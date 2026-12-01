@@ -163,13 +163,13 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
               </div>
             )}
             {open.tabs.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto p-2.5 bg-gray-50 border-b">
+              <div className="prayer-tabs flex gap-2 overflow-x-auto px-3 pt-3 pb-3.5 bg-gray-50 border-b items-center">
                 {open.tabs.map((t, ti) => (
-                  <button key={t.id} type="button" onClick={() => setViewTab(ti)} className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 cursor-pointer ${viewTab === ti ? 'text-white shadow' : 'bg-white border text-gray-700'}`} style={viewTab === ti ? { background: grad(open.color) } : undefined}>{t.title}</button>
+                  <button key={t.id} type="button" onClick={() => setViewTab(ti)} className={`px-4 py-2.5 rounded-xl text-[13px] leading-none whitespace-nowrap font-black shrink-0 cursor-pointer ${viewTab === ti ? 'text-white shadow' : 'bg-white border text-gray-700'}`} style={viewTab === ti ? { background: grad(open.color) } : undefined}>{t.title}</button>
                 ))}
               </div>
             )}
-            <div className="p-5 overflow-y-auto text-base leading-loose text-gray-800 flex-1">
+            <div className="prayer-uniform p-5 overflow-y-auto text-base leading-loose text-gray-800 flex-1">
               {isEmptyRich(open.tabs[viewTab]?.body) ? <p className="text-gray-400 text-center font-bold">لم يُضف نص لهذا التاب بعد.</p> : <RichText value={open.tabs[viewTab].body} controls={false} />}
             </div>
             <div className="p-3 border-t flex justify-between bg-gray-50">
