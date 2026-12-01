@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Plus, Trash2, ArrowUp, ArrowDown, X, ChevronRight, ChevronLeft, Save, Edit3, Eye, Link2, Image as ImageIcon } from 'lucide-react';
 import { CARD_COLORS, newId } from '../lib/agpeyaCards';
 import RichTextEditor from './RichTextEditor';
@@ -78,9 +78,36 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
   };
 
   const openIdx = viewCard ? cards.findIndex(c => c.id === viewCard) : -1;
+  const touch = useRef(null);
+  const tabsRef = useRef(null);
   const openRaw = openIdx >= 0 ? cards[openIdx] : null;
   const open = openRaw ? effective(openRaw) : null;
   const openTarget = openRaw ? resolveRef(openRaw) : null;
+  const tabCount = open?.tabs?.length || 0;
+  // سحب الشاشة يمين/شمال أو الأسهم بين التابات (RTL: السحب لليسار = التالي)
+  const stepTab = (d) => setViewTab(t => Math.min(tabCount - 1, Math.max(0, t + d)));
+  const onTouchStart = (e) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY }; };
+  const onTouchEnd = (e) => {
+    const st = touch.current; touch.current = null;
+    if (!st || tabCount < 2) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - st.x; const dy = t.clientY - st.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    stepTab(dx < 0 ? 1 : -1);
+  };
+  useEffect(() => {
+    if (!open || manage) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'ArrowLeft') stepTab(1);
+      else if (e.key === 'ArrowRight') stepTab(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  useEffect(() => {
+    const el = tabsRef.current?.children?.[viewTab];
+    if (el?.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [viewTab, viewCard]);
   useEffect(() => { if (initialOpenCard) { setViewCard(initialOpenCard); setViewTab(0); } }, [initialOpenCard]);
   const go = (d) => { const n = cards[openIdx + d]; if (n) { setViewCard(n.id); setViewTab(0); } };
 
@@ -163,13 +190,13 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
               </div>
             )}
             {open.tabs.length > 1 && (
-              <div className="prayer-tabs flex gap-2 overflow-x-auto px-3 pt-3 pb-3.5 bg-gray-50 border-b items-center">
+              <div ref={tabsRef} className="prayer-tabs flex gap-2 overflow-x-auto px-3 pt-3 pb-3.5 bg-gray-50 border-b items-center">
                 {open.tabs.map((t, ti) => (
                   <button key={t.id} type="button" onClick={() => setViewTab(ti)} className={`px-4 py-2.5 rounded-xl text-[13px] leading-none whitespace-nowrap font-black shrink-0 cursor-pointer ${viewTab === ti ? 'text-white shadow' : 'bg-white border text-gray-700'}`} style={viewTab === ti ? { background: grad(open.color) } : undefined}>{t.title}</button>
                 ))}
               </div>
             )}
-            <div className="prayer-uniform p-5 overflow-y-auto text-base leading-loose text-gray-800 flex-1">
+            <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ touchAction: 'pan-y' }} className="prayer-uniform p-5 overflow-y-auto text-base leading-loose text-gray-800 flex-1">
               {isEmptyRich(open.tabs[viewTab]?.body) ? <p className="text-gray-400 text-center font-bold">لم يُضف نص لهذا التاب بعد.</p> : <RichText value={open.tabs[viewTab].body} controls={false} />}
             </div>
             <div className="p-3 border-t flex justify-between bg-gray-50">
