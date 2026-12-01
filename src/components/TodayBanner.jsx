@@ -14,14 +14,14 @@ export default function TodayBanner({ compact = false }) {
   }
   return (
     <div dir="rtl" className={`rounded-3xl text-white font-bold ${compact ? 'p-3' : 'p-4'}`} style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className={`flex flex-wrap items-center gap-2 text-xs ${compact ? 'justify-center text-center' : ''}`}>
         <span className="w-9 h-9 flex items-center justify-center text-lg shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{fasting ? '🌿' : '🍽️'}</span>
         <div className="min-w-0">
           <div className="text-sm font-black">{fasting ? 'يوم صيام' : 'يوم إفطار'} — {copticLabel(now)}</div>
           <div className="opacity-90">{top ? `${KIND_STYLE[top.kind].icon} ${top.name}` : evs.length ? evs.map((e) => e.name).join(' • ') : 'لا مناسبة خاصة اليوم'}</div>
         </div>
         {upcoming.length > 0 && (
-          <div className="mr-auto text-[11px] opacity-90 text-left">
+          <div className={`text-[11px] opacity-90 ${compact ? 'w-full text-center' : 'mr-auto text-left'}`}>
             {upcoming.map((u) => <div key={u.name}>قريبًا: {u.name} (بعد {u.i} يوم)</div>)}
           </div>
         )}
