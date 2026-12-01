@@ -6,7 +6,6 @@ import CardsBoard from './CardsBoard';
 import { isEmptyRich } from '../lib/richText';
 
 const AGPEYA_HOURS = [
-  { key: 'intro', title: '✝ الصلوات الافتتاحية المشتركة', time: 'تُتلى في بداية كل ساعة' },
   { key: 'baker', title: '🌅 صلاة باكر', time: '6:00 ص' },
   { key: 'third', title: '🕒 صلاة الساعة الثالثة', time: '9:00 ص' },
   { key: 'sixth', title: '☀️ صلاة الساعة السادسة', time: '12:00 ظ' },
@@ -17,20 +16,7 @@ const AGPEYA_HOURS = [
   { key: 'veil', title: '🕊️ صلاة الستار', time: 'صلاة خاصة' }
 ];
 
-const COMMON_OPENING_TEXT = `باسم الآب والابن والروح القدس الإله الواحد آمين.
-يا رب ارحم. يا رب ارحم. يا رب بارك. آمين.
-المجد للآب والابن والروح القدس الآن وكل أوان وإلى دهر الدهور آمين.
 
-• أبانا الذي في السماوات:
-أبانا الذي في السماوات، ليتقدس اسمك، ليأت ملكوتك، لتكن مشيئتك، كما في السماء كذلك على الأرض. خبزنا الذي للغد أعطنا اليوم، واغفر لنا ذنوبنا كما نغفر نحن أيضاً للمذنبين إلينا، ولا تدخلنا في تجربة، لكن نجنا من الشرير، بالمسيح يسوع ربنا، لأن لك الملك والقوة والمجد إلى الأبد آمين.
-
-• صلاة الشكر:
-فلنشكر صانع الخيرات الرحوم الله، أبا ربنا وإلهنا ومخلصنا يسوع المسيح، لأنه سترنا وأعاننا وحفظنا وقبلنا إليه وأشفق علينا وعضدنا وأتى بنا إلى هذه الساعة...
-
-• قدوس الله، قدوس القوي، قدوس الحي الذي لا يموت... (ثلاثاً)
-
-• قانون الإيمان الأرثوذكسي:
-بالحقيقة نؤمن بإله واحد الله الآب ضابط الكل خالق السماء والأرض ما يُرى وما لا يُرى...`;
 
 const stripTags = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
 const ICON_BY_WORD = [
@@ -58,13 +44,6 @@ export function splitCards(value, defaultTitle, defaultIcon, keyPrefix) {
   return out;
 }
 
-// الصلوات المشتركة (في «الصلوات الافتتاحية») بترتيبها: رقم القسم داخل النص المقسّم بـ •
-const COMMON_REFS = [
-  { idx: 1, icon: '🙏', title: 'أبانا الذي في السماوات' },
-  { idx: 2, icon: '🤲', title: 'صلاة الشكر' },
-  { idx: 3, icon: '👑', title: 'قدوس الله' },
-  { idx: 4, icon: '📜', title: 'قانون الإيمان' }
-];
 // أقسام كل ساعة كهيكل (النصوص فاضية لحد ما تتدخل من شاشة الإدارة)
 const HOUR_SECTIONS = [['💧', 'مقدمة الساعة والمزمور الخمسين'], ['📖', 'المزامير'], ['✝', 'الإنجيل المقدس'], ['🕯️', 'القطع'], ['🕊️', 'التحليل والختام']];
 const SKELETON_HOURS = ['baker', 'third', 'sixth', 'ninth', 'vespers', 'compline', 'midnight'];
@@ -73,10 +52,6 @@ const hasText = (v) => !isEmptyRich(v);
 
 function buildLegacy(key, rows) {
   const found = rows.find(r => r.hour_key === key) || {};
-  if (key === 'intro') {
-    const intro = found.intro_notes || COMMON_OPENING_TEXT;
-    return splitCards(intro, 'مقدمة كل ساعة', '🔔', 'intro').map(c => ({ ...c, id: `intro:${c.id}` }));
-  }
   const parts = [
     ...splitCards(found.intro_notes, 'مقدمة الساعة والمزمور الخمسين', '💧', 'i'),
     ...splitCards(found.psalms_text, 'المزامير', '📖', 'p'),
@@ -87,7 +62,6 @@ function buildLegacy(key, rows) {
   const anyText = ['intro_notes', 'psalms_text', 'gospel_text', 'litanies_text', 'absolution_text'].some(k => hasText(found[k]));
   if (!anyText && SKELETON_HOURS.includes(key)) {
     return [
-      ...COMMON_REFS.map(r => ({ id: `ref${r.idx}`, title: r.title, icon: r.icon, html: '', ref: { group: 'intro', card: `intro:intro-${r.idx}` } })),
       ...HOUR_SECTIONS.map(([icon, title], i) => ({ id: `s${i}`, title, icon, html: '' }))
     ];
   }
@@ -132,7 +106,7 @@ export default function AgpeyaPanel({ canEdit = false }) {
         <div className="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 className="text-base font-black text-[#7a1c24] flex items-center gap-1.5"><BookOpen size={18} /> الأجبية المقدسة (صلوات السواعي)</h3>
-            <p className="text-xs text-gray-500">اختر الساعة لتفتح كروتها. الكروت اللي عليها 🔗 «مشتركة» بتفتح الأصل في الصلوات الافتتاحية.</p>
+            <p className="text-xs text-gray-500">اختر الساعة لتفتح كروتها. </p>
           </div>
           {canEdit && (
             <label className="px-3 py-2 bg-gray-50 text-gray-800 border border-gray-200 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">

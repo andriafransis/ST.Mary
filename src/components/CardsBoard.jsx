@@ -56,6 +56,10 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
     setDraft(null); setManage(false);
   };
   const move = (i, d) => setDraft(prev => { const a = [...prev]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; });
+  const clearTexts = () => {
+    if (!confirm('تفريغ نصوص كل الكروت دي (العناوين والتابات هتفضل، والنصوص بس هتتمسح)؟ لازم بعدها تضغط «حفظ الكروت».')) return;
+    setDraft(prev => prev.map(c => (c.ref ? c : { ...c, tabs: c.tabs.map(t => ({ ...t, body: '' })) })));
+  };
   const removeCard = (id) => { if (confirm('حذف الكارت؟')) setDraft(prev => prev.filter(c => c.id !== id)); };
   const addCard = () => setEditCard({ isNew: true, id: newId(), title: '', icon: '🙏', color: 'burgundy', image: '', ref: null, tabs: [{ id: newId('t'), title: 'النص', body: '' }] });
   const commitCard = () => {
@@ -91,6 +95,7 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
         {manage && (
           <div className="relative flex gap-2">
             <button type="button" onClick={addCard} className="px-4 py-2 bg-white text-[#7a1c24] rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer"><Plus size={14} /> كارت جديد</button>
+            <button type="button" onClick={clearTexts} className="px-4 py-2 bg-white/20 text-white rounded-xl text-xs font-black cursor-pointer">🧹 تفريغ النصوص</button>
             <button type="button" disabled={saving} onClick={persist} className="px-4 py-2 bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black flex items-center gap-1 cursor-pointer"><Save size={14} /> {saving ? 'جاري الحفظ...' : 'حفظ الكروت'}</button>
           </div>
         )}
