@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { BookOpen, Upload } from 'lucide-react';
-import { useAgpeyaCards, agpeyaStore } from '../lib/agpeyaCards';
+import { useAgpeyaCards, agpeyaStore, saveHourCards } from '../lib/agpeyaCards';
 import CardsBoard from './CardsBoard';
-import { isEmptyRich } from '../lib/richText';
+import { isEmptyRich, escapeHtml } from '../lib/richText';
+import { BAKER_PSALMS } from '../lib/bakerPsalms';
+import { newId } from '../lib/agpeyaCards';
 
 const AGPEYA_HOURS = [
   { key: 'baker', title: '🌅 صلاة باكر', time: '6:00 ص' },
@@ -85,6 +87,27 @@ export default function AgpeyaPanel({ canEdit = false }) {
   const legacyFor = (k) => buildLegacy(k, rows);
   const refGroups = AGPEYA_HOURS.map(h => ({ key: h.key, title: h.title }));
 
+  // كارت «مزامير صلاة باكر»: كل مزمور تاب. بيلم كارت المزمور الخمسين والمزمور الأول الموجودين + المزامير 2–19 من ملفك (حرفيًا)
+  const addBakerPsalms = async () => {
+    const base = cfg.hours?.baker || legacyFor('baker').map((c, i) => ({ id: newId(), title: c.title, icon: c.icon, color: 'burgundy', image: '', ref: null, tabs: [{ id: newId('t'), title: 'النص', body: c.html || '' }] }));
+    if (base.some(c => c.title === 'مزامير صلاة باكر')) return alert('كارت «مزامير صلاة باكر» موجود بالفعل. عدّله من «تحرير الكروت».');
+    if (!confirm('هضيف كارت «مزامير صلاة باكر» ويبقى فيه تابات: المزمور الخمسين، (1) المزمور الأول، ثم المزامير 2–19 من الملف. كارتَي الخمسين والأول المنفصلين هيتنقلوا جوّاه. أكمل؟')) return;
+    const find = (re) => base.find(c => re.test(c.title));
+    const c50 = find(/الخمسون|الخمسين/);
+    const c1 = find(/المزمور (الأول|الاول)/);
+    const tabs = [];
+    if (c50) tabs.push({ id: newId('t'), title: c50.title.replace(/^\(\d+\)\s*/, ''), body: c50.tabs?.[0]?.body || '' });
+    if (c1) tabs.push({ id: newId('t'), title: c1.title.startsWith('(') ? c1.title : `(1) ${c1.title.replace(/^\(\d+\)\s*/, '')}`, body: c1.tabs?.[0]?.body || '' });
+    BAKER_PSALMS.forEach(p => tabs.push({ id: newId('t'), title: p.title, body: p.paras.map(x => `<p>${escapeHtml(x)}</p>`).join('') }));
+    const card = { id: newId(), title: 'مزامير صلاة باكر', icon: '📖', color: 'burgundy', image: '', ref: null, tabs };
+    const drop = new Set([c50?.id, c1?.id].filter(Boolean));
+    const firstIdx = Math.max(0, base.findIndex(c => drop.has(c.id)));
+    const rest = base.filter(c => !drop.has(c.id));
+    rest.splice(Math.min(firstIdx, rest.length), 0, card);
+    const { error } = await saveHourCards('baker', rest);
+    if (error) alert('تعذر الحفظ: ' + error.message); else alert(`تم ✅ — الكارت فيه ${tabs.length} تاب.`);
+  };
+
   const handleImportJson = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -144,6 +167,9 @@ export default function AgpeyaPanel({ canEdit = false }) {
         legacyFor={legacyFor}
         refGroups={refGroups}
         canEdit={canEdit}
+        extraActions={canEdit && selectedKey === 'baker' ? (
+          <button type="button" onClick={addBakerPsalms} className="px-3.5 py-2 bg-amber-50 text-amber-950 border border-amber-300 rounded-xl text-xs font-black cursor-pointer">📥 تجميع مزامير باكر في كارت</button>
+        ) : null}
         initialOpenCard={openHint}
         onGoGroup={(g, cardId) => { setSelectedKey(g); setOpenHint(cardId); }}
       />
