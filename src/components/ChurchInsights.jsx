@@ -2,12 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { eventsOn, KIND_STYLE, copticLabel, iso } from '../lib/copticCalendar';
 import { openPrintWindow, escapeHtml } from '../lib/printWindow';
+import GroupMessages from './GroupMessages';
 
 const TABS = [
   { id: 'calendar', icon: '📅', label: 'التقويم الكنسي', hint: 'صيام وأعياد ومواسم' },
   { id: 'library', icon: '📚', label: 'المكتبة والوسائط', hint: 'كتب وعظات وبث' },
   { id: 'reports', icon: '📈', label: 'تقارير الكاهن', hint: 'نمو الحضور والغياب والمناطق' },
-  { id: 'honors', icon: '🏅', label: 'الأوائل والتكريم', hint: 'تقييم وشهادات تكريم' }
+  { id: 'honors', icon: '🏅', label: 'الأوائل والتكريم', hint: 'تقييم وشهادات تكريم' },
+  { id: 'messages', icon: '💬', label: 'رسائل للفصول', hint: 'واتساب جماعي بقوالب' }
 ];
 const TILE = { background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' };
 const SEL = { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' };
@@ -142,6 +144,13 @@ function LibraryTab({ canEdit }) {
           );
         })}
       </div>
+      {items.filter((x) => x.type === 'live' && x.url).map((x) => (
+        <a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 rounded-2xl text-white font-black text-sm" style={SEL}>
+          <span className="w-11 h-11 flex items-center justify-center text-xl" style={TILE}>📺</span>
+          <span className="flex-1">{x.title}<span className="block text-[11px] opacity-80 font-bold">اضغط لفتح البث المباشر</span></span>
+          <span className="px-3 py-1 rounded-lg bg-white/20 text-xs">افتح ▶</span>
+        </a>
+      ))}
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالعنوان أو المؤلف أو التصنيف..." className="flex-1 min-w-48 p-2.5 border rounded-xl bg-white text-xs font-bold" />
         {canEdit && <button type="button" onClick={() => setForm({ type: 'book' })} style={{ background: 'linear-gradient(135deg,#f0cf7a,#c8962e)', color: '#4a0e13' }} className="px-4 py-2.5 rounded-xl font-black text-xs cursor-pointer">+ إضافة للمكتبة</button>}
@@ -370,12 +379,13 @@ function HonorsTab({ users, churchName }) {
   );
 }
 
-export default function ChurchInsights({ users = [], canEdit = false, churchName = '', initialTab = 'calendar' }) {
-  const [tab, setTab] = useState(initialTab);
+export default function ChurchInsights({ users = [], canEdit = false, churchName = '', initialTab, tabs, senderName = '', messageMembers }) {
+  const list = tabs ? TABS.filter((t) => tabs.includes(t.id)) : TABS;
+  const [tab, setTab] = useState(initialTab || list[0].id);
   return (
     <div className="space-y-3 font-bold">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {TABS.map((t) => {
+      <div className={`grid grid-cols-2 gap-2.5 ${list.length >= 5 ? 'lg:grid-cols-5' : list.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {list.map((t) => {
           const on = tab === t.id;
           return (
             <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`p-3 rounded-2xl border-2 text-right cursor-pointer flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`} style={on ? SEL : undefined}>
@@ -389,6 +399,7 @@ export default function ChurchInsights({ users = [], canEdit = false, churchName
       {tab === 'library' && <LibraryTab canEdit={canEdit} />}
       {tab === 'reports' && <ReportsTab users={users} />}
       {tab === 'honors' && <HonorsTab users={users} churchName={churchName} />}
+      {tab === 'messages' && <GroupMessages members={messageMembers || users.filter((u) => u.role === 'member' && !u.is_deceased)} senderName={senderName} />}
     </div>
   );
 }

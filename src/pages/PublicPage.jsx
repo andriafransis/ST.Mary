@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import UserFormModal from '../components/admin/UserFormModal';
+import TodayBanner from '../components/TodayBanner';
 import { useServiceCards } from '../lib/serviceCards';
 import { useDeviceLayout, useIsDesktop, bgStyle, cardStyleFor, isPreviewMode } from '../lib/deviceLayout';
 import {
@@ -1299,6 +1300,7 @@ export default function PublicPage({
             </div>
           </div>
         )}
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
         <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-8 md:pt-12 pb-10 md:pb-32 flex flex-col items-center">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-7 md:mb-9">

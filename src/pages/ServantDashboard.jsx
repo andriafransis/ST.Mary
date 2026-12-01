@@ -183,6 +183,10 @@ const isGeneralChurchTrip = (tr) => {
   );
 };
 
+import { lazyView } from '../lib/lazyView';
+import TodayBanner from '../components/TodayBanner';
+const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
+
 export default function ServantDashboard({
   servant, users = [], services = [], serviceGroups = [], activities = [], memberNotes = [], birthdays = [],
   onAddMember, onSaveActivity, onSaveMemberNote, onAcknowledgeNote, onRefresh, onUpdateServiceStructure
@@ -1543,12 +1547,15 @@ export default function ServantDashboard({
     { id: 'trips', label: '🚌 الرحلات', badge: myServiceTripsForServant.length + generalTripsForServant.length },
     { id: 'analytics', label: '📊 تحليلات ومكافآت الشهر' },
     { id: 'growth', label: '🌱 النمو الروحي' },
+    { id: 'insights', label: '📅 التقويم والمكتبة' },
+    { id: 'group_msg', label: '💬 رسائل للفصل', badge: scopeMembers.length },
     { id: 'birthdays', label: `🎂 أعياد الميلاد (${activeBirthdayList.length})` },
     ...(canSendInvites ? [{ id: 'invite', label: '💌 دعوة لأبونا لمناسبة' }, { id: 'event_invites', label: '🎟️ دعوات المناسبات (QR)' }] : [])
   ];
 
   return (
     <div className="space-y-3 text-xs" dir="rtl">
+      <TodayBanner compact />
       {liveInviteToast && (
         <div className="bg-emerald-50 border-2 border-emerald-400 p-3 rounded-2xl flex items-center justify-between gap-2 text-emerald-950 font-black">
           <span>{liveInviteToast}</span>
@@ -2195,6 +2202,9 @@ export default function ServantDashboard({
             boundClasses={boundClassesForServant}
           />
         )}
+
+        {activeTab === 'insights' && <ChurchInsights users={users} tabs={['calendar', 'library']} />}
+        {activeTab === 'group_msg' && <ChurchInsights users={users} tabs={['messages']} messageMembers={scopeMembers} senderName={servant?.full_name || ''} />}
 
         {activeTab === 'birthdays' && (
           <div className="bg-white p-4 sm:p-5 rounded-3xl border border-pink-200 space-y-3">

@@ -296,3 +296,11 @@ table thead th { text-align: center !important; font-weight: 900 !important; fon
 .priest-skin [class*="text-purple-"], .priest-skin [class*="text-indigo-"], .priest-skin [class*="text-fuchsia-"], .priest-skin [class*="text-violet-"] { color: #7a1c24 !important; }
 .priest-skin [class*="bg-indigo-700"], .priest-skin [class*="bg-purple-700"] { color: #fff !important; }
 .priest-skin [class*="border-purple-"], .priest-skin [class*="border-indigo-"], .priest-skin [class*="border-fuchsia-"], .priest-skin [class*="border-violet-"] { border-color: #e8c9cd !important; }
+
+/* ── البانرات والعناوين البوردي بتاخد لون الثيم اللي الأدمن اختاره من «شكل الكروت» ── */
+.from-\[\#7a1c24\].to-\[\#a8404b\],
+.from-\[\#7a1c24\].via-\[\#8f2530\].to-\[\#a8404b\],
+.from-\[\#7a1c24\].to-\[\#b23a46\],
+.from-\[\#7a1c24\].to-\[\#a02a35\] {
+  background-image: var(--ui-sel-bg, linear-gradient(to left, #7a1c24, #a8404b)) !important;
+}

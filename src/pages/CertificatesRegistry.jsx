@@ -1317,25 +1317,18 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
           {/* ج. التبديل بين: قاعدة بيانات الشباب والشابات وحالة الزواج | سجل الشهادات الصادرة */}
           <div className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-200 space-y-4 shadow-sm">
             <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDirSubView('directory')}
-                  className={`px-4 py-2 rounded-xl font-black flex items-center gap-1.5 cursor-pointer ${
-                    dirSubView === 'directory' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-800'
-                  }`}
-                >
-                  <Users size={15} /> قاعدة بيانات الشباب والشابات وحالة خلو الموانع ({youthAndClearanceDirectory.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDirSubView('clearances_list')}
-                  className={`px-4 py-2 rounded-xl font-black flex items-center gap-1.5 cursor-pointer ${
-                    dirSubView === 'clearances_list' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-800'
-                  }`}
-                >
-                  <ShieldCheck size={15} /> سجل شهادات خلو الموانع الصادرة ({clearances.length})
-                </button>
+              <div className="grid sm:grid-cols-2 gap-2.5 w-full">
+                {[
+                  { id: 'directory', icon: <Users size={20} />, label: 'قاعدة بيانات الشباب والشابات وحالة خلو الموانع', n: youthAndClearanceDirectory.length },
+                  { id: 'clearances_list', icon: <ShieldCheck size={20} />, label: 'سجل شهادات خلو الموانع الصادرة', n: clearances.length }
+                ].map(t => (
+                  <button key={t.id} type="button" onClick={() => setDirSubView(t.id)}
+                    className={`flex items-center gap-3 p-3 rounded-2xl text-right cursor-pointer transition border-2 ${dirSubView === t.id ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                    style={dirSubView === t.id ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}>
+                    <span className="w-11 h-11 flex items-center justify-center shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{t.icon}</span>
+                    <span className="flex-1 min-w-0"><span className="block text-xs font-black leading-tight">{t.label}</span><span className={`text-[11px] font-bold ${dirSubView === t.id ? 'text-white/80' : 'text-gray-500'}`}>{t.n} سجل</span></span>
+                  </button>
+                ))}
               </div>
             </div>
 
