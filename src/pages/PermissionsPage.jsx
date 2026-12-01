@@ -8,6 +8,7 @@ import {
   ROLES,
   CATEGORY_PRESETS,
   DEFAULT_ROLE_SCREENS,
+  ROLE_DEFAULT_PERMISSIONS,
   resolveScreens,
   mergeUserPolicies
 } from '../lib/permissions';
@@ -394,6 +395,32 @@ function ChipMultiSelect({ options, selected, onChange, emptyText }) {
   );
 }
 
+const TILE = { background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' };
+const SELBG = { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' };
+const splitEmoji = (label = '') => {
+  const m = String(label).match(/^([^\u0600-\u06FFa-zA-Z0-9\s(]+)\s*(.*)$/);
+  return m ? { icon: m[1], text: m[2] } : { icon: '📌', text: label };
+};
+const MAIN_TABS = [
+  { id: 'roles', n: 1, icon: '📋', label: 'الأدوار الأساسية', hint: 'إيه اللي بيشوفه كل دور افتراضيًا' },
+  { id: 'templates', n: 2, icon: '🧩', label: 'قوالب Group Policy', hint: 'حِزم صلاحيات جاهزة' },
+  { id: 'groups', n: 3, icon: '👥', label: 'الجروبات وأعضاؤها', hint: 'مين في أي جروب' },
+  { id: 'users', n: 4, icon: '👤', label: 'صلاحيات فرد معين', hint: 'استثناء لشخص واحد' },
+  { id: 'bulk', n: 5, icon: '⚡', label: 'تعيين جماعي', hint: 'جروب لعدة أشخاص' },
+  { id: 'health', n: 6, icon: '🩺', label: 'فحص السلامة', hint: 'مراجعة قبل التسليم' }
+];
+const ROLE_NOTES = {
+  priest: 'الأب الكاهن — لوحة الكاهن وكل الخدمات الرعوية',
+  head_servant: 'أمين الخدمة — إدارة خدمته ومخدوميه',
+  vice_head_servant: 'مساعد أمين الخدمة',
+  servant: 'خادم مرحلة — مخدومو فصله فقط',
+  meeting_servant: 'خادم اجتماع',
+  mercy_servant: 'خادم إخوة الرب — الأسر المحتاجة',
+  member: 'مخدوم — فقرته الشخصية',
+  parent: 'ولي أمر — متابعة أبنائه',
+  worker: 'عامل / فراش — شاشات محدودة جدًا'
+};
+
 const USER_TABS = [
   { key: 'services', icon: '🏫', label: 'الخدمات والفصول', hint: 'يشوف ويخدم فين' },
   { key: 'groups', icon: '⚡', label: 'الجروبات والفئات', hint: 'Policy وتطبيق فئة كاملة' },
@@ -402,6 +429,70 @@ const USER_TABS = [
   { key: 'screens', icon: '🖥️', label: 'جدول الشاشات', hint: 'يشوف / يضيف / يعدل / يحذف' },
   { key: 'overview', icon: '📋', label: 'الملخص والمسمى', hint: 'ملخص الصلاحيات والمسمى' }
 ];
+
+function HealthCheck({ users, roleScreens, roleTemplates, onOpenUser, onOpenRole }) {
+  const real = users.filter((u) => u.status !== 'pending' && u.status !== 'rejected');
+  const roleKeys = ROLES.filter((r) => r.key !== 'admin').map((r) => r.key);
+  const templateKeys = new Set(roleTemplates.map((t) => t.key));
+  const allowedOf = (u) => resolveScreens(u, roleScreens, roleTemplates).allowed;
+  const checks = [];
+
+  const rolesNoScreens = roleKeys.filter((k) => {
+    const al = resolveScreens({ role: k, permissions: {} }, roleScreens, []).allowed;
+    return al.size === 0 && users.some((u) => u.role === k);
+  });
+  checks.push({ id: 'r1', level: rolesNoScreens.length ? 'bad' : 'ok', title: 'أدوار فيها أشخاص لكن بدون أي شاشة',
+    ok: 'كل دور فيه أشخاص عنده شاشة واحدة على الأقل.', items: rolesNoScreens.map((k) => ({ label: ROLE_LABELS[k] || k, role: k })) });
+
+  const stuck = real.filter((u) => u.role !== 'admin' && allowedOf(u).size === 0);
+  checks.push({ id: 'u1', level: stuck.length ? 'bad' : 'ok', title: 'أشخاص مش هيشوفوا أي شاشة بعد الدخول',
+    ok: 'كل المستخدمين ليهم شاشة يدخلوا عليها.', items: stuck.map((u) => ({ label: `${u.full_name} — ${ROLE_LABELS[u.role] || u.role}`, user: u })) });
+
+  const orphan = real.filter((u) => (u.permissions?.policy_keys || []).some((k) => !templateKeys.has(k)));
+  checks.push({ id: 'p1', level: orphan.length ? 'warn' : 'ok', title: 'مربوطين بجروب اتحذف أو مش موجود',
+    ok: 'كل الجروبات المربوطة موجودة.', items: orphan.map((u) => ({ label: `${u.full_name} — ${(u.permissions.policy_keys || []).filter((k) => !templateKeys.has(k)).join('، ')}`, user: u })) });
+
+  const adminLeak = real.filter((u) => u.role !== 'admin' && allowedOf(u).has('admin_panel'));
+  checks.push({ id: 's1', level: adminLeak.length ? 'warn' : 'ok', title: 'غير الأدمن وعنده «لوحة الإدارة»',
+    ok: 'لوحة الإدارة للسوبر أدمن فقط.', items: adminLeak.map((u) => ({ label: `${u.full_name} — ${ROLE_LABELS[u.role] || u.role}`, user: u })) });
+
+  const permsLeak = real.filter((u) => u.role !== 'admin' && allowedOf(u).has('permissions'));
+  checks.push({ id: 's2', level: permsLeak.length ? 'warn' : 'ok', title: 'غير الأدمن وعنده «الصلاحيات»',
+    ok: 'شاشة الصلاحيات للسوبر أدمن فقط.', items: permsLeak.map((u) => ({ label: `${u.full_name} — ${ROLE_LABELS[u.role] || u.role}`, user: u })) });
+
+  const admins = users.filter((u) => u.role === 'admin');
+  checks.push({ id: 'a1', level: admins.length === 0 ? 'bad' : admins.length > 3 ? 'warn' : 'ok', title: 'عدد السوبر أدمن',
+    ok: `${admins.length} حساب — عدد مناسب.`, items: admins.length === 0 ? [{ label: 'لا يوجد أي سوبر أدمن!' }] : admins.length > 3 ? admins.map((u) => ({ label: u.full_name, user: u })) : [] });
+
+  const noPriest = !users.some((u) => u.role === 'priest');
+  checks.push({ id: 'k1', level: noPriest ? 'warn' : 'ok', title: 'وجود أب كاهن في النظام', ok: 'فيه أب كاهن واحد على الأقل.', items: noPriest ? [{ label: 'مفيش حساب بدور «أب كاهن»' }] : [] });
+
+  const bad = checks.filter((c) => c.level === 'bad').length;
+  const warn = checks.filter((c) => c.level === 'warn').length;
+  const STY = { ok: ['bg-emerald-50 border-emerald-200 text-emerald-900', '✅'], warn: ['bg-amber-50 border-amber-300 text-amber-900', '⚠️'], bad: ['bg-red-50 border-red-300 text-red-900', '⛔'] };
+  return (
+    <div className="space-y-3 font-bold">
+      <div className={`rounded-3xl p-4 border-2 ${bad ? STY.bad[0] : warn ? STY.warn[0] : STY.ok[0]}`}>
+        <strong className="text-sm">{bad ? `⛔ ${bad} مشكلة لازم تتصلح` : warn ? `⚠️ ${warn} ملاحظة تستاهل المراجعة` : '✅ الصلاحيات سليمة وجاهزة للتسليم'}</strong>
+        <p className="text-[11px] opacity-80 mt-1 font-normal">الفحص بيتحسب لحظيًا من بيانات المستخدمين والأدوار الحالية. اضغط على أي اسم لفتحه وتصحيحه.</p>
+      </div>
+      {checks.map((c) => (
+        <div key={c.id} className={`rounded-2xl border p-3 ${STY[c.level][0]}`}>
+          <div className="flex items-center gap-2 text-xs"><span>{STY[c.level][1]}</span><strong>{c.title}</strong>{c.items.length > 0 && <span className="mr-auto px-2 py-0.5 rounded-lg bg-white/60 text-[10px]">{c.items.length}</span>}</div>
+          {c.items.length === 0 ? <p className="text-[11px] mt-1 font-normal">{c.ok}</p> : (
+            <div className="flex flex-wrap gap-1.5 mt-2 max-h-40 overflow-y-auto">
+              {c.items.map((it, i) => (
+                <button key={i} type="button" disabled={!it.user && !it.role}
+                  onClick={() => (it.user ? onOpenUser(it.user) : it.role ? onOpenRole(it.role) : null)}
+                  className="px-2.5 py-1 rounded-lg bg-white/80 border text-[11px] cursor-pointer disabled:cursor-default hover:bg-white">{it.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function PermissionsPage({
   users = [],
@@ -505,23 +596,20 @@ export default function PermissionsPage({
     loadRoleTemplates();
   }, []);
 
+  // الشاشات الفعلية للدور = اللي التطبيق بيطبّقه فعلًا (الافتراضي + أي تعديل محفوظ)
+  const effectiveRoleState = (role) => {
+    const res = resolveScreens({ role, permissions: {} }, roleScreens, []);
+    const allowed = new Set([...res.allowed].filter((x) => LOCAL_ALL_SCREENS.includes(x)));
+    return { allowed, def: res.defaultScreen && allowed.has(res.defaultScreen) ? res.defaultScreen : (Array.from(allowed)[0] || '') };
+  };
+  const roleKeyOf = (allowedSet, def) => JSON.stringify([[...allowedSet].sort(), def]);
+  const [roleOrigKey, setRoleOrigKey] = useState('');
   useEffect(() => {
-    const rows = roleScreens.filter((r) => r.role === selectedRole);
-    if (rows.length > 0) {
-      setRoleAllowed(new Set(rows.map((r) => r.screen)));
-      const defRow = rows.find((r) => r.is_default);
-      setRoleDefault(defRow ? defRow.screen : rows[0].screen);
-    } else if (DEFAULT_ROLE_SCREENS[selectedRole]) {
-      const defList = DEFAULT_ROLE_SCREENS[selectedRole];
-      const allowedFromDef = defList.filter((item) => item.can_view).map((item) => item.screen);
-      const defScreen = defList.find((item) => item.is_default)?.screen || allowedFromDef[0] || '';
-      setRoleAllowed(new Set(allowedFromDef));
-      setRoleDefault(defScreen);
-    } else {
-      setRoleAllowed(new Set());
-      setRoleDefault('');
-    }
-  }, [selectedRole, roleScreens]);
+    const st = effectiveRoleState(selectedRole);
+    setRoleAllowed(st.allowed);
+    setRoleDefault(st.def);
+    setRoleOrigKey(roleKeyOf(st.allowed, st.def));
+  }, [selectedRole, roleScreens]); // eslint-disable-line
 
   const selectUserForEdit = (u) => {
     if (!u) return;
@@ -735,27 +823,60 @@ export default function PermissionsPage({
     if (next.has(scr)) next.delete(scr);
     else next.add(scr);
     setRoleAllowed(next);
-    if (!next.has(roleDefault)) {
-      setRoleDefault(Array.from(next)[0] || '');
-    }
+    if (!next.has(roleDefault)) setRoleDefault(Array.from(next).find((x) => x !== 'public_page') || Array.from(next)[0] || '');
+  };
+  const roleDirty = roleKeyOf(roleAllowed, roleDefault) !== roleOrigKey;
+  const copyRoleFrom = (fromRole) => {
+    if (!fromRole || !requireAdminGuard()) return;
+    const st = effectiveRoleState(fromRole);
+    setRoleAllowed(st.allowed); setRoleDefault(st.def);
+  };
+  const resetRoleToFactory = () => {
+    if (!requireAdminGuard()) return;
+    const list = DEFAULT_ROLE_SCREENS[selectedRole] || [];
+    const allowed = new Set(list.filter((i) => i.can_view).map((i) => i.screen));
+    setRoleAllowed(allowed);
+    setRoleDefault(list.find((i) => i.is_default)?.screen || Array.from(allowed)[0] || '');
   };
 
   const saveRoleScreens = async () => {
     if (!requireAdminGuard()) return;
+    if (roleAllowed.size === 0 && !window.confirm('الدور ده هيفقد كل الشاشات — أي شخص بالدور ده مش هيقدر يشوف أي حاجة. متأكد؟')) return;
+    const def = roleAllowed.has(roleDefault) ? roleDefault : (Array.from(roleAllowed).find((x) => x !== 'public_page') || Array.from(roleAllowed)[0] || '');
+    const baseScreens = ROLE_DEFAULT_PERMISSIONS[selectedRole]?.screens || {};
+    const oldRows = roleScreens.filter((r) => r.role === selectedRole);
+    // صف صريح لكل شاشة: ظاهرة أو مخفية (من غير كده الشاشة المخفية بترجع للافتراضي تاني)
+    const fullRows = LOCAL_ALL_SCREENS.map((scr) => {
+      const on = roleAllowed.has(scr);
+      const o = oldRows.find((r) => r.screen === scr);
+      const b = baseScreens[scr] || {};
+      return {
+        role: selectedRole, screen: scr, is_default: on && scr === def,
+        can_view: on,
+        can_create: on && Boolean(o ? (o.can_create ?? b.create) : b.create),
+        can_edit: on && Boolean(o ? (o.can_edit ?? b.edit) : b.edit),
+        can_delete: on && Boolean(o ? (o.can_delete ?? b.delete) : b.delete)
+      };
+    });
+    const backup = oldRows.map((r) => { const { id, created_at, updated_at, ...rest } = r; return rest; }); // eslint-disable-line no-unused-vars
     setSaving(true);
     try {
-      await supabase.from('role_screens').delete().eq('role', selectedRole);
-      const rows = Array.from(roleAllowed).map((scr) => ({
-        role: selectedRole,
-        screen: scr,
-        is_default: scr === roleDefault
-      }));
-      if (rows.length > 0) {
-        const { error } = await supabase.from('role_screens').insert(rows);
-        if (error) return alert('خطأ في الحفظ: ' + error.message);
+      const del = await supabase.from('role_screens').delete().eq('role', selectedRole);
+      if (del.error) return alert('تعذر الحفظ (الحذف): ' + del.error.message);
+      let ins = await supabase.from('role_screens').insert(fullRows);
+      let note = '';
+      if (ins.error && /can_(view|create|edit|delete)|column/i.test(ins.error.message || '')) {
+        // جدول قديم من غير أعمدة can_* → نحفظ الشاشات الظاهرة بس
+        const minimal = fullRows.filter((r) => r.can_view).map(({ role, screen, is_default }) => ({ role, screen, is_default }));
+        ins = minimal.length ? await supabase.from('role_screens').insert(minimal) : { error: null };
+        note = '\n⚠️ جدول role_screens ناقص أعمدة can_view/can_create/... فالشاشات المخفية ممكن ترجع للافتراضي. شغّل ملف SQL الخاص بالأعمدة.';
+      }
+      if (ins.error) {
+        if (backup.length) await supabase.from('role_screens').insert(backup); // رجّع القديم عشان الدور ما يفضلش فاضي
+        return alert('تعذر الحفظ — اتم الرجوع للإعدادات السابقة. السبب: ' + ins.error.message);
       }
       if (onRefresh) await onRefresh();
-      alert('تم حفظ صلاحيات الدور بنجاح ✅');
+      alert('تم حفظ صلاحيات الدور بنجاح ✅' + note);
     } finally {
       setSaving(false);
     }
@@ -1177,33 +1298,59 @@ export default function PermissionsPage({
 
   return (
     <div className="space-y-4 text-xs md:text-sm" dir="rtl">
-      <div className="bg-white p-4 rounded-3xl border shadow-sm space-y-3">
-        <div>
-          <h2 className="text-base md:text-lg font-black text-[#7a1c24] flex items-center gap-2">
-            <Shield size={20} /> مركز الصلاحيات والأدوار
-          </h2>
-          <p className="text-xs text-gray-500">
-            إمكانية ربط الشخص بأكثر من جروب بوليسي في نفس الوقت وتطبيق فئات كاملة (مخدوم، ولي أمر، خادم، أمين خدمة، كاهن) دفعة واحدة.
-          </p>
+      <div className="relative overflow-hidden rounded-3xl p-5 text-white shadow-lg bg-linear-to-l from-[#7a1c24] to-[#a8404b]">
+        <div className="flex flex-wrap items-start gap-3">
+          <span className="w-12 h-12 flex items-center justify-center text-2xl shrink-0" style={TILE}>🛡️</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg md:text-xl font-black">مركز الصلاحيات والأدوار</h2>
+            <p className="text-xs opacity-90 mt-0.5">تحكم في مين يشوف إيه ويعمل إيه في التطبيق: الدور الأساسي، ثم الجروبات، ثم الاستثناءات الفردية.</p>
+          </div>
         </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4 text-center font-black">
+          {[
+            ['المستخدمون', users.filter((u) => u.role !== 'admin').length],
+            ['الأدوار المخصّصة', new Set(roleScreens.map((r) => r.role)).size],
+            ['قوالب Group Policy', roleTemplates.length],
+            ['بجروبات', users.filter((u) => Array.isArray(u.permissions?.policy_keys) && u.permissions.policy_keys.length > 0).length]
+          ].map(([l, v]) => (
+            <div key={l} className="rounded-2xl bg-white/15 py-2"><div className="text-lg">{v}</div><div className="text-[10px] opacity-85">{l}</div></div>
+          ))}
+        </div>
+      </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          <button type="button" onClick={() => setTab('users')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'users' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-            <Users size={15} /> 👤 صلاحيات فرد معين
-          </button>
-          <button type="button" onClick={() => setTab('groups')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'groups' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-            <Users size={15} /> 👥 الجروبات وأعضاؤها
-          </button>
-          <button type="button" onClick={() => setTab('templates')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'templates' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-            <ShieldCheck size={15} /> 🧩 قوالب Group Policy
-          </button>
-          <button type="button" onClick={() => setTab('roles')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'roles' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-            <Layers size={15} /> 📋 الأدوار الأساسية
-          </button>
-          <button type="button" onClick={() => setTab('bulk')} className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer ${tab === 'bulk' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-            ⚡ تعيين جماعي لعدة أفراد
-          </button>
+      <details className="bg-white rounded-3xl border shadow-sm group">
+        <summary className="cursor-pointer p-4 font-black text-[#7a1c24] flex items-center gap-2 list-none">
+          <span className="w-8 h-8 flex items-center justify-center text-base" style={TILE}>📖</span>
+          دليل سريع: إزاي الصلاحيات بتشتغل؟ (اضغط للقراءة)
+        </summary>
+        <div className="px-4 pb-4 space-y-2 text-xs font-bold text-gray-700 leading-relaxed">
+          <p>صلاحية أي شخص = <span className="text-[#7a1c24]">دوره الأساسي</span> + <span className="text-[#7a1c24]">الجروبات (Group Policy) المضافة له</span> + <span className="text-[#7a1c24]">استثناءاته الفردية</span>. الجروب بيزوّد صلاحيات، واستثناء الفرد هو الأخير ويقدر يفتح أو يقفل شاشة بعينها.</p>
+          <ol className="list-decimal pr-5 space-y-1">
+            <li><b>الأدوار الأساسية:</b> حدّد الشاشات الافتراضية لكل دور (كاهن، خادم، مخدوم…).</li>
+            <li><b>قوالب Group Policy:</b> اعمل حِزم جاهزة (مثلًا «أمين مكتبة») بشاشاتها وعملياتها.</li>
+            <li><b>الجروبات:</b> ضيف أشخاص لجروب، وهياخدوا صلاحياته كلها.</li>
+            <li><b>فرد معين:</b> للاستثناءات فقط (شخص محتاج شاشة زيادة أو ممنوع من شاشة).</li>
+            <li><b>تعيين جماعي:</b> طبّق جروب على عدة أشخاص مرة واحدة.</li>
+            <li><b>فحص السلامة:</b> شغّله قبل التسليم وبعد أي تغيير كبير.</li>
+          </ol>
+          <p className="text-gray-500">تعديل الصلاحيات للسوبر أدمن فقط. أي تغيير بيتطبق على المستخدم عند أول تحديث للصفحة.</p>
         </div>
+      </details>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+        {MAIN_TABS.map((t) => {
+          const on = tab === t.id;
+          return (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)}
+              className={`relative text-right p-3 rounded-2xl border-2 cursor-pointer transition hover:-translate-y-0.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+              style={on ? SELBG : undefined}>
+              <span className={`absolute top-2 left-2 w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center ${on ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-500'}`}>{t.n}</span>
+              <span className="w-10 h-10 flex items-center justify-center text-lg" style={TILE}>{t.icon}</span>
+              <span className="block mt-2 text-xs font-black leading-tight">{t.label}</span>
+              <span className={`block text-[10px] font-bold mt-0.5 ${on ? 'text-white/80' : 'text-gray-500'}`}>{t.hint}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: صلاحيات فرد معين */}
@@ -1803,38 +1950,86 @@ export default function PermissionsPage({
 
       {/* TAB 3: الأدوار الأساسية */}
       {tab === 'roles' && (
-        <div className="bg-white p-5 rounded-3xl border shadow-sm space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {ROLES.filter((r) => r.key !== 'admin').map((r) => (
-              <button key={r.key} type="button" onClick={() => setSelectedRole(r.key)} className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${selectedRole === r.key ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-gray-50 text-gray-800'}`}>
-                {r.label}
-              </button>
-            ))}
-          </div>
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-            {LOCAL_ALL_SCREENS.map((scr) => {
-              const checked = roleAllowed.has(scr);
-              const isDef = roleDefault === scr;
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
+            {ROLES.filter((r) => r.key !== 'admin').map((r) => {
+              const on = selectedRole === r.key;
+              const { icon, text } = splitEmoji(ROLE_LABELS[r.key] || r.label);
+              const cnt = users.filter((u) => u.role === r.key).length;
+              const custom = roleScreens.some((x) => x.role === r.key);
               return (
-                <div key={scr} className={`p-3 rounded-2xl border-2 flex justify-between items-center gap-2 ${checked ? 'bg-red-50/40 border-[#7a1c24]' : 'bg-gray-50 border-gray-200'}`}>
-                  <label className="flex items-center gap-2 font-bold cursor-pointer flex-1">
-                    <input type="checkbox" checked={checked} onChange={() => toggleRoleScreen(scr)} />
-                    <span>{LOCAL_SCREEN_LABELS[scr] || scr}</span>
-                  </label>
-                  {checked && (
-                    <button type="button" onClick={() => setRoleDefault(scr)} className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer ${isDef ? 'bg-[#7a1c24] text-white' : 'bg-white border text-gray-600'}`}>
-                      {isDef ? 'الافتراضية ⭐' : 'تعيين افتراضية'}
-                    </button>
-                  )}
-                </div>
+                <button key={r.key} type="button"
+                  onClick={() => { if (roleDirty && !window.confirm('عندك تعديلات لم تُحفظ على الدور الحالي. تتجاهلها وتنتقل؟')) return; setSelectedRole(r.key); }}
+                  className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
+                  style={on ? SELBG : undefined}>
+                  <span className="w-10 h-10 flex items-center justify-center text-lg shrink-0" style={TILE}>{icon}</span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-xs leading-tight">{text}</strong>
+                    <span className={`block text-[10px] font-bold ${on ? 'text-white/80' : 'text-gray-500'}`}>{cnt} شخص • {custom ? 'معدَّل' : 'افتراضي'}</span>
+                  </span>
+                </button>
               );
             })}
           </div>
-          <button type="button" disabled={saving} onClick={saveRoleScreens} className="px-6 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer">
-            <Save size={15} /> {saving ? 'جاري الحفظ...' : 'حفظ صلاحيات الدور الأساسي'}
-          </button>
+
+          <div className="bg-white rounded-3xl border shadow-sm overflow-hidden">
+            <div className="px-4 py-3 text-white flex flex-wrap items-center gap-2 bg-linear-to-l from-[#7a1c24] to-[#a8404b]">
+              <strong className="text-sm">{ROLE_LABELS[selectedRole] || selectedRole}</strong>
+              <span className="text-[11px] opacity-85">{ROLE_NOTES[selectedRole] || ''}</span>
+              <span className="mr-auto text-[11px] px-2.5 py-1 rounded-lg bg-white/20 font-black">{roleAllowed.size} شاشة ظاهرة</span>
+            </div>
+            <div className="p-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <label className="flex items-center gap-1.5">انسخ من دور:
+                  <select value="" onChange={(e) => copyRoleFrom(e.target.value)} className="p-2 border rounded-xl bg-white">
+                    <option value="">— اختر —</option>
+                    {ROLES.filter((r) => r.key !== 'admin' && r.key !== selectedRole).map((r) => <option key={r.key} value={r.key}>{ROLE_LABELS[r.key] || r.label}</option>)}
+                  </select>
+                </label>
+                <button type="button" onClick={resetRoleToFactory} className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 cursor-pointer">↺ رجوع للإعداد الأصلي</button>
+                <span className="text-gray-400 font-normal">لا يتم الحفظ إلا بعد الضغط على «حفظ».</span>
+              </div>
+
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {LOCAL_ALL_SCREENS.map((scr) => {
+                  const checked = roleAllowed.has(scr);
+                  const isDef = roleDefault === scr;
+                  const { icon, text } = splitEmoji(LOCAL_SCREEN_LABELS[scr] || scr);
+                  return (
+                    <div key={scr} className={`p-3 rounded-2xl border-2 transition flex items-center gap-2.5 ${checked ? 'bg-[#fff7f7] border-[#7a1c24]' : 'bg-gray-50 border-gray-200'}`}>
+                      <button type="button" role="switch" aria-checked={checked} onClick={() => toggleRoleScreen(scr)}
+                        className={`relative w-11 h-6 rounded-full shrink-0 cursor-pointer transition ${checked ? 'bg-[#7a1c24]' : 'bg-gray-300'}`}>
+                        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${checked ? 'right-0.5' : 'right-[1.4rem]'}`} />
+                      </button>
+                      <span className={`w-9 h-9 flex items-center justify-center text-base shrink-0 ${checked ? '' : 'grayscale opacity-60'}`} style={TILE}>{icon}</span>
+                      <span className="flex-1 min-w-0 font-black text-xs leading-tight">{text}</span>
+                      {checked && (
+                        <button type="button" onClick={() => setRoleDefault(scr)} title="الشاشة اللي بتفتح أول ما المستخدم يدخل"
+                          className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer shrink-0 ${isDef ? 'bg-[#7a1c24] text-white' : 'bg-white border text-gray-600'}`}>
+                          {isDef ? '⭐ الرئيسية' : 'اجعلها رئيسية'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="sticky bottom-3 z-20">
+            <div className={`rounded-2xl border-2 p-3 flex flex-wrap items-center gap-2 shadow-lg ${roleDirty ? 'bg-amber-50 border-amber-400' : 'bg-white border-gray-200'}`}>
+              <span className="font-black text-xs">{roleDirty ? '⚠️ فيه تعديلات لم تُحفظ' : '✅ كل شيء محفوظ'}</span>
+              <button type="button" disabled={saving || !roleDirty} onClick={saveRoleScreens}
+                className="mr-auto px-6 py-2.5 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)' }}>
+                <Save size={15} /> {saving ? 'جاري الحفظ...' : 'حفظ صلاحيات الدور'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
+
+      {tab === 'health' && <HealthCheck users={users} roleScreens={roleScreens} roleTemplates={roleTemplates} onOpenUser={(u) => { selectUserForEdit(u); setTab('users'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} onOpenRole={(r) => { setSelectedRole(r); setTab('roles'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
 
       {/* TAB 4: التعيين الجماعي */}
       {tab === 'bulk' && (
