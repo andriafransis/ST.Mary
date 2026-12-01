@@ -104,7 +104,10 @@ const KAT_FIELDS = [
   { key: 'synaxarium', icon: '📖', label: 'السنكسار' },
   { key: 'liturgy_psalm_gospel', icon: '✝', label: 'المزمور وإنجيل القداس' }
 ];
-const MASS_PARTS = [['🌅','رفع بخور باكر'],['🕯️','صلاة الشكر'],['🙏','الأواشي'],['📜','المجمع (السنكسار)'],['📖','القراءات'],['✝','الإنجيل والمزمور'],['🍞','قانون الإيمان والصلح'],['⛪','الأنافورا (التقديس)'],['🕊️','القسمة'],['👑','التوزيع والبركة']];
+// الصلوات المشتركة: الأصل في كتاب «الصلوات المشتركة» (common_prayers) والباقي بيرجع له بالضغط
+const COMMON_PRAYERS = [['🙏', 'الصلاة الربانية'], ['📜', 'قانون الإيمان'], ['👑', 'قدوس الله'], ['🤲', 'صلاة الشكر']];
+// العنصر الثالث (اختياري) = رقم الصلاة المشتركة المربوطة
+const MASS_PARTS = [['🌅','رفع بخور باكر'],['🤲','صلاة الشكر',3],['🙏','الأواشي'],['📜','المجمع (السنكسار)'],['📖','القراءات'],['✝','الإنجيل والمزمور'],['📜','قانون الإيمان',1],['🤝','صلوات الصلح'],['⛪','الأنافورا (التقديس)'],['🕊️','القسمة'],['🙏','الصلاة الربانية',0],['👑','التوزيع والبركة']];
 const SKELETON_CARDS = {
   mass_basil: MASS_PARTS, mass_gregory: MASS_PARTS, mass_cyril: MASS_PARTS,
   euchologion_basil: MASS_PARTS, euchologion_gregory: MASS_PARTS, euchologion_cyril: MASS_PARTS,
@@ -113,9 +116,14 @@ const SKELETON_CARDS = {
   ritual_laqqan: [['💧','صلوات اللقان'],['📖','القراءات'],['🙏','الطلبات']],
   ritual_baptism: [['💧','تقديس الماء'],['🕯️','صلوات المعمودية'],['🕊️','الميرون']]
 };
-const skeletonFor = (key) => (SKELETON_CARDS[key] || []).map(([icon, title]) => ({ title, icon, html: '' }));
+const SKELETON_ALL = { ...SKELETON_CARDS, common_prayers: COMMON_PRAYERS };
+const skeletonFor = (key) => (SKELETON_ALL[key] || []).map(([icon, title, refIdx]) => ({
+  title, icon, html: '',
+  ...(refIdx !== undefined ? { ref: { group: 'common_prayers', card: `common_prayers:${refIdx}` } } : {})
+}));
 
 const DEFAULT_LITURGY_BOOKS = [
+  { key: 'common_prayers', title: '🤝 الصلوات المشتركة', category: 'كتاب الخولاجي' },
   { key: 'mass_basil', title: '⛪ القداس الباسيلي', category: 'القداس الإلهي' },
   { key: 'mass_gregory', title: '⛪ القداس الغريغوري', category: 'القداس الإلهي' },
   { key: 'mass_cyril', title: '⛪ القداس الكيرلسي', category: 'القداس الإلهي' },
@@ -201,6 +209,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   });
 
   const [selectedBookKey, setSelectedBookKey] = useState('mass_basil');
+  const [openCardHint, setOpenCardHint] = useState(null);
   const [addingBook, setAddingBook] = useState(false);
   const [newBookTitle, setNewBookTitle] = useState('');
   const [bookText, setBookText] = useState('');
@@ -1065,6 +1074,13 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
         : activeCard === 'euchologion'
           ? 'كتاب الخولاجي'
           : 'الطقوس الكنسية';
+    const goToBook = (bookKey, cardId) => {
+      const meta = effectiveBooks.find(b => b.key === bookKey);
+      if (!meta) return;
+      setActiveCard(meta.category === 'القداس الإلهي' ? 'liturgy' : meta.category === 'كتاب الخولاجي' ? 'euchologion' : 'rituals');
+      setSelectedBookKey(bookKey);
+      setOpenCardHint({ book: bookKey, card: cardId });
+    };
     const filteredBooks = effectiveBooks.filter(b => b.category === targetCategory);
     const activeBookMeta = filteredBooks.find(b => b.key === selectedBookKey) || filteredBooks[0];
 
@@ -1154,6 +1170,10 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               store={liturgyStore}
               groupKey={activeBookMeta.key}
               groupTitle={activeBookMeta.title}
+              refGroups={effectiveBooks.map(b => ({ key: b.key, title: b.title }))}
+              legacyFor={(k) => skeletonFor(k)}
+              initialOpenCard={openCardHint?.book === activeBookMeta.key ? openCardHint.card : null}
+              onGoGroup={goToBook}
               canEdit={canEdit}
               legacyCards={(() => { const l = splitCards(bookText, activeBookMeta.title, activeCard === 'liturgy' ? '⛪' : activeCard === 'euchologion' ? '📘' : '🕯️', 'b'); return l.length ? l : skeletonFor(activeBookMeta.key); })()}
             />

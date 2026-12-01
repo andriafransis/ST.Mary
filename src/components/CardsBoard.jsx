@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Plus, Trash2, ArrowUp, ArrowDown, X, ChevronRight, ChevronLeft, Save, Edit3, Eye, Image as ImageIcon } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Plus, Trash2, ArrowUp, ArrowDown, X, ChevronRight, ChevronLeft, Save, Edit3, Eye, Link2, Image as ImageIcon } from 'lucide-react';
 import { CARD_COLORS, newId } from '../lib/agpeyaCards';
 import RichTextEditor from './RichTextEditor';
 import RichText from './RichText';
@@ -11,7 +11,15 @@ const grad = (k) => { const c = CARD_COLORS[k] || CARD_COLORS.burgundy; return `
 
 // لوحة كروت عامة: كروت جواها تابات، تحرير للأدمن (إضافة/تعديل/حذف/ترتيب/لون/صورة)
 // legacyCards: [{title, icon, html}] بتتحول لكروت لو مفيش كروت محفوظة للمجموعة
-export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = [], canEdit = false, extraActions = null }) {
+// تحويل كروت تهيئة (legacy) لكروت بأرقام ثابتة عشان الروابط (ref) تفضل شغالة
+export const seedCards = (list, groupKey) => list.map((c, i) => ({
+  id: c.id && String(c.id).startsWith(`${groupKey}:`) ? c.id : `${groupKey}:${c.id || i}`,
+  title: c.title, icon: c.icon || '📖', color: 'burgundy', image: '',
+  ref: c.ref || null,
+  tabs: [{ id: `${groupKey}:${i}:t`, title: 'النص', body: c.html || '' }]
+}));
+
+export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = [], canEdit = false, extraActions = null, refGroups = [], legacyFor = null, onGoGroup = null, initialOpenCard = null }) {
   const cfg = store.useCards();
   const [manage, setManage] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -20,11 +28,25 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
   const [editCard, setEditCard] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const seeded = useMemo(() => legacyCards.map(c => ({ id: newId(), title: c.title, icon: c.icon || '📖', color: 'burgundy', image: '', tabs: [{ id: newId('t'), title: 'النص', body: c.html || '' }] })), [legacyCards]);
+  const seeded = seedCards(legacyCards, groupKey);
+  // كروت أي مجموعة (المحفوظة، أو التهيئة لو لسه متحفظتش)
+  const cardsOf = (g) => {
+    if (g === groupKey) return draft || cfg.hours?.[g] || seeded;
+    return cfg.hours?.[g] || (legacyFor ? seedCards(legacyFor(g) || [], g) : []);
+  };
+  const resolveRef = (c) => {
+    if (!c?.ref) return null;
+    return cardsOf(c.ref.group).find(x => x.id === c.ref.card) || null;
+  };
+  const effective = (c) => {
+    const t = resolveRef(c);
+    return t ? { ...c, tabs: t.tabs, image: c.image || t.image } : c;
+  };
+  const groupName = (g) => refGroups.find(x => x.key === g)?.title || g;
   const saved = cfg.hours?.[groupKey];
   const cards = draft || saved || seeded;
 
-  const startManage = () => { setDraft(JSON.parse(JSON.stringify(saved || legacyCards))); setManage(true); };
+  const startManage = () => { setDraft(JSON.parse(JSON.stringify(saved || seeded))); setManage(true); };
   const cancelManage = () => { setDraft(null); setManage(false); setEditCard(null); };
   const persist = async () => {
     setSaving(true);
@@ -35,9 +57,10 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
   };
   const move = (i, d) => setDraft(prev => { const a = [...prev]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; });
   const removeCard = (id) => { if (confirm('حذف الكارت؟')) setDraft(prev => prev.filter(c => c.id !== id)); };
-  const addCard = () => setEditCard({ isNew: true, id: newId(), title: '', icon: '🙏', color: 'burgundy', image: '', tabs: [{ id: newId('t'), title: 'النص', body: '' }] });
+  const addCard = () => setEditCard({ isNew: true, id: newId(), title: '', icon: '🙏', color: 'burgundy', image: '', ref: null, tabs: [{ id: newId('t'), title: 'النص', body: '' }] });
   const commitCard = () => {
     if (!editCard.title.trim()) return alert('اكتب عنوان الكارت.');
+    if (editCard.ref?.group && !editCard.ref.card) return alert('اختر الصلاة المربوطة، أو اختر «بدون ربط».');
     const { isNew, ...c } = editCard;
     setDraft(prev => (prev.some(x => x.id === c.id) ? prev.map(x => (x.id === c.id ? c : x)) : [...prev, c]));
     setEditCard(null);
@@ -51,7 +74,10 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
   };
 
   const openIdx = viewCard ? cards.findIndex(c => c.id === viewCard) : -1;
-  const open = openIdx >= 0 ? cards[openIdx] : null;
+  const openRaw = openIdx >= 0 ? cards[openIdx] : null;
+  const open = openRaw ? effective(openRaw) : null;
+  const openTarget = openRaw ? resolveRef(openRaw) : null;
+  useEffect(() => { if (initialOpenCard) { setViewCard(initialOpenCard); setViewTab(0); } }, [initialOpenCard]);
   const go = (d) => { const n = cards[openIdx + d]; if (n) { setViewCard(n.id); setViewTab(0); } };
 
   return (
@@ -86,7 +112,9 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
                 <div className="p-3.5 space-y-2">
                   <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow">{c.icon}</span>
                   <strong className="block text-sm md:text-base text-gray-900 leading-tight">{c.title}</strong>
-                  <span className="inline-flex px-2 py-0.5 rounded-lg text-[10px] font-black text-white" style={{ background: grad(c.color) }}>{c.tabs.length} {c.tabs.length > 1 ? 'تابات' : 'تاب'}</span>
+                  {c.ref
+                    ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-100 text-amber-900"><Link2 size={10} /> مشتركة</span>
+                    : <span className="inline-flex px-2 py-0.5 rounded-lg text-[10px] font-black text-white" style={{ background: grad(c.color) }}>{c.tabs.length} {c.tabs.length > 1 ? 'تابات' : 'تاب'}</span>}
                 </div>
               </button>
               {manage && (
@@ -119,6 +147,16 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
               </div>
               <button type="button" onClick={() => setViewCard(null)} className="relative p-2 bg-white/20 hover:bg-white/30 rounded-xl cursor-pointer"><X size={18} /></button>
             </div>
+            {openRaw?.ref && (
+              <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center gap-2 text-xs font-black text-amber-950">
+                <Link2 size={14} />
+                {openTarget ? <span>صلاة مشتركة — الأصل في: {groupName(openRaw.ref.group)} ← {openTarget.title}</span> : <span className="text-red-700">⚠️ الأصل المربوط غير موجود (اتحذف أو اتغيّر).</span>}
+                {openTarget && onGoGroup && (
+                  <button type="button" onClick={() => { setViewCard(null); onGoGroup(openRaw.ref.group, openRaw.ref.card); }}
+                    className="mr-auto px-3 py-1.5 rounded-lg bg-[#7a1c24] text-white cursor-pointer">↗ افتح الأصل</button>
+                )}
+              </div>
+            )}
             {open.tabs.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto p-2.5 bg-gray-50 border-b">
                 {open.tabs.map((t, ti) => (
@@ -166,6 +204,30 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
               {editCard.image && <div className="h-24 rounded-2xl bg-cover bg-center border" style={{ backgroundImage: `url(${editCard.image})` }} />}
             </div>
 
+            {refGroups.length > 0 && (
+              <div className="p-3 rounded-2xl border border-amber-200 bg-amber-50/60 space-y-2">
+                <strong className="text-sm text-amber-950 flex items-center gap-1"><Link2 size={14} /> ربط بصلاة مشتركة (اختياري)</strong>
+                <p className="text-[11px] text-amber-900 font-bold">لو ربطته، الكارت ده هيعرض نص الأصل ويتحدّث لوحده لما الأصل يتعدّل، وبالضغط على «افتح الأصل» يرجعك للأصل.</p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <select className="p-2 border rounded-xl bg-white" value={editCard.ref?.group || ''}
+                    onChange={e => setEditCard({ ...editCard, ref: e.target.value ? { group: e.target.value, card: '' } : null })}>
+                    <option value="">— بدون ربط (كارت مستقل) —</option>
+                    {refGroups.map(g => <option key={g.key} value={g.key}>{g.title}</option>)}
+                  </select>
+                  {editCard.ref?.group && (
+                    <select className="p-2 border rounded-xl bg-white" value={editCard.ref.card || ''}
+                      onChange={e => setEditCard({ ...editCard, ref: { ...editCard.ref, card: e.target.value } })}>
+                      <option value="">— اختر الصلاة —</option>
+                      {cardsOf(editCard.ref.group).filter(x => x.id !== editCard.id).map(x => <option key={x.id} value={x.id}>{x.title}</option>)}
+                    </select>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {editCard.ref?.group && editCard.ref?.card ? (
+              <p className="text-xs text-gray-500 font-bold p-3 bg-gray-50 rounded-2xl border">النص بيتاخد من الأصل المربوط — مفيش نص يتكتب هنا.</p>
+            ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between"><strong className="text-sm text-[#7a1c24]">التابات داخل الكارت</strong>
                 <button type="button" onClick={() => setEditCard({ ...editCard, tabs: [...editCard.tabs, { id: newId('t'), title: `تاب ${editCard.tabs.length + 1}`, body: '' }] })} className="px-3 py-1.5 bg-[#f9ecee] text-[#7a1c24] rounded-xl font-black cursor-pointer">+ تاب</button></div>
@@ -179,6 +241,7 @@ export default function CardsBoard({ store, groupKey, groupTitle, legacyCards = 
                 </div>
               ))}
             </div>
+            )}
             <div className="flex gap-2 pt-2 border-t">
               <button type="button" onClick={commitCard} className="flex-1 py-3 bg-[#7a1c24] text-white rounded-xl font-black cursor-pointer">تثبيت الكارت</button>
               <button type="button" onClick={() => setEditCard(null)} className="px-5 py-3 bg-gray-100 rounded-xl font-black cursor-pointer">إلغاء</button>

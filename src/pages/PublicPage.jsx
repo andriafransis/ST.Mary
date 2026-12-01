@@ -1300,7 +1300,6 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
         <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-8 md:pt-12 pb-10 md:pb-32 flex flex-col items-center">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-7 md:mb-9">
@@ -1318,6 +1317,7 @@ export default function PublicPage({
               </div>
             </div>
           )}
+          <div className="w-full max-w-md -mt-2 mb-6"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
           <div className="space-y-5 text-center w-full">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-amber-300/30 text-amber-200 text-xs font-black">
               <Sparkles size={13} /> {churchTagline}

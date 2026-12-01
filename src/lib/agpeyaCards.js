@@ -28,6 +28,8 @@ export const sanitizeCards = (raw) => {
       icon: String(c?.icon || '🙏').slice(0, 8),
       color: CARD_COLORS[c?.color] ? c.color : 'burgundy',
       image: typeof c?.image === 'string' ? c.image.slice(0, 600000) : '',
+      // ref: كارت مشترك — بيعرض محتوى كارت تاني (الأصل) ويتحدّث لما الأصل يتعدّل
+      ref: c?.ref?.group && c?.ref?.card ? { group: String(c.ref.group).slice(0, 60), card: String(c.ref.card).slice(0, 80) } : null,
       tabs: (Array.isArray(c?.tabs) && c.tabs.length ? c.tabs : [{ title: 'النص', body: '' }]).map((t) => ({
         id: String(t?.id || newId('t')), title: String(t?.title || 'النص').slice(0, 40), body: String(t?.body || '')
       }))
@@ -78,7 +80,7 @@ export function createCardStore(KIND) {
   return { load, saveGroup, useCards };
 }
 
-const agpeyaStore = createCardStore('agpeya_cards');
+export const agpeyaStore = createCardStore('agpeya_cards');
 export const loadAgpeyaCards = agpeyaStore.load;
 export const saveHourCards = agpeyaStore.saveGroup;
 export const useAgpeyaCards = agpeyaStore.useCards;
