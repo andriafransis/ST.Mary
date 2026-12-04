@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Phone, MessageCircle, CheckCircle2, PhoneOff, StickyNote, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -74,8 +75,14 @@ export default function FollowUpBoard({ members, needsIds, getInsights, getPhone
 
   const TABS = [['todo', `لسه ما اتفقدوش (${counts.todo})`], ['done', `تم افتقادهم (${counts.done})`], ['no_answer', `لا رد (${counts.no_answer})`], ['all', `الكل (${base.length})`]];
 
-  return (
-    <div className="fixed inset-0 z-60 bg-[#f5f3ee] text-gray-900 overflow-y-auto" dir="rtl">
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  return createPortal(
+    <div className="fixed inset-0 z-[400] bg-[#f5f3ee] text-gray-900 overflow-y-auto" dir="rtl">
       <div className="sticky top-0 z-10 text-white p-3 flex items-center gap-3 bg-linear-to-l from-[#7a1c24] to-[#a8404b] shadow">
         <button type="button" onClick={onClose} className="p-2 bg-white/20 hover:bg-white/30 rounded-xl cursor-pointer"><ArrowRight size={18} /></button>
         <div className="min-w-0 flex-1">
@@ -156,6 +163,7 @@ export default function FollowUpBoard({ members, needsIds, getInsights, getPhone
           );
         })}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
