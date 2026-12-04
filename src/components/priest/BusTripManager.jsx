@@ -590,11 +590,11 @@ tfoot td { background:#f3f4f6; font-weight:900; }`);
           </div>
 
           <div className="bg-white p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1 sm:min-w-[220px]">
               <label className="text-sm font-black text-slate-800 whitespace-nowrap">اسم الأتوبيس:</label>
               <input
                 type="text"
-                className="flex-1 p-2 px-3 border rounded-xl text-sm font-bold bg-slate-50 focus:bg-white"
+                className="flex-1 min-w-[150px] p-2 px-3 border rounded-xl text-sm font-bold bg-slate-50 focus:bg-white"
                 value={activeBus.name}
                 onChange={e => {
                   const updated = buses.map((b, i) => (i === activeIdx ? { ...b, name: e.target.value } : b));
