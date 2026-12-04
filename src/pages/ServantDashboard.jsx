@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { resolveParents } from '../utils/familyParents';
 import ParentMatchSuggest from '../components/ParentMatchSuggest';
 import MyServiceLinks from '../components/MyServiceLinks';
 import {
@@ -2427,8 +2428,16 @@ export default function ServantDashboard({
 
                           <div className="text-gray-600 space-y-1 text-[11px]">
                             <p className="flex flex-wrap gap-x-3 gap-y-1">
-                              <span>👨‍👦 الأب: <strong className="text-gray-800">{m.father_full_name || '—'}</strong> (📞 {m.father_phone || '—'})</span>
-                              <span>👩‍👦 الأم: <strong className="text-gray-800">{m.mother_full_name || '—'}</strong> (📞 {m.mother_phone || '—'})</span>
+                              {(() => {
+                                const pr = resolveParents(m, users);
+                                const tag = (x) => (x?.linked ? <span className="mr-1 px-1 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[9px]">حساب مربوط ✓</span> : null);
+                                return (
+                                  <>
+                                    <span>👨‍👦 الأب: <strong className="text-gray-800">{pr.father?.name || '—'}</strong>{tag(pr.father)} (📞 {pr.father?.phone || '—'})</span>
+                                    <span>👩‍👦 الأم: <strong className="text-gray-800">{pr.mother?.name || '—'}</strong>{tag(pr.mother)} (📞 {pr.mother?.phone || '—'})</span>
+                                  </>
+                                );
+                              })()}
                             </p>
                             <p className="text-gray-500 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <span className="inline-flex items-center gap-1"><Phone size={11} /> {m.phone || 'غير مسجل'}</span>
