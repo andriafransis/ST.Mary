@@ -1300,11 +1300,11 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-6 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-center w-full">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-6 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-evenly w-full">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-4 md:mb-9">
               <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />
-              <div className={`relative ${maryShape.id === 'circle' ? 'w-48 h-48 md:w-72 md:h-72' : 'w-44 h-56 md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
+              <div className={`relative ${maryShape.id === 'circle' ? 'max-md:w-[min(31dvh,15rem)] max-md:h-[min(31dvh,15rem)] md:w-72 md:h-72' : 'max-md:w-[min(25dvh,12rem)] max-md:h-[min(32dvh,15.5rem)] md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
                 {activeMaryUrl ? (
                   <img src={activeMaryUrl} alt="السيدة العذراء مريم" className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
                 ) : (
