@@ -1283,7 +1283,7 @@ export default function PublicPage({
       )}
 
       {/* ───── الواجهة الرئيسية (Hero) ───── */}
-      <header id="top" className={`relative overflow-hidden pp-hdr bg-linear-to-br ${theme.headerBg} text-white`}>
+      <header id="top" className={`relative overflow-hidden pp-hdr bg-linear-to-br ${theme.headerBg} text-white ${!isLoggedIn ? 'max-md:min-h-[calc(100dvh-4.5rem)] max-md:flex max-md:flex-col' : ''}`}>
         <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: CROSS_PATTERN, backgroundSize: '72px' }} />
         <div aria-hidden className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-300/10 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 right-10 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
@@ -1300,11 +1300,11 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-3 md:pt-12 pb-8 md:pb-32 flex flex-col items-center">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-6 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-center w-full">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-4 md:mb-9">
               <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />
-              <div className={`relative ${maryShape.id === 'circle' ? 'w-40 h-40 md:w-72 md:h-72' : 'w-40 h-52 md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
+              <div className={`relative ${maryShape.id === 'circle' ? 'w-48 h-48 md:w-72 md:h-72' : 'w-44 h-56 md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
                 {activeMaryUrl ? (
                   <img src={activeMaryUrl} alt="السيدة العذراء مريم" className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
                 ) : (
