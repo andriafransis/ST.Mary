@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { resolveParents } from '../utils/familyParents';
+import { cleanAddress } from '../utils/address';
 import ParentMatchSuggest from '../components/ParentMatchSuggest';
 import MyServiceLinks from '../components/MyServiceLinks';
 import {
@@ -2416,32 +2417,35 @@ export default function ServantDashboard({
                             )}
                           </div>
 
-                          <div className="bg-blue-50/70 border border-blue-200 px-2.5 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <span className="font-black text-blue-950">
-                              👤 {guardian.relationLabel}: <strong className="text-[#7a1c24]">{guardian.name}</strong>
-                              {guardian.isLinkedAccount && (
-                                <span className="mr-1.5 px-1.5 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[9px]">حساب مربوط ✓</span>
-                              )}
-                            </span>
-                            {guardian.phone && <span className="text-blue-900 font-bold">📞 {guardian.phone}</span>}
-                          </div>
+                          {(() => {
+                            const pr = resolveParents(m, users);
+                            const rows = [['الأب', pr.father], ['الأم', pr.mother]].filter(([, x]) => x && (x.name || x.phone));
+                            if (rows.length === 0) {
+                              return (
+                                <div className="bg-blue-50/70 border border-blue-200 px-2.5 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-black text-blue-950">👤 {guardian.relationLabel}: <strong className="text-[#7a1c24]">{guardian.name}</strong></span>
+                                  {guardian.phone && <span className="text-blue-900 font-bold">📞 {guardian.phone}</span>}
+                                </div>
+                              );
+                            }
+                            return (
+                              <div className="bg-blue-50/70 border border-blue-200 px-2.5 py-1.5 rounded-xl space-y-1 text-[11px]">
+                                {rows.map(([rel, x]) => (
+                                  <div key={rel} className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-black text-blue-950">👤 ولي الأمر ({rel}): <strong className="text-[#7a1c24]">{x.name || '—'}</strong>
+                                      {x.linked && <span className="mr-1.5 px-1.5 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[9px]">حساب مربوط ✓</span>}
+                                    </span>
+                                    {x.phone && <span className="text-blue-900 font-bold">📞 {x.phone}</span>}
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()}
 
                           <div className="text-gray-600 space-y-1 text-[11px]">
-                            <p className="flex flex-wrap gap-x-3 gap-y-1">
-                              {(() => {
-                                const pr = resolveParents(m, users);
-                                const tag = (x) => (x?.linked ? <span className="mr-1 px-1 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[9px]">حساب مربوط ✓</span> : null);
-                                return (
-                                  <>
-                                    <span>👨‍👦 الأب: <strong className="text-gray-800">{pr.father?.name || '—'}</strong>{tag(pr.father)} (📞 {pr.father?.phone || '—'})</span>
-                                    <span>👩‍👦 الأم: <strong className="text-gray-800">{pr.mother?.name || '—'}</strong>{tag(pr.mother)} (📞 {pr.mother?.phone || '—'})</span>
-                                  </>
-                                );
-                              })()}
-                            </p>
                             <p className="text-gray-500 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <span className="inline-flex items-center gap-1"><Phone size={11} /> {m.phone || 'غير مسجل'}</span>
-                              <span className="inline-flex items-center gap-1"><MapPin size={11} /> {m.address || 'بدون عنوان'}</span>
+                              <span className="inline-flex items-center gap-1"><MapPin size={11} /> {cleanAddress(m.address) || 'بدون عنوان'}</span>
                             </p>
                           </div>
                         </div>

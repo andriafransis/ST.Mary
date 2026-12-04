@@ -159,7 +159,7 @@ function composeFullAddress({ streetName, sector, buildingNo, floorNo, apartment
 
   const structured = pieces.join(' - ');
   // نشيل أي أقواس عنوان مفصّل اتضافت في حفظ سابق (عشان العنوان ما يتكررش كل مرة)
-  const base = manual.replace(/\s*\([^()]*منطقة[^()]*\)/g, '').trim();
+  const base = manual.replace(/\s*\(\s*منطقة[\s\S]*$/, '').trim();
   if (!base) return structured;
   if (!structured) return base;
   return `${base} (${structured})`;
