@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { resolveParents } from '../utils/familyParents';
+import FollowUpBoard from '../components/FollowUpBoard';
 import { cleanAddress } from '../utils/address';
 import ParentMatchSuggest from '../components/ParentMatchSuggest';
 import MyServiceLinks from '../components/MyServiceLinks';
@@ -721,6 +722,8 @@ export default function ServantDashboard({
     reason: ''
   });
 
+  const [peopleSheet, setPeopleSheet] = useState(null); // 'all' | 'followup'
+  const [peopleQuery, setPeopleQuery] = useState('');
   const [rewardModal, setRewardModal] = useState({
     open: false,
     member: null,
@@ -1600,14 +1603,26 @@ export default function ServantDashboard({
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            <span className="app-chip">👥 المخدومين <b>{scopeMembers.length}</b></span>
-            <span className="app-chip">📞 يحتاجون افتقاد <b>{Array.isArray(followUpMembers) ? followUpMembers.length : 0}</b></span>
-            <span className="app-chip">⏱ فترة السماح <b>{graceMinutes}</b> د</span>
+            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('all'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">👥 المخدومين <b>{scopeMembers.length}</b> ◂</button>
+            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('followup'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">📞 يحتاجون افتقاد <b>{Array.isArray(followUpMembers) ? followUpMembers.length : 0}</b> ◂</button>
           </div>
           <p className="text-xs text-white/85 mt-1">
-            متابعة الحضور، الانصراف المبكر، فترة السماح ({graceMinutes} د)، الملاحظات، والافتقاد • المخدومين: <strong>{scopeMembers.length}</strong>
+            متابعة الحضور، الانصراف المبكر، الملاحظات، والافتقاد • المخدومين: <strong>{scopeMembers.length}</strong>
           </p>
         </div>
+
+        {peopleSheet && (
+          <FollowUpBoard
+            members={scopeMembers}
+            needsIds={followUpMembers.map(m => m.id)}
+            getInsights={getMemberInsights}
+            getPhone={(m) => m.phone || resolveGuardianInfo(m).phone || m.father_phone || m.mother_phone}
+            servant={servant}
+            scopeLabel={selectedScope}
+            initialSource={peopleSheet === 'all' ? 'all' : 'needs'}
+            onClose={() => setPeopleSheet(null)}
+          />
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <BellNotificationsPanel

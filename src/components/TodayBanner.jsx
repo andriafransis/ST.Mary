@@ -4,6 +4,7 @@ import { eventsOn, KIND_STYLE, copticLabel } from '../lib/copticCalendar';
 export default function TodayBanner({ compact = false }) {
   const now = new Date();
   const evs = eventsOn(now);
+  const greg = now.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
   const fasting = evs.some((e) => e.kind === 'fast' || e.kind === 'weekly');
   const top = evs.find((e) => e.kind === 'major') || evs.find((e) => e.kind === 'feast') || evs.find((e) => e.kind === 'season');
   const upcoming = [];
@@ -17,8 +18,10 @@ export default function TodayBanner({ compact = false }) {
       <div className={`flex flex-wrap items-center gap-2 text-xs ${compact ? 'justify-center text-center' : ''}`}>
         <span className="w-9 h-9 flex items-center justify-center text-lg shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{fasting ? '🌿' : '🍽️'}</span>
         <div className="min-w-0">
-          <div className="text-sm font-black">{fasting ? 'يوم صيام' : 'يوم إفطار'} — {copticLabel(now)}</div>
-          <div className="opacity-90">{top ? `${KIND_STYLE[top.kind].icon} ${top.name}` : evs.length ? evs.map((e) => e.name).join(' • ') : 'لا مناسبة خاصة اليوم'}</div>
+          <div className="text-sm font-black leading-relaxed">
+            <span>{greg} م — {copticLabel(now)} قبطي</span>
+            <span className="opacity-90 font-bold"> • {top ? `${KIND_STYLE[top.kind].icon} ${top.name}` : evs.length ? evs.map((e) => e.name).join(' • ') : 'لا مناسبة خاصة اليوم'}</span>
+          </div>
         </div>
         {upcoming.length > 0 && (
           <div className={`text-[11px] opacity-90 ${compact ? 'w-full text-center' : 'mr-auto text-left'}`}>
