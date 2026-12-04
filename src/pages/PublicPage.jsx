@@ -1283,7 +1283,7 @@ export default function PublicPage({
       )}
 
       {/* ───── الواجهة الرئيسية (Hero) ───── */}
-      <header id="top" className={`relative overflow-hidden pp-hdr bg-linear-to-br ${theme.headerBg} text-white ${!isLoggedIn ? 'max-md:min-h-[calc(100dvh-4.5rem)] max-md:flex max-md:flex-col' : ''}`}>
+      <header id="top" className={`relative overflow-hidden pp-hdr bg-linear-to-br ${theme.headerBg} text-white ${!isLoggedIn ? 'max-md:min-h-[calc(100dvh-3.5rem)] max-md:flex max-md:flex-col' : ''}`}>
         <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: CROSS_PATTERN, backgroundSize: '72px' }} />
         <div aria-hidden className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-300/10 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 right-10 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
