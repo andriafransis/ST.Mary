@@ -1300,11 +1300,11 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-8 md:pt-12 pb-10 md:pb-32 flex flex-col items-center">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-3 md:pt-12 pb-8 md:pb-32 flex flex-col items-center">
           {theme.show_mary !== false && (
-            <div className="relative pp-float mb-7 md:mb-9">
+            <div className="relative pp-float mb-4 md:mb-9">
               <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />
-              <div className={`relative ${maryShape.id === 'circle' ? 'w-60 h-60 md:w-72 md:h-72' : 'w-56 h-72 md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
+              <div className={`relative ${maryShape.id === 'circle' ? 'w-40 h-40 md:w-72 md:h-72' : 'w-40 h-52 md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
                 {activeMaryUrl ? (
                   <img src={activeMaryUrl} alt="السيدة العذراء مريم" className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
                 ) : (
@@ -1317,8 +1317,8 @@ export default function PublicPage({
               </div>
             </div>
           )}
-          <div className="w-full max-w-md -mt-2 mb-6"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
-          <div className="space-y-5 text-center w-full">
+          <div className="w-full max-w-md mb-3 md:mb-6"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
+          <div className="space-y-2.5 md:space-y-5 text-center w-full">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-amber-300/30 text-amber-200 text-xs font-black">
               <Sparkles size={13} /> {churchTagline}
             </div>
@@ -1326,12 +1326,12 @@ export default function PublicPage({
               <div className="space-y-3"><div className="pp-skel h-10 w-3/4 rounded-xl opacity-30" /><div className="pp-skel h-5 w-1/2 rounded-lg opacity-30" /></div>
             ) : (
               <>
-                <h1 className="text-3xl md:text-5xl font-black leading-[1.25] text-white drop-shadow">{churchTitle}</h1>
-                <p className="text-sm md:text-lg text-white/85 leading-8 max-w-2xl mx-auto">{churchSubtitle}</p>
+                <h1 className="text-2xl md:text-5xl font-black leading-[1.25] text-white drop-shadow">{churchTitle}</h1>
+                <p className="text-xs md:text-lg text-white/85 leading-6 md:leading-8 max-w-2xl mx-auto">{churchSubtitle}</p>
               </>
             )}
 
-            <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+            <div className="flex flex-wrap justify-center gap-2.5 md:pt-1">
               {featuredLive ? (
                 <button type="button" onClick={() => setVideoItem(featuredLive)} className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-sm inline-flex items-center gap-2 shadow-lg cursor-pointer transition">
                   <Radio size={17} className="animate-pulse" /> شاهد البث المباشر
@@ -1340,7 +1340,7 @@ export default function PublicPage({
             </div>
 
             {!isLoggedIn && (
-              <div className="md:hidden flex flex-col gap-2.5 w-full max-w-xs mx-auto">
+              <div className="md:hidden flex flex-col gap-2 w-full max-w-xs mx-auto">
                 <button type="button" onClick={openRegister} className="w-full px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer">
                   <UserPlus size={16} /> تسجيل حساب
                 </button>

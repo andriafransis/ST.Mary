@@ -868,7 +868,12 @@ function AppInner() {
 
   useEffect(() => {
     if (!currentUser?.id) return undefined;
-    try { window.history.replaceState({ churchApp: true, root: true }, ''); } catch { /* ignore */ }
+    try {
+      // مدخل أساسي + مدخل للشاشة الحالية: ضمان إن فيه دايمًا "صفحة قبلها" فالرجوع مايقفلش التطبيق
+      window.history.replaceState({ churchApp: true, root: true }, '');
+      const b = backStateRef.current;
+      window.history.pushState({ churchApp: true, key: `${b.activeScreen}|${b.extraScreen}`, scr: b.activeScreen, extra: b.extraScreen }, '');
+    } catch { /* ignore */ }
     const onPop = (e) => {
       const st = e.state;
       const cur = backStateRef.current;
