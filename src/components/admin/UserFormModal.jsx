@@ -50,7 +50,7 @@ function buildUsernameSuggestions(baseRaw = '') {
   ];
 }
 
-import { submitJoinRequest, usernameInPendingRequests } from '../../lib/joinRequests';
+import { submitJoinRequest, usernameInPendingRequests, phoneAlreadyRegistered, PHONE_TAKEN_MSG } from '../../lib/joinRequests';
 
 async function checkUsernameDuplicateInDb(rawUsername, excludeId = null) {
   const clean = sanitizeUsernameValue(rawUsername).trim();
@@ -730,6 +730,10 @@ export default function UserFormModal({
     const builtPayload = await buildStandardPayload(true);
     if (!(builtPayload.address || '').trim()) {
       return setVisitorStatus({ type: 'error', msg: 'يرجى كتابة العنوان التفصيلي.' });
+    }
+
+    if (await phoneAlreadyRegistered(formData.phone)) {
+      return setVisitorStatus({ type: 'error', msg: PHONE_TAKEN_MSG });
     }
 
     setSubmittingVisitor(true);

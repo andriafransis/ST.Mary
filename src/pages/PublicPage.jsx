@@ -427,8 +427,8 @@ export default function PublicPage({
   const customCategories = useMemo(() => items.filter(i => i.kind === 'category_def'), [items]);
 
   const visibleItems = useMemo(
-    () => items.filter(i => !SYSTEM_KINDS.includes(i.kind) && !looksLikeSystemJson(i) && isItemLive(i, { isEditor: adminOn })),
-    [items, adminOn]
+    () => items.filter(i => !SYSTEM_KINDS.includes(i.kind) && !looksLikeSystemJson(i) && isItemLive(i, { isEditor: adminOn, now })),
+    [items, adminOn, now]
   );
   const ofKind = useCallback((k) => sortContent(visibleItems.filter(i => i.kind === k)), [visibleItems]);
 

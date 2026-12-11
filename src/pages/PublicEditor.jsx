@@ -53,7 +53,8 @@ const STATUS_STYLE = {
   live: { label: 'منشور', cls: 'bg-emerald-100 text-emerald-900' },
   featured: { label: '⭐ مميز', cls: 'bg-amber-300 text-[#4a0e13]' },
   draft: { label: 'مسودة', cls: 'bg-gray-800 text-white' },
-  expired: { label: 'منتهي', cls: 'bg-red-100 text-red-800' }
+  expired: { label: 'منتهي', cls: 'bg-red-100 text-red-800' },
+  scheduled: { label: '⏰ مجدول', cls: 'bg-sky-100 text-sky-900' }
 };
 
 const TABS = [

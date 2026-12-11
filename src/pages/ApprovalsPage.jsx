@@ -151,7 +151,8 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
 
   const reqUsers = joinRequests.map(requestToUser);
   const pendingUsers = [...users.filter(u => u.status === 'pending'), ...reqUsers.filter(u => u.status === 'pending')];
-  const recentUsers = [...users.filter(u => u.status === 'rejected'), ...reqUsers.filter(u => u.status === 'rejected')].slice(0, 10);
+  const recentUsers = [...users.filter(u => u.status === 'rejected'), ...reqUsers.filter(u => u.status === 'rejected')];
+  const reasonOf = (u) => u.rejection_reason || u.permissions?.rejection_reason || u.payload?.rejection_reason || '';
   const fltOf = (u) => {
     const r = u.requested_role || u.role;
     if (r === 'parent' || u.permissions?.also_parent) return 'parent';
@@ -261,7 +262,28 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
     });
   };
 
+  // حذف نهائي لطلب مرفوض (بيحرر اسم المستخدم والرقم)
+  const purgeRejected = async (list) => {
+    const arr = Array.isArray(list) ? list : [list];
+    if (!arr.length) return;
+    if (!window.confirm(arr.length === 1 ? 'حذف الطلب المرفوض ده نهائيًا؟' : `حذف ${arr.length} طلب مرفوض نهائيًا؟`)) return;
+    for (const u of arr) {
+      const r = u._req
+        ? await supabase.from('join_requests').delete().eq('id', u.id).eq('status', 'rejected')
+        : await supabase.from('church_users').delete().eq('id', u.id).eq('status', 'rejected');
+      if (r.error) { alert('تعذر الحذف: ' + r.error.message); break; }
+    }
+    if (onRefresh) await onRefresh();
+  };
+
   const handleDecision = async (user, decision) => {
+    let rejectReason = '';
+    if (decision === 'rejected') {
+      const r = window.prompt(`سبب رفض (${user.full_name || user.username}) — هيظهر في قائمة المرفوضين:`, '');
+      if (r === null) return; // إلغاء
+      rejectReason = r.trim();
+      if (!rejectReason) { alert('اكتب سبب الرفض الأول.'); return; }
+    }
     setBusyId(user.id);
     try {
       const assignedRole = roleOverrides[user.id] || user.requested_role || user.role || 'member';
@@ -358,9 +380,13 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
       let error = null;
       if (user._req) {
         if (decision === 'rejected') {
-          ({ error } = await supabase.from('join_requests').update({ status: 'rejected' }).eq('id', user.id));
+          ({ error } = await supabase.from('join_requests')
+            .update({ status: 'rejected', rejection_reason: rejectReason, rejected_at: new Date().toISOString() }).eq('id', user.id));
+          if (error && /rejection_reason|rejected_at/i.test(error.message || '')) {
+            ({ error } = await supabase.from('join_requests').update({ status: 'rejected', payload: { ...(user.payload || {}), rejection_reason: rejectReason } }).eq('id', user.id));
+          }
         } else {
-          const { id: _rid, _req, created_at: _c, ...base } = user;
+          const { id: _rid, _req, created_at: _c, rejection_reason: _rr, rejected_at: _ra, ...base } = user;
           const body = { ...base, ...updatePayload, status: 'approved' };
           let ins = { error: null, data: null };
           for (let i = 0; i < 12; i++) {
@@ -376,6 +402,9 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
           }
         }
       } else {
+        if (decision === 'rejected') {
+          updatePayload.permissions = { ...(updatePayload.permissions || {}), rejection_reason: rejectReason, rejected_at: new Date().toISOString() };
+        }
         ({ error } = await supabase.from('church_users').update(updatePayload).eq('id', user.id));
       }
 
@@ -428,7 +457,7 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
           <div className="flex justify-between items-start gap-2">
             <div>
               <strong className="text-sm text-emerald-950 block">
-                ✅ تم قبول ({approvedWelcomeBanner.user.full_name}) وإرسال إشعار الترحيب ببيانات الدخول!
+                ✅ تم قبول ({approvedWelcomeBanner.user.full_name}){approvedWelcomeBanner.user.member_no ? ` — رقم العضوية #${approvedWelcomeBanner.user.member_no}` : ''} وإرسال إشعار الترحيب ببيانات الدخول!
               </strong>
               <p className="text-xs text-emerald-900 mt-1 whitespace-pre-line font-bold bg-white/80 p-3 rounded-2xl border border-emerald-200">
                 {approvedWelcomeBanner.text}
@@ -796,17 +825,40 @@ export default function ApprovalsPage({ users = [], joinRequests = [], services 
 
       {recentUsers.length > 0 && (
         <div className="bg-white p-4 rounded-3xl border space-y-2">
-          <strong className="text-xs text-gray-600 block">الطلبات المرفوضة مؤخراً:</strong>
+          <div className="flex justify-between items-center gap-2">
+            <strong className="text-xs text-gray-600 block">الطلبات المرفوضة ({recentUsers.length}):</strong>
+            <button
+              type="button"
+              onClick={() => purgeRejected(recentUsers)}
+              className="px-3 py-1 bg-red-600 text-white rounded-lg font-bold text-[11px] cursor-pointer"
+            >
+              🗑️ حذف كل المرفوضين نهائيًا
+            </button>
+          </div>
           {recentUsers.map(u => (
-            <div key={u.id} className="p-2.5 bg-gray-50 rounded-xl border flex justify-between items-center text-xs">
-              <span>{u.full_name} (@{u.username})</span>
-              <button
-                type="button"
-                onClick={() => handleDecision(u, 'approved')}
-                className="px-3 py-1 bg-green-600 text-white rounded-lg font-bold cursor-pointer"
-              >
-                إعادة قبول
-              </button>
+            <div key={u.id} className="p-2.5 bg-gray-50 rounded-xl border space-y-1.5 text-xs">
+              <div className="flex justify-between items-center gap-2 flex-wrap">
+                <span className="font-bold">{u.full_name} (@{u.username}){u.phone ? ` • 📞 ${u.phone}` : ''}</span>
+                <span className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDecision(u, 'approved')}
+                    className="px-3 py-1 bg-green-600 text-white rounded-lg font-bold cursor-pointer"
+                  >
+                    إعادة قبول
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => purgeRejected(u)}
+                    className="px-3 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg font-bold cursor-pointer"
+                  >
+                    🗑️ حذف نهائي
+                  </button>
+                </span>
+              </div>
+              <div className="text-[11px] text-red-800 bg-red-50 border border-red-100 rounded-lg px-2 py-1">
+                سبب الرفض: {reasonOf(u) || 'لم يُذكر سبب'}
+              </div>
             </div>
           ))}
         </div>

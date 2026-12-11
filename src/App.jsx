@@ -43,7 +43,7 @@ import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, 
 import { MOBILE_NAV_META } from './lib/mobileNav';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useCardStyle } from './lib/cardStyle';
-import { submitJoinRequest, findPendingRequest, usernameInPendingRequests } from './lib/joinRequests';
+import { submitJoinRequest, findPendingRequest, usernameInPendingRequests, phoneAlreadyRegistered, PHONE_TAKEN_MSG } from './lib/joinRequests';
 import { enqueue, flushQueue, isNetworkError, pendingCount as queuedCount } from './lib/offlineQueue';
 import { useMobileNavConfig } from './lib/mobileNavConfig';
 
@@ -1065,6 +1065,10 @@ function AppInner() {
     });
     if (await isUsernameTaken(payload.username)) {
       setLoginError(USERNAME_TAKEN_MSG);
+      return false;
+    }
+    if (await phoneAlreadyRegistered(payload.phone)) {
+      setLoginError(PHONE_TAKEN_MSG);
       return false;
     }
     // الطلب يتحفظ في join_requests فقط؛ مفيش مستخدم بيتسجل ولا اسم بيتحجز قبل القبول

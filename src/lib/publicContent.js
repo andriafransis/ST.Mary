@@ -668,9 +668,21 @@ export function sortContent(list = []) {
   });
 }
 
-export function isItemLive(item, { isEditor = false } = {}) {
+// وقت بداية/نهاية الظهور (للبث المباشر وغيره): starts_at / ends_at بتوقيت المتصفح
+function scheduleState(item, now = new Date()) {
+  const t = now instanceof Date ? now.getTime() : Date.now();
+  const st = item?.starts_at ? new Date(item.starts_at).getTime() : NaN;
+  const en = item?.ends_at ? new Date(item.ends_at).getTime() : NaN;
+  if (!Number.isNaN(st) && t < st) return 'upcoming';
+  if (!Number.isNaN(en) && t >= en) return 'ended';
+  return 'now';
+}
+export { scheduleState };
+
+export function isItemLive(item, { isEditor = false, now } = {}) {
   if (isEditor) return true;
   if (item.is_published === false) return false;
+  if (scheduleState(item, now) !== 'now') return false;
   const exp = parseISODate(item.expires_on);
   if (exp && exp.getTime() < startOfToday().getTime()) return false;
   return true;
@@ -678,6 +690,9 @@ export function isItemLive(item, { isEditor = false } = {}) {
 
 export function itemStatus(item) {
   if (item.is_published === false) return 'draft';
+  const sch = scheduleState(item);
+  if (sch === 'upcoming') return 'scheduled';
+  if (sch === 'ended') return 'expired';
   const exp = parseISODate(item.expires_on);
   if (exp && exp.getTime() < startOfToday().getTime()) return 'expired';
   if (item.is_featured) return 'featured';
