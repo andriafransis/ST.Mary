@@ -774,21 +774,23 @@ export default function JosephArimatheaManager({
       console.warn('Realtime broadcast error:', e);
     }
 
-    const priests = systemUsers.filter(u => u.role === 'priest');
-    if (priests.length > 0) {
-      try {
-        const rows = priests.map(p => ({
-          user_id: p.id,
-          title,
-          message,
-          type,
-          reference_id: targetId || null,
-          is_read: false
-        }));
-        await supabase.from('church_notifications').insert(rows);
-      } catch (err) {
-        console.warn('Notification insert skipped:', err?.message);
-      }
+    // الجرس عند الكاهن بيقرأ من church_notifications بالأعمدة target_role / target_user_id
+    // (الكود القديم كان بيكتب user_id / is_read فالإشعار ما كانش بيوصل). صف واحد لكل الكهنة.
+    try {
+      const { error } = await supabase.from('church_notifications').insert([{
+        type: type || 'joseph',
+        title,
+        message,
+        category: '🕊️ خدمة يوسف الرامي',
+        is_urgent: type === 'cases',
+        target_role: 'priest',
+        created_by: currentUser?.id ? String(currentUser.id) : null,
+        created_by_name: currentUser?.full_name || currentUser?.username || '',
+        created_by_role: currentUser?.role || ''
+      }]);
+      if (error) console.warn('Notification insert failed:', error.message);
+    } catch (err) {
+      console.warn('Notification insert skipped:', err?.message);
     }
   };
 

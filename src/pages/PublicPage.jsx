@@ -437,7 +437,7 @@ export default function PublicPage({
       .map(i => {
         const d = new Date(i.ends_at || i.starts_at);
         const when = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
-        return { ...i, kind: 'video', is_featured: false, title: `${i.title || 'بث مباشر'} — بث سابق${when ? ` بتاريخ ${when}` : ''}` };
+        return { ...i, kind: 'video', _archived: true, is_featured: false, title: `${i.title || 'بث مباشر'} — بث سابق${when ? ` بتاريخ ${when}` : ''}` };
       });
     return [...live, ...archived];
   }, [items, adminOn, now]);
@@ -459,7 +459,8 @@ export default function PublicPage({
   const newsItems = ofKind('news');
   const socialLinks = [...ofKind('facebook_page'), ...ofKind('youtube_channel')];
   const featuredLive = livestreams[0] || null;
-  const featuredVideo = videos[0] || null;
+  // البث المنتهي ينزل في قسم الفيديوهات بس، ومايظهرش في أعلى الصفحة الرئيسية
+  const featuredVideo = videos.find(v => !v._archived) || null;
 
   // القداسات (مواعيد ثابتة + قادمة بتاريخ)
   const massRows = useMemo(() => {
