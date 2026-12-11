@@ -102,6 +102,7 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
     source_type: 'general_office',
     target_service: 'مكتب الرحلات العام',
     trip_date: '',
+    payment_deadline: '',
     days_count: 1,
     cost_per_person: 0,
     gathering_time: '',
@@ -279,8 +280,12 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
       lodging: isDayUse ? { buildings: [] } : normalizeLodging(form.lodging),
       manager_id: currentUser?.id || null
     };
-    const stripLodging = (pl) => { const { lodging: _l, ...rest } = pl; return rest; };
-    const missingLodgingCol = (err) => err && /lodging/i.test(err.message || '');
+    // آخر موعد للسداد: بنبعته بس لو متحدد (أو كان متحدد قبل كده) عشان الحفظ ما يفشلش قبل تشغيل trip_payment_hold.sql
+    if (form.payment_deadline || (editingId && trips.find(x => x.id === editingId)?.payment_deadline)) {
+      payload.payment_deadline = form.payment_deadline || null;
+    }
+    const stripLodging = (pl) => { const { lodging: _l, payment_deadline: _pd, ...rest } = pl; return rest; };
+    const missingLodgingCol = (err) => err && /lodging|payment_deadline/i.test(err.message || '');
 
     if (editingId) {
       let { data, error } = await supabase
@@ -445,6 +450,16 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
         description: `${data.is_public ? 'أظهر' : 'أخفى'} رحلة (${t.title}) في الصفحة الرئيسية`
       });
     }
+  };
+
+  // تأكيد الحجز المؤقت بعد ما المخدوم يسدّد للخادم
+  const toggleRegPaid = async (r) => {
+    const next = !r.is_paid;
+    const { data, error } = await supabase.from('trip_registrations').update({ is_paid: next, status: next ? 'مؤكد' : 'طلب اشتراك' }).eq('id', r.id).select().single();
+    if (error) {
+      return alert(/is_paid/i.test(error.message || '') ? 'شغّل trip_payment_hold.sql في Supabase الأول.' : 'تعذر التحديث: ' + error.message);
+    }
+    setRegistrations(prev => prev.map(x => (x.id === r.id ? data : x)));
   };
 
   const deleteTrip = async (t) => {
@@ -674,6 +689,11 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
             <div>
               <label className="block text-xs text-gray-600 mb-1">تاريخ الرحلة *</label>
               <input required type="date" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.trip_date || ''} onChange={e => setForm({ ...form, trip_date: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">آخر موعد للسداد (اختياري)</label>
+              <input type="date" className="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c24]/30" value={form.payment_deadline ? String(form.payment_deadline).slice(0, 10) : ''} onChange={e => setForm({ ...form, payment_deadline: e.target.value })} />
+              <p className="text-[10px] text-gray-500 mt-1">حجز المخدوم بيفضل مؤقت لحد اليوم ده، ولو ما سدّدش بيظهر «انتهت المهلة».</p>
             </div>
           </div>
 
@@ -968,8 +988,22 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                           {r.user_phone && ` • 📞 ${r.user_phone}`}
                           {r.notes && ` • 📝 ${r.notes}`}
                         </span>
+                        {r.is_paid ? (
+                          <span className="block mt-1 text-[11px] font-black text-emerald-700">✅ تم السداد — الحجز مؤكد</span>
+                        ) : r.hold_until ? (
+                          <span className={`block mt-1 text-[11px] font-black ${new Date(r.hold_until) < new Date() ? 'text-red-700' : 'text-amber-700'}`}>
+                            {new Date(r.hold_until) < new Date() ? '⛔ انتهت مهلة السداد' : `⏳ حجز مؤقت لحد ${String(r.hold_until).slice(0, 10)}`}
+                          </span>
+                        ) : null}
                       </div>
                       <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleRegPaid(r)}
+                          className={`px-2.5 py-2 rounded-xl text-[11px] font-black cursor-pointer ${r.is_paid ? 'bg-gray-100 text-gray-700' : 'bg-emerald-600 text-white'}`}
+                        >
+                          {r.is_paid ? 'إلغاء السداد' : '✅ تم السداد'}
+                        </button>
                         {r.user_phone && (
                           <>
                             <button type="button" onClick={() => handleOpenWhatsApp({ name: r.user_name, phone: r.user_phone })} className="p-2 bg-green-600 text-white rounded-xl cursor-pointer"><MessageCircle size={14} /></button>

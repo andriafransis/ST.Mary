@@ -683,21 +683,22 @@ export default function MemberDashboard({
 
     setTripBusy(trip.id);
     try {
-      const { data, error } = await supabase
-        .from('trip_registrations')
-        .insert([
-          {
-            trip_id: trip.id,
-            user_id: member.id,
-            user_name: member.full_name,
-            user_phone: member.phone || '',
-            seats_count: seatsCount,
-            notes: notesInput,
-            status: 'طلب اشتراك'
-          }
-        ])
-        .select()
-        .single();
+      const regRow = {
+        trip_id: trip.id,
+        user_id: member.id,
+        user_name: member.full_name,
+        user_phone: member.phone || '',
+        seats_count: seatsCount,
+        notes: notesInput,
+        status: 'طلب اشتراك'
+      };
+      // الحجز مؤقت لحد آخر موعد للسداد اللي حدده الخادم (نهاية اليوم)
+      if (trip.payment_deadline) regRow.hold_until = `${String(trip.payment_deadline).slice(0, 10)}T23:59:59`;
+      let { data, error } = await supabase.from('trip_registrations').insert([regRow]).select().single();
+      if (error && /hold_until/i.test(error.message || '')) {
+        const { hold_until: _h, ...plain } = regRow;
+        ({ data, error } = await supabase.from('trip_registrations').insert([plain]).select().single());
+      }
 
       if (error) return alert('تعذر إرسال الاشتراك: ' + error.message);
       if (data) {
@@ -821,6 +822,9 @@ export default function MemberDashboard({
                     {tr.departure_time && ` • تحرك: ${tr.departure_time}`}
                     {tr.return_time && ` • عودة: ${tr.return_time}`}
                   </p>
+                  {tr.payment_deadline && (
+                    <p className="text-[11px] font-black text-amber-800">💳 آخر موعد للسداد: {String(tr.payment_deadline).slice(0, 10)}</p>
+                  )}
                 </div>
 
                 {myReg ? (
@@ -828,6 +832,15 @@ export default function MemberDashboard({
                     <span className="px-3.5 py-2 bg-green-100 text-green-900 rounded-xl font-black text-xs">
                       ✅ تم تسجيل اشتراكك ({myReg.seats_count} فرد)
                     </span>
+                    {myReg.is_paid ? (
+                      <span className="px-3 py-2 bg-emerald-600 text-white rounded-xl font-black text-[11px]">💚 تم السداد — حجزك مؤكد</span>
+                    ) : myReg.hold_until ? (
+                      new Date(myReg.hold_until) < new Date() ? (
+                        <span className="px-3 py-2 bg-red-100 text-red-800 rounded-xl font-black text-[11px]">⛔ انتهت مهلة السداد — كلّم الخادم</span>
+                      ) : (
+                        <span className="px-3 py-2 bg-amber-100 text-amber-900 rounded-xl font-black text-[11px]">⏳ حجز مؤقت لحد {String(myReg.hold_until).slice(0, 10)} — سدّد للخادم عشان يتثبّت</span>
+                      )
+                    ) : null}
                     <button
                       type="button"
                       disabled={tripBusy === tr.id}

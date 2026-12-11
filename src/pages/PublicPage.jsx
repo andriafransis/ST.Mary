@@ -317,6 +317,22 @@ export default function PublicPage({
   const [showTop, setShowTop] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
+  // ───── عدّاد «جديد» على كروت الخدمات: كل زائر عنده آخر مرة شاف فيها كل قسم (على جهازه) ─────
+  const SEEN_KEY = 'pp_seen_v1';
+  const [eduDates, setEduDates] = useState([]);
+  const [seenAt, setSeenAt] = useState(() => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch { saved = {}; }
+    return saved;
+  });
+  const markSeen = useCallback((anchor) => {
+    setSeenAt(prev => {
+      const next = { ...prev, [anchor]: new Date().toISOString() };
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
   const [showRegister, setShowRegister] = useState(false);
   const [visitorForm, setVisitorForm] = useState(emptyVisitorForm);
   const [regLists, setRegLists] = useState({ groups: [], services: [], ranks: [] });
@@ -702,6 +718,59 @@ export default function PublicPage({
     if (hours >= 1) return `بعد ${hours} ساعة${m ? ` و${m} دقيقة` : ''}`;
     return mins <= 1 ? 'يبدأ الآن' : `بعد ${m} دقيقة`;
   }, [nextMass, now]);
+
+  const ANCHOR_KINDS = {
+    'sec-hanna': ['hanna_word'], 'sec-media': ['image', 'video', 'livestream'], 'sec-news': ['news'],
+    'sec-masses': ['mass'], 'sec-priests': ['priest_bio'], 'sec-history': ['history']
+  };
+  const BADGE_KEYS = [...Object.keys(ANCHOR_KINDS), 'sec-trips', 'edu'];
+  // تواريخ إضافة كل بند ظاهر في القسم (المحتوى + الفعاليات + القداسات + الرحلات + المركز التعليمي)
+  const datesFor = (anchor) => {
+    const fromItems = (kinds) => visibleItems.filter(i => kinds.includes(i.kind) && !i._archived).map(i => i.created_at);
+    const kinds = ANCHOR_KINDS[anchor] || [];
+    let d = fromItems(kinds);
+    if (anchor === 'sec-news') d = d.concat(events.filter(e => !isMassEvent(e)).map(e => e.created_at));
+    if (anchor === 'sec-masses') d = d.concat(events.filter(isMassEvent).map(e => e.created_at), masses.map(m => m.created_at));
+    if (anchor === 'sec-trips') d = d.concat(publicTrips.map(t => t.created_at), priestPublicTrips.map(t => t.created_at));
+    if (anchor === 'edu') d = eduDates;
+    return d.filter(Boolean);
+  };
+  // أول زيارة: نعتبر كل اللي موجود «اتشاف» فمفيش أرقام فجأة، وبعدها أي بند جديد يزوّد العدّاد
+  const newCountFor = (anchor) => {
+    if (!BADGE_KEYS.includes(anchor) || adminOn) return 0;
+    const since = seenAt[anchor];
+    if (!since) return 0;
+    const t = new Date(since).getTime();
+    return datesFor(anchor).filter(c => new Date(c).getTime() > t).length;
+  };
+  useEffect(() => {
+    // نسجّل وقت أول زيارة لكل قسم لسه ماتسجلش
+    setSeenAt(prev => {
+      const missing = BADGE_KEYS.filter(k => !prev[k]);
+      if (!missing.length) return prev;
+      const iso = new Date().toISOString();
+      const next = { ...prev };
+      missing.forEach(k => { next[k] = iso; });
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // المركز التعليمي: آخر الدروس/المواد اللي اتضافت (لو القراءة متاحة للزائر، غير كده العدّاد مش بيظهر)
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [a, b] = await Promise.all([
+          supabase.from('edu_lessons').select('created_at').order('created_at', { ascending: false }).limit(30),
+          supabase.from('edu_subjects').select('created_at').order('created_at', { ascending: false }).limit(30)
+        ]);
+        const d = [...(a.data || []), ...(b.data || [])].map(r => r.created_at).filter(Boolean);
+        if (alive) setEduDates(d);
+      } catch { /* ignore */ }
+    })();
+    return () => { alive = false; };
+  }, []);
 
   const stats = [
     { key: 'masses', label: 'مواعيد القداسات', value: massRows.length, icon: <Church size={20} />, anchor: 'sec-masses', show: massRows.length > 0 },
@@ -1493,12 +1562,19 @@ export default function PublicPage({
                         </div>
                       )}
                       <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                        {rest.map(sv => (
-                          <button key={sv.key} type="button" onClick={pick(sv)} style={cardStyleFor(dev, sv.key) || undefined} className={`group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
+                        {rest.map(sv => {
+                          const fresh = newCountFor(sv.key);
+                          const base = pick(sv);
+                          return (
+                          <button key={sv.key} type="button" onClick={(e) => { if (BADGE_KEYS.includes(sv.key)) markSeen(sv.key); base?.(e); }} style={cardStyleFor(dev, sv.key) || undefined} className={`relative group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
                             <span className="text-2xl leading-none" aria-hidden>{sv.icon}</span>
                             <strong className={`block text-[10.5px] sm:text-xs font-black leading-tight ${sv.gold ? 'text-amber-100' : ''}`}>{sv.title}</strong>
+                            {fresh > 0 && (
+                              <span aria-label={`${fresh} جديد`} className="absolute -top-1.5 -left-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center shadow-md ring-2 ring-white animate-pulse">{fresh > 9 ? '9+' : fresh}</span>
+                            )}
                           </button>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   );

@@ -1137,7 +1137,7 @@ export default function ServantDashboard({
       n => n.member_id === memberId && !hiddenNotes[n.id] && !n.is_read && !n.acknowledged
     );
 
-  const getMemberInsights = (memberId) => {
+  const getMemberInsightsBase = (memberId) => {
     const mActs = activities
       .filter(a => a.member_id === memberId)
       .sort((a, b) => new Date(b.activity_date) - new Date(a.activity_date));
@@ -1236,6 +1236,67 @@ export default function ServantDashboard({
     };
   };
 
+  // غياب متتالي: عدد آخر لقاءات متتالية غاب فيها بدون عذر (المعتذر مايتحسبش)
+  const CONSECUTIVE_ABSENCE_ALERT = 2;
+  const getConsecutiveAbsences = (memberId) => {
+    const acts = activities
+      .filter(a => a.member_id === memberId)
+      .sort((x, y) => new Date(y.activity_date) - new Date(x.activity_date));
+    let n = 0;
+    for (const a of acts) {
+      if (a.status_code === 'excused') continue;
+      if (a.attended) break;
+      n += 1;
+    }
+    return n;
+  };
+  const getMemberInsights = (memberId) => {
+    const base = getMemberInsightsBase(memberId);
+    const streak = getConsecutiveAbsences(memberId);
+    if (streak < CONSECUTIVE_ABSENCE_ALERT) return { ...base, consecutiveAbsences: streak };
+    return {
+      ...base,
+      consecutiveAbsences: streak,
+      needsFollowUp: true,
+      label: `🚨 غاب ${streak} مرات متتالية — محتاج افتقاد`,
+      badgeColor: streak >= 3 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-800',
+      accentBar: 'border-r-4 border-r-red-600',
+      avatarTone: 'bg-red-50 text-[#7a1c24] border-red-200'
+    };
+  };
+
+  // كشف حضور مطبوع للفصل/الخدمة: آخر 8 لقاءات + عدد الغياب المتتالي
+  const printAttendanceSheet = () => {
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ids = new Set(scopeMembers.map(m => m.id));
+    const dates = [...new Set(activities.filter(a => ids.has(a.member_id)).map(a => String(a.activity_date || '').slice(0, 10)).filter(Boolean))]
+      .sort().slice(-8);
+    const mark = (memberId, d) => {
+      const a = activities.find(x => x.member_id === memberId && String(x.activity_date || '').slice(0, 10) === d);
+      if (!a) return '—';
+      if (a.status_code === 'excused') return 'عذر';
+      if (a.status_code === 'late') return 'تأخير';
+      return a.attended ? '✓' : '✗';
+    };
+    const rows = scopeMembers.map((m, i) => {
+      const streak = getConsecutiveAbsences(m.id);
+      return `<tr class="${streak >= CONSECUTIVE_ABSENCE_ALERT ? 'warn' : ''}"><td>${i + 1}</td><td class="nm">${esc(m.full_name)}</td><td>${esc(m.phone || '')}</td>${dates.map(d => `<td>${mark(m.id, d)}</td>`).join('')}<td>${streak >= CONSECUTIVE_ABSENCE_ALERT ? `🚨 ${streak}` : ''}</td></tr>`;
+    }).join('');
+    const title = esc(servant?.assigned_class || servant?.detailed_stage || 'كشف حضور الفصل');
+    const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حضور</title><style>
+      body{font-family:Tahoma,Arial,sans-serif;margin:18px;color:#111}
+      h1{font-size:18px;margin:0 0 4px}.sub{font-size:12px;color:#555;margin-bottom:10px}
+      table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:center}
+      td.nm{text-align:right}th{background:#eee}tr.warn td{background:#fde8e8;font-weight:bold}
+      @media print{@page{size:A4 landscape;margin:10mm}}
+    </style></head><body><h1>كشف حضور — ${title}</h1><div class="sub">طُبع في ${esc(new Date().toLocaleDateString('ar-EG'))} • عدد المخدومين: ${scopeMembers.length} • 🚨 = غياب ${CONSECUTIVE_ABSENCE_ALERT} مرات متتالية أو أكتر</div>
+      <table><thead><tr><th>م</th><th>الاسم</th><th>التليفون</th>${dates.map(d => `<th>${esc(d.slice(5))}</th>`).join('')}<th>غياب متتالي</th></tr></thead><tbody>${rows}</tbody></table>
+      <script>window.onload=function(){window.print()}<\/script></body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) return alert('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة للموقع.');
+    w.document.open(); w.document.write(html); w.document.close();
+  };
+
   const getInitials = (fullName = '') => {
     const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) return 'م';
@@ -1244,6 +1305,10 @@ export default function ServantDashboard({
   };
 
   const followUpMembers = scopeMembers.filter(m => getMemberInsights(m.id).needsFollowUp);
+  const streakAlertMembers = scopeMembers
+    .map(m => ({ m, n: getConsecutiveAbsences(m.id) }))
+    .filter(x => x.n >= CONSECUTIVE_ABSENCE_ALERT)
+    .sort((x, y) => y.n - x.n);
   const caseTrackingMembers = scopeMembers.filter(m => {
     const activeNotes = getMemberActiveNotes(m.id);
     const insights = getMemberInsights(m.id);
@@ -2336,6 +2401,21 @@ export default function ServantDashboard({
               </div>
             )}
 
+            <div className="flex justify-end">
+              <button type="button" onClick={printAttendanceSheet} className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-black cursor-pointer">🖨️ طباعة كشف الحضور</button>
+            </div>
+            {streakAlertMembers.length > 0 && (
+              <div className="p-3 rounded-2xl bg-red-50 border-2 border-red-300 text-xs space-y-1.5">
+                <strong className="block text-red-800">🚨 تنبيه غياب متتالي ({streakAlertMembers.length})</strong>
+                <div className="flex flex-wrap gap-1.5">
+                  {streakAlertMembers.map(({ m, n }) => (
+                    <span key={m.id} className={`px-2.5 py-1 rounded-full font-black ${n >= 3 ? 'bg-red-600 text-white' : 'bg-white text-red-800 border border-red-300'}`}>
+                      {m.full_name} • {n} مرات
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             {displayedMembers.length === 0 ? (
               <div className="bg-white p-8 sm:p-10 rounded-3xl border border-dashed border-gray-300 text-center space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#7a1c24] flex items-center justify-center mx-auto">
