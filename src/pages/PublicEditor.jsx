@@ -258,7 +258,8 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
     const url = form.url.trim();
     if (urlRequired && !url) return 'الرابط أو الملف مطلوب لهذا النوع';
     if (url && !isSafeHttpUrl(url) && !url.startsWith('/')) return 'الرابط لازم يبدأ بـ https:// أو http://';
-    if (form.event_date && form.expires_on && form.expires_on < form.event_date) return 'تاريخ الانتهاء قبل تاريخ المناسبة!';
+    if (form.starts_at && form.ends_at && form.ends_at <= form.starts_at) return 'وقت الاختفاء لازم يبقى بعد وقت الظهور!';
+    if (form.event_date && form.ends_at && form.ends_at.slice(0, 10) < form.event_date) return 'تاريخ الانتهاء قبل تاريخ المناسبة!';
     return '';
   };
 
@@ -280,6 +281,9 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
         ? await supabase.from(TABLE).update(payload).eq('id', targetId).select().single()
         : await supabase.from(TABLE).insert([payload]).select().single();
 
+      if (res.error && /starts_at|ends_at/.test(res.error.message || '')) {
+        return notify('لازم تشغّل ملف live_schedule.sql في Supabase الأول عشان وقت الظهور والاختفاء يشتغل.', 'err');
+      }
       if (res.error) return notify('تعذر الحفظ: ' + res.error.message, 'err');
       setItems(prev => (targetId ? prev.map(i => (i.id === targetId ? res.data : i)) : [res.data, ...prev]));
       notify(targetId ? 'تم حفظ التعديل ✅' : 'تمت الإضافة والنشر ✅');
@@ -552,9 +556,15 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
             <div className="grid md:grid-cols-3 gap-3">
               <Toggle checked={form.is_published} disabled={!schemaReady} onChange={v => setForm({ ...form, is_published: v })} label="منشور للزوار" hint={schemaReady ? 'لو اتشال يبقى مسودة تظهر لك فقط' : 'يحتاج ترقية الداتابيز'} />
               <Toggle checked={form.is_featured} disabled={!schemaReady} onChange={v => setForm({ ...form, is_featured: v })} label="⭐ تمييز البند" hint={schemaReady ? 'يظهر أولاً وبشارة «مميز»' : 'يحتاج ترقية الداتابيز'} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-3">
               <div className={`p-3 rounded-2xl border bg-white ${schemaReady ? '' : 'opacity-50'}`}>
-                <label className="block text-xs font-black text-gray-900 mb-1">يختفي تلقائياً بعد</label>
-                <input type="date" disabled={!schemaReady} className={input} value={form.expires_on} onChange={e => setForm({ ...form, expires_on: e.target.value })} />
+                <label className="block text-xs font-black text-gray-900 mb-1">يظهر من (التاريخ والساعة) — اختياري</label>
+                <input type="datetime-local" dir="ltr" disabled={!schemaReady} className={input} value={form.starts_at} onChange={e => setForm({ ...form, starts_at: e.target.value })} />
+              </div>
+              <div className={`p-3 rounded-2xl border bg-white ${schemaReady ? '' : 'opacity-50'}`}>
+                <label className="block text-xs font-black text-gray-900 mb-1">يختفي تلقائياً بعد (التاريخ والساعة)</label>
+                <input type="datetime-local" dir="ltr" disabled={!schemaReady} className={input} value={form.ends_at} onChange={e => setForm({ ...form, ends_at: e.target.value })} />
               </div>
             </div>
 
@@ -621,7 +631,7 @@ export default function PublicEditor({ onViewPublic, focus = null, onFocusConsum
                         <div className="text-[11px] text-gray-500 flex flex-wrap gap-x-3 gap-y-1">
                           {(sched.date || sched.time) && <span>⏰ {sched.date ? formatDateFull(sched.date) : ''}{sched.date && sched.time ? ' • ' : ''}{sched.time}</span>}
                           {it.location && <span>📍 {it.location}</span>}
-                          {it.expires_on && <span>⌛ ينتهي {String(it.expires_on).slice(0, 10)}</span>}
+                          {(it.ends_at || it.expires_on) && <span>⌛ ينتهي {it.ends_at ? new Date(it.ends_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : String(it.expires_on).slice(0, 10)}</span>}
                           {it.url && <a href={it.url} target="_blank" rel="noreferrer" className="text-indigo-700 underline inline-flex items-center gap-1 max-w-xs truncate"><LinkIcon size={11} /> الرابط</a>}
                         </div>
                       </div>

@@ -699,6 +699,20 @@ export function itemStatus(item) {
   return 'live';
 }
 
+// ISO ↔ قيمة input من نوع datetime-local (بتوقيت الجهاز)
+export function isoToLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export function localInputToIso(v) {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 export const EMPTY_FORM = {
   kind: 'news',
   title: '',
@@ -710,7 +724,10 @@ export const EMPTY_FORM = {
   sort_order: 0,
   is_published: true,
   is_featured: false,
-  expires_on: ''
+  expires_on: '',
+  starts_at: '',
+  ends_at: '',
+  _had_times: false
 };
 
 export function formFromItem(item) {
@@ -726,7 +743,11 @@ export function formFromItem(item) {
     sort_order: item.sort_order ?? 0,
     is_published: item.is_published !== false,
     is_featured: Boolean(item.is_featured),
-    expires_on: item.expires_on ? String(item.expires_on).slice(0, 10) : ''
+    expires_on: item.expires_on ? String(item.expires_on).slice(0, 10) : '',
+    starts_at: isoToLocalInput(item.starts_at),
+    // لو عنده تاريخ انتهاء قديم بدون ساعة، نعرضه آخر اليوم
+    ends_at: item.ends_at ? isoToLocalInput(item.ends_at) : (item.expires_on ? `${String(item.expires_on).slice(0, 10)}T23:59` : ''),
+    _had_times: Boolean(item.starts_at || item.ends_at)
   };
 }
 
@@ -746,7 +767,10 @@ export function buildContentPayload(form, schemaReady) {
       event_date: form.event_date || null,
       is_published: form.is_published !== false,
       is_featured: Boolean(form.is_featured),
-      expires_on: form.expires_on || null
+      expires_on: form.ends_at ? form.ends_at.slice(0, 10) : (form.expires_on || null),
+      // أعمدة الوقت بتتبعت بس لو مستخدمة، عشان الحفظ ما يفشلش قبل تشغيل live_schedule.sql
+      ...((form.starts_at || form._had_times) ? { starts_at: localInputToIso(form.starts_at) } : {}),
+      ...((form.ends_at || form._had_times) ? { ends_at: localInputToIso(form.ends_at) } : {})
     };
   }
   return { ...base, time_text: composeSchedule(form.event_date, form.event_time) };
