@@ -3270,7 +3270,7 @@ export default function JosephArimatheaManager({
                   </p>
                 </div>
 
-                <table className="w-full text-right text-xs md:text-sm border-collapse">
+                <div className="overflow-x-auto"><table className="w-full text-right text-xs md:text-sm border-collapse">
                   <thead>
                     <tr className="bg-gray-100 border-b text-gray-800">
                       <th className="p-3">#</th>
@@ -3297,7 +3297,7 @@ export default function JosephArimatheaManager({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
 
                 <div className="border-t-2 border-gray-900 mt-6 pt-4 flex justify-between items-center text-xs md:text-sm font-bold">
                   <span>إجمالي عدد الخرجات: <strong>{workerTrips.length}</strong></span>

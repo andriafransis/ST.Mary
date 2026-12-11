@@ -15,6 +15,7 @@ import {
   MARY_SHAPES,
   sortContent,
   isItemLive,
+  scheduleState,
   looksLikeSystemJson,
   getItemSchedule,
   parseISODate,
@@ -426,10 +427,20 @@ export default function PublicPage({
 
   const customCategories = useMemo(() => items.filter(i => i.kind === 'category_def'), [items]);
 
-  const visibleItems = useMemo(
-    () => items.filter(i => !SYSTEM_KINDS.includes(i.kind) && !looksLikeSystemJson(i) && isItemLive(i, { isEditor: adminOn, now })),
-    [items, adminOn, now]
-  );
+  const visibleItems = useMemo(() => {
+    const clean = items.filter(i => !SYSTEM_KINDS.includes(i.kind) && !looksLikeSystemJson(i));
+    const live = clean.filter(i => isItemLive(i, { isEditor: adminOn, now }));
+    if (adminOn) return live;
+    // البث اللي خلص ميعاده يتحول لفيديو «بث سابق» بتاريخه واسمه
+    const archived = clean
+      .filter(i => i.kind === 'livestream' && i.is_published !== false && scheduleState(i, now) === 'ended')
+      .map(i => {
+        const d = new Date(i.ends_at || i.starts_at);
+        const when = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+        return { ...i, kind: 'video', is_featured: false, title: `${i.title || 'بث مباشر'} — بث سابق${when ? ` بتاريخ ${when}` : ''}` };
+      });
+    return [...live, ...archived];
+  }, [items, adminOn, now]);
   const ofKind = useCallback((k) => sortContent(visibleItems.filter(i => i.kind === k)), [visibleItems]);
 
   const logoConfig = items.find(i => i.kind === 'logo');

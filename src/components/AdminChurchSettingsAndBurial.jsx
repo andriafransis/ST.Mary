@@ -172,7 +172,7 @@ export default function AdminChurchSettingsAndBurial({ currentUser }) {
             <button type="submit" className="px-4 py-2 bg-[#7a1c24] text-white rounded-xl cursor-pointer">{burialForm.id ? 'حفظ التعديل' : '+ إضافة مكان دفن'}</button>
           </form>
 
-          <table className="w-full text-right border-collapse border rounded-xl text-xs">
+          <div className="overflow-x-auto -mx-1 px-1"><table className="w-full text-right border-collapse border rounded-xl text-xs">
             <thead>
               <tr className="bg-gray-100 border-b">
                 <th className="p-2.5 text-center w-12">م</th>
@@ -196,7 +196,7 @@ export default function AdminChurchSettingsAndBurial({ currentUser }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 

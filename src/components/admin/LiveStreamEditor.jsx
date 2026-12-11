@@ -75,9 +75,13 @@ export default function LiveStreamEditor() {
 
   const stop = async (id) => {
     setBusy(true); setMsg('');
-    const { error } = await supabase.from('church_public_content').update({ is_published: false, is_featured: false }).eq('id', id);
+    // إنهاء الآن = وقت النهاية دلوقتي، فيتحول لفيديو «بث سابق» في الصفحة العامة
+    let { error } = await supabase.from('church_public_content').update({ ends_at: new Date().toISOString(), is_featured: false }).eq('id', id);
+    if (error && MISSING_COL.test(error.message || '')) {
+      ({ error } = await supabase.from('church_public_content').update({ is_published: false, is_featured: false }).eq('id', id));
+    }
     setBusy(false);
-    setMsg(error ? `❌ تعذر الإنهاء: ${error.message}` : '✅ البث اتشال من الصفحة');
+    setMsg(error ? `❌ تعذر الإنهاء: ${error.message}` : '✅ البث انتهى وبقى ظاهر كفيديو «بث سابق»');
     load();
   };
 
