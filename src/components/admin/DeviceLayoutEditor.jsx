@@ -215,19 +215,19 @@ export default function DeviceLayoutEditor({ device, items = [], theme = {} }) {
           {cards.map((c, idx) => {
             const off = hidden.includes(c.key);
             return (
-              <div key={c.key} id={`card-row-${c.key}`} onClick={() => setSel(c.key)} className={`p-2.5 rounded-2xl border flex items-center gap-2.5 ${sel === c.key ? 'ring-2 ring-amber-400 border-amber-400' : ''} ${off ? 'bg-gray-100 opacity-80' : 'bg-[#fbfaf7]'}`}>
+              <div key={c.key} id={`card-row-${c.key}`} onClick={() => setSel(c.key)} className={`p-2.5 rounded-2xl border flex flex-wrap items-center gap-2.5 ${sel === c.key ? 'ring-2 ring-amber-400 border-amber-400' : ''} ${off ? 'bg-gray-100 opacity-80' : 'bg-[#fbfaf7]'}`}>
                 <span className="w-7 h-7 rounded-full bg-[#7a1c24] text-white text-xs font-black flex items-center justify-center shrink-0">{idx + 1}</span>
                 <span className="text-xl shrink-0" aria-hidden>{c.icon}</span>
                 {c.custom ? (
-                  <div className="flex-1 min-w-[150px] space-y-1">
+                  <div className="flex-1 basis-[220px] min-w-[160px] space-y-1">
                     <input className={input} value={c.custom.title} onChange={(e) => patchCustom(c.custom.id, { title: e.target.value })} aria-label="اسم الكارت" />
                     <input className={input} dir="ltr" placeholder="https://..." value={c.custom.url} onChange={(e) => patchCustom(c.custom.id, { url: e.target.value })} aria-label="الرابط" />
                   </div>
                 ) : (
-                  <input className={`${input} flex-1 min-w-[120px]`} value={shared.labels?.[c.key] ?? ''} placeholder={c.baseTitle} onChange={(e) => setLabel(c.key, e.target.value)} aria-label={`اسم كارت ${c.baseTitle}`} />
+                  <input className={`${input} flex-1 basis-[180px] min-w-[140px]`} value={shared.labels?.[c.key] ?? ''} placeholder={c.baseTitle} onChange={(e) => setLabel(c.key, e.target.value)} aria-label={`اسم كارت ${c.baseTitle}`} />
                 )}
-                <input type="color" title="لون الكارت" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.bg || cur.card?.bg || defaultCardColors(c.key).bg} onChange={(e) => setCardStyle(c.key, { bg: e.target.value })} />
-                <input type="color" title="لون الإطار" className="w-8 h-8 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.border || cur.card?.border || defaultCardColors(c.key).border} onChange={(e) => setCardStyle(c.key, { border: e.target.value })} />
+                <input type="color" title="لون الكارت" className="w-8 h-8 min-h-0 shrink-0 p-0.5 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.bg || cur.card?.bg || defaultCardColors(c.key).bg} onChange={(e) => setCardStyle(c.key, { bg: e.target.value })} />
+                <input type="color" title="لون الإطار" className="w-8 h-8 min-h-0 shrink-0 p-0.5 rounded-lg border cursor-pointer" value={cur.cardStyles?.[c.key]?.border || cur.card?.border || defaultCardColors(c.key).border} onChange={(e) => setCardStyle(c.key, { border: e.target.value })} />
                 {cur.cardStyles?.[c.key] && <button type="button" onClick={() => clearCardStyle(c.key)} className="text-[10px] font-black underline cursor-pointer">مسح</button>}
                 <button type="button" disabled={idx === 0} onClick={() => move(idx, -1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأعلى"><ArrowUp size={14} /></button>
                 <button type="button" disabled={idx === cards.length - 1} onClick={() => move(idx, 1)} className="p-2 bg-white border rounded-xl cursor-pointer disabled:opacity-30" title="لأسفل"><ArrowDown size={14} /></button>

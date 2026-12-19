@@ -3029,9 +3029,9 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
                           setCasesSubView(cc.view);
                         }
                       }}
-                      className={`bg-white border-2 ${cc.color} hover:border-[#7a1c24] p-4 md:p-6 rounded-3xl text-right shadow-sm space-y-2 transition cursor-pointer`}
+                      className={`bg-white border-2 border-[#e6dccb] hover:border-[#7a1c24] p-4 md:p-6 rounded-3xl text-right shadow-sm space-y-2 transition cursor-pointer`}
                     >
-                      <span className="text-4xl block">{cc.icon}</span>
+                      <span className="w-14 h-14 rounded-2xl bg-[#f9f4ee] border border-[#eadfcb] flex items-center justify-center text-3xl">{cc.icon}</span>
                       <h3 className="text-lg font-black text-gray-900">{cc.title}</h3>
                       <p className="text-sm text-gray-600">{cc.desc}</p>
                     </button>

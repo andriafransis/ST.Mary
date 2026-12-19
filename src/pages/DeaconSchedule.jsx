@@ -1037,10 +1037,10 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               key={c.id}
               type="button"
               onClick={() => openCard(c.id, c.title)}
-              className={`${c.color} border-2 p-3.5 md:p-5 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-3 cursor-pointer`}
+              className={`bg-white border-2 border-[#e6dccb] p-3.5 md:p-5 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-3 cursor-pointer`}
             >
               <div className="flex justify-between items-start w-full">
-                <span className="text-4xl">{c.icon}</span>
+                <span className="w-14 h-14 rounded-2xl bg-[#f9f4ee] border border-[#eadfcb] flex items-center justify-center text-3xl">{c.icon}</span>
                 <span className="px-3 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-xs font-black">{c.count}</span>
               </div>
               <div>
