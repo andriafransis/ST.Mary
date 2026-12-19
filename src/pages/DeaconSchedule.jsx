@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activityLogger';
@@ -215,7 +216,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
   const [bookText, setBookText] = useState('');
   const [savingBook, setSavingBook] = useState(false);
 
-  const todayISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const todayISO = getTodayISO();
   const todayCoptic = getCopticMonthAndDay(todayISO);
 
   const [selectedCopticMonth, setSelectedCopticMonth] = useState(todayCoptic.monthName);

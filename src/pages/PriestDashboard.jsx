@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
 import { supabase } from '../lib/supabase';
@@ -31,7 +32,8 @@ import {
   Award, ClipboardCheck, Gift, ClipboardList, School, CheckCircle2, Plus
 } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
-const CertificatesRegistry = lazyView(() => import('../components/CertificatesRegistry'));
+import { ATTACHMENT_TYPES, MONTHS_AR } from '../lib/sharedConstants';
+const CertificatesRegistry = lazyView(() => import('./CertificatesRegistry'));
 const EducationalCenterManager = lazyView(() => import('../components/EducationalCenterManager'));
 const JosephArimatheaManager = lazyView(() => import('../components/JosephArimatheaManager'));
 const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
@@ -50,9 +52,9 @@ const WEEK_DAYS = [
   { id: 3, label: 'الأربعاء' }, { id: 4, label: 'الخميس' }, { id: 5, label: 'الجمعة' }, { id: 6, label: 'السبت' }
 ];
 
-const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-const ATTACHMENT_TYPES = ['صورة بطاقة', 'عقد إيجار', 'تحاليل وأشعة', 'إيصال كهرباء ومرافق', 'أخرى'];
+
+
 
 const formatEventTypeDisplay = (val = '') =>
   String(val || '').replace(/\s*\(قبل المعمودية\)/g, '');
@@ -118,8 +120,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
     }
   };
 
-  const todayISO = new Date().toISOString().split('T')[0];
-
+  const todayISO = getTodayISO();
   const [confessionSlots, setConfessionSlots] = useState([]);
   const [confessionBookings, setConfessionBookings] = useState([]);
   const [sessionsHistory, setSessionsHistory] = useState([]);
@@ -2678,6 +2679,7 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
             {renderTopBar('📜 الشهادات الكنسية')}
             <CertificatesRegistry
               users={localUsers}
+              currentUser={priest}
               onRefresh={loadPriestData}
               initialTab="clearance"
             />

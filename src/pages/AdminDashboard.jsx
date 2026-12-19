@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { sectionAccess, cardVisibleFor, hasSectionsConfig } from '../lib/adminSections';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
@@ -24,6 +25,8 @@ import { RefreshCw, ArrowRight, Lock, X } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
 const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
 const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
+const FamilyTree = lazyView(() => import('./FamilyTree'));
+const SocialStatusPage = lazyView(() => import('./SocialStatusPage'));
 const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
 const AdminBackup = lazyView(() => import('../components/admin/AdminBackup'));
 const AdminCardStyle = lazyView(() => import('../components/admin/AdminCardStyle'));
@@ -53,8 +56,7 @@ export default function AdminDashboard({
   const effectiveUser = currentUser || users.find(u => u.id === currentUserId) || null;
   const isAdmin = effectiveUser?.role === 'admin';
   const canExtractSheet = canExtractMasterSheet(effectiveUser);
-  const todayISO = new Date().toISOString().split('T')[0];
-
+  const todayISO = getTodayISO();
   const [activeCard, setActiveCard] = useState(() => {
     try { const v = sessionStorage.getItem('church_admin_card'); return v && v !== 'nested_cards' ? v : 'hub'; } catch { return 'hub'; }
   });
@@ -449,6 +451,8 @@ export default function AdminDashboard({
   const rawAdminCards = useMemo(() => [
     { id: 'setup_hub', icon: '🛠️', title: 'الإعدادات SETUP', desc: 'حسابات الكنيسة، الصلاحيات، التصميم، الإعدادات، إضافة وتعديل كروت، وسجل النشاط', count: `${rawSetupCards.length} كروت`, color: 'border-rose-300 bg-rose-50/40' },
     ...(canExtractSheet ? [{ id: 'master_sheet', icon: '📋', title: 'شيت التسلسل والافتقاد والترحيم', desc: 'سحب الشيت الرسمي بالترقيم التسلسلي للخدام والمخدومين والرعايا + حالة الافتقاد وذكرى الترحيم + تصدير وطباعة (أدمن / أب كاهن / أمين خدمة)', count: `${users.length} مسجل`, color: 'border-teal-300 bg-teal-50/30' }] : []),
+    { id: 'family_tree', icon: '🌳', title: 'شجرة العائلات', desc: 'تجميع الأفراد في عائلات حسب الاسم الرباعي مع عرض الفروع وأرقام التليفونات', count: `${users.length} فرد`, color: 'border-green-200 bg-white' },
+    { id: 'social_status', icon: '🧾', title: 'الحالة الاجتماعية والوظيفية', desc: 'إحصائيات وفلترة الأفراد حسب الحالة الاجتماعية والعمل وعدد المعالين مع التعديل', count: 'بحث وتعديل', color: 'border-teal-200 bg-white' },
     { id: 'event_invitations', icon: '🎟️', title: 'دعوات المناسبات (QR) والكراسي', desc: 'إرسال دعوات بالـ QR وتحديد كرسي كل مدعو، ومسح الدعوات وتسجيل الحضور', count: 'دعوات + كراسي', color: 'border-rose-200 bg-white' },
     { id: 'events', icon: '⛪', title: 'مواعيد القداسات والاجتماعات', desc: 'إضافة وتعديل مواعيد القداسات، العشيات، والاجتماعات العامة', count: `${events.length} موعد`, color: 'border-amber-200 bg-white' },
     { id: 'services', icon: '🏫', title: 'الخدمات والاجتماعات والفصول', desc: 'تصفح متدرج بالكروت: الخدمة ← السنة الدراسية ← الفصول، مع الإضافة والتعديل والنقل من جوه الكروت', count: `${dbServiceGroups.length} خدمة • ${services.length} فصل`, color: 'border-blue-200 bg-white' },
@@ -757,7 +761,7 @@ export default function AdminDashboard({
                   { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health', 'backup', 'insights'] }
                 ]
               : [
-                  { title: '🛠️ الإدارة والتقارير', accent: 'border-r-rose-500', ids: ['setup_hub', 'master_sheet'] },
+                  { title: '🛠️ الإدارة والتقارير', accent: 'border-r-rose-500', ids: ['setup_hub', 'master_sheet', 'family_tree', 'social_status'] },
                   { title: '⛪ المناسبات والخدمات', accent: 'border-r-amber-500', ids: ['event_invitations', 'events', 'services'] },
                   { title: '🎓 التعليم ويوسف الرامي', accent: 'border-r-indigo-500', ids: ['edu_center', 'joseph_arimathea', 'burial_and_caskets'] },
                   { title: '✝ مكتب الكاهن', accent: 'border-r-emerald-500', ids: ['categories', 'custom_cards'] }
@@ -1030,6 +1034,20 @@ export default function AdminDashboard({
           <div className="space-y-3">
             {renderTopBack('🎨 شكل الكروت والأيقونات')}
             <AdminCardStyle />
+          </div>
+        )}
+
+        {activeCard === 'family_tree' && (
+          <div className="space-y-3">
+            {renderTopBack('🌳 شجرة العائلات')}
+            <FamilyTree users={users} />
+          </div>
+        )}
+
+        {activeCard === 'social_status' && (
+          <div className="space-y-3">
+            {renderTopBack('🧾 الحالة الاجتماعية والوظيفية')}
+            <SocialStatusPage users={users} currentUser={effectiveUser} canEdit={isAdmin || effectiveUser?.role === 'priest'} onRefresh={onRefresh} />
           </div>
         )}
 

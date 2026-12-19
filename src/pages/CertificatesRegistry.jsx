@@ -1,7 +1,9 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadChurchMedia } from '../lib/mediaUpload';
+import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import { toCopticDate } from '../utils/copticDate';
 import {
   Search, Printer, Plus, Trash2, Award, Droplets, X,
@@ -130,6 +132,7 @@ async function compressPhoto(file, maxSide = 640, quality = 0.85) {
 export default function CertificatesRegistry({ users = [], currentUser = null, onRefresh, initialTab = 'baptism' }) {
   const [tab, setTab] = useState(initialTab || 'baptism');
   const [searchQ, setSearchQ] = useState('');
+  const [ordRank, setOrdRank] = useState('all');
 
   useEffect(() => {
     if (initialTab) setTab(initialTab);
@@ -190,8 +193,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
     }
   };
 
-  const todayISO = new Date().toISOString().split('T')[0];
-
+  const todayISO = getTodayISO();
   const emptyBap = {
     child_full_name: '', baptism_name: '', gender: 'ذكر',
     dob: '', baptism_date: todayISO, father_name: '', mother_name: '',
@@ -758,6 +760,7 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
   );
 
   const filteredOrdinations = ordinations.filter(o =>
+    (ordRank === 'all' || o.deacon_rank === ordRank) &&
     (String(o.record_number) + ' ' + o.deacon_full_name + ' ' + o.deacon_rank + ' ' + o.bishop_name).toLowerCase().includes(searchQ.toLowerCase())
   );
 
@@ -774,6 +777,34 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
   const fp = FONT_PRESETS[design.fontSize] || FONT_PRESETS.large;
   const certFontStyle = {
     fontFamily: design.fontFamily === 'amiri' ? "'Amiri', serif" : "'Cairo', system-ui, sans-serif"
+  };
+
+  const printRegister = () => {
+    const th = (arr) => `<thead><tr><th style="width:4%">م</th>${arr.map(x => `<th>${x}</th>`).join('')}</tr></thead>`;
+    const td = (v, cls = '') => `<td class="${cls}">${escapeHtml(String(v ?? '') || '—')}</td>`;
+    let title, head, rows;
+    if (tab === 'baptism') {
+      title = 'سجل المعمودية';
+      head = th(['رقم القيد', 'اسم الطفل', 'النوع', 'تاريخ الميلاد', 'تاريخ المعمودية', 'الأب', 'الأم', 'الإشبين', 'الكاهن المعمد']);
+      rows = filteredBaptisms.map((b, i) => `<tr><td>${i + 1}</td>${td(b.record_number)}${td(b.child_full_name, 'r')}${td(b.gender)}${td(b.dob)}${td(b.baptism_date)}${td(b.father_name, 'r')}${td(b.mother_name, 'r')}${td(b.godparent_name, 'r')}${td(b.priest_name, 'r')}</tr>`);
+    } else if (tab === 'deacons') {
+      title = 'سجل الشمامسة';
+      head = th(['رقم القيد', 'اسم الشماس', 'نوع القيد', 'الرتبة', 'تاريخ الرسامة', 'الأب الأسقف']);
+      rows = filteredOrdinations.map((o, i) => `<tr><td>${i + 1}</td>${td(o.record_number)}${td(o.deacon_full_name, 'r')}${td(o.action_type)}${td(o.deacon_rank)}${td(o.ordination_date)}${td(o.bishop_name, 'r')}</tr>`);
+    } else {
+      title = 'سجل خلو الموانع';
+      head = th(['التسلسل', 'الرقم القومي', 'الاسم', 'الحالة', 'الطرف الآخر', 'أب الاعتراف', 'تاريخ التحرير', 'الكاهن المصدر']);
+      rows = filteredClearances.map((c, i) => `<tr><td>${i + 1}</td>${td(c.record_number)}${td(c.national_id, 'm')}${td(c.full_name, 'r')}${td(c.marital_status)}${td(c.fiance_name, 'r')}${td(c.confession_father, 'r')}${td(c.issue_date)}${td(c.priest_name, 'r')}</tr>`);
+    }
+    const css = `@page{size:A4 landscape;margin:10mm}
+h1{text-align:center;font-size:20px;margin:6px 0 2px;color:#7a1c24}
+.sub{text-align:center;font-size:12px;font-weight:700;margin-bottom:8px;color:#444}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #333;padding:5px 6px;text-align:center;vertical-align:middle}
+th{background:#7a1c24;color:#fff;font-weight:900;font-size:13px}
+td.r{text-align:right;font-weight:700}td.m{font-family:monospace}
+tr:nth-child(even) td{background:#f6f1f1}`;
+    openPrintWindow(title, `<h1>${title}</h1><div class="sub">${escapeHtml(settings.church_name || '')} — العدد: ${rows.length} — ${new Date().toLocaleDateString('ar-EG')}</div><table>${head}<tbody>${rows.join('')}</tbody></table>`, css);
   };
 
   return (
@@ -871,6 +902,14 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
           value={searchQ}
           onChange={e => setSearchQ(e.target.value)}
         />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <span className="px-3 py-2 bg-[#f9ecee] text-[#7a1c24] rounded-xl font-black">
+          {tab === 'baptism' ? filteredBaptisms.length : tab === 'deacons' ? filteredOrdinations.length : filteredClearances.length} نتيجة
+        </span>
+        <button type="button" onClick={printRegister} className="px-4 py-2.5 bg-[#7a1c24] hover:bg-[#5c1319] text-white rounded-xl font-black flex items-center gap-1.5 shadow cursor-pointer">
+          <Printer size={15} /> طباعة السجل (جدول PDF)
+        </button>
       </div>
 
       {/* 1. سجل المعمودية */}
@@ -1000,6 +1039,16 @@ export default function CertificatesRegistry({ users = [], currentUser = null, o
               <Plus size={15} /> حفظ القيد ومعاينة شهادة الشماسية
             </button>
           </form>
+
+          {/* عدّادات الرتب كفلاتر */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {[{ key: 'all', label: 'كل القيود', n: ordinations.length }, ...DEACON_RANKS.map(r => ({ key: r, label: r.split(' ')[0], n: ordinations.filter(o => o.deacon_rank === r).length }))].map(t => (
+              <button key={t.key} type="button" onClick={() => setOrdRank(t.key)} className={`text-right p-3 rounded-2xl border-2 cursor-pointer transition ${ordRank === t.key ? 'border-[#7a1c24] bg-[#f9ecee]' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}>
+                <strong className="block text-xl text-[#7a1c24]">{t.n}</strong>
+                <span className="text-[11px] font-black text-gray-700">{t.label}</span>
+              </button>
+            ))}
+          </div>
 
           <div className="grid gap-2.5">
             {filteredOrdinations.map(o => (

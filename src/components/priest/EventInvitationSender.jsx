@@ -17,6 +17,7 @@ import {
   Check,
   Armchair
 } from 'lucide-react';
+import { ROW_LABELS_AR } from '../../lib/sharedConstants';
 
 const EVENT_TYPES = [
   'تدشين الكنيسة',
@@ -27,14 +28,7 @@ const EVENT_TYPES = [
   'مناسبة خاصة'
 ];
 
-const ROW_LABELS_AR = [
-  'الصف الأول',
-  'الصف الثاني',
-  'الصف الثالث',
-  'الصف الرابع',
-  'الصف الخامس',
-  'الصف السادس'
-];
+
 
 const generateUniqueToken = () => {
   const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();

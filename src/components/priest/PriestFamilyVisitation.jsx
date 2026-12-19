@@ -1,3 +1,5 @@
+import { calcAge } from '../../lib/dateHelpers';
+import { todayISO as getTodayISO } from '../../lib/dateHelpers';
 import { useState, useEffect, useMemo } from 'react';
 import { tidyAddress } from '../../lib/addressFormat';
 import { supabase } from '../../lib/supabase';
@@ -166,11 +168,6 @@ const emptyVisitDraft = (today) => ({
   needs: ''
 });
 
-const calcAge = (dob) => {
-  if (!dob) return '—';
-  const yrs = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
-  return Number.isFinite(yrs) && yrs >= 0 ? `${yrs} سنة` : '—';
-};
 
 const toPersonObjectFromUser = (u, defaultMarital = 'متزوج', streetMap = null) => ({
   user_id: u.id,
@@ -211,7 +208,7 @@ const compareBuildingAndFloor = (a, b) => {
 };
 
 export default function PriestFamilyVisitation({ priest, users: passedUsers = null, onOpenWhatsApp }) {
-  const todayISO = new Date().toLocaleDateString('en-CA');
+  const todayISO = getTodayISO();
   const [savedRecords, setSavedRecords] = useState([]);
   const [churchUsers, setChurchUsers] = useState(Array.isArray(passedUsers) ? passedUsers : []);
   DECEASED_IDS.clear();

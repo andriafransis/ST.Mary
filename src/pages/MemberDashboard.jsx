@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useMemo } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
 import GrowthMemberPanel from '../components/growth/GrowthMemberPanel';
@@ -224,8 +225,7 @@ export default function MemberDashboard({
   const [liveInviteToast, setLiveInviteToast] = useState('');
   const [showMyQrModal, setShowMyQrModal] = useState(false);
 
-  const todayISO = new Date().toLocaleDateString('en-CA');
-
+  const todayISO = getTodayISO();
   const myAtt = useMemo(
     () => attendance.filter((a) => a.member_id === member?.id),
     [attendance, member?.id]

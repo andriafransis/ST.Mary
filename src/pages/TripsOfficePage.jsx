@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activityLogger';
@@ -23,7 +24,7 @@ const TRIP_CATEGORIES = [
 ];
 
 export default function TripsOfficePage({ currentUser, users = [] }) {
-  const todayISO = new Date().toLocaleDateString('en-CA');
+  const todayISO = getTodayISO();
   const [activeCard, setActiveCard] = useState('hub');
   const [trips, setTrips] = useState([]);
   const [registrations, setRegistrations] = useState([]);

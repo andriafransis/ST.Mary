@@ -24,32 +24,14 @@ import {
   QrCode,
   Armchair
 } from 'lucide-react';
+import { ROLE_AR_LABELS, ROW_LABELS_AR } from '../../lib/sharedConstants';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const ROLE_AR_LABELS = {
-  admin: 'سوبر أدمن',
-  priest: 'أب كاهن',
-  head_servant: 'أمين الخدمة',
-  vice_head_servant: 'مساعد أمين الخدمة',
-  servant: 'خادم مرحلة',
-  meeting_servant: 'خادم اجتماع',
-  mercy_servant: 'خادم إخوة رب',
-  deacon: 'شماس',
-  member: 'مخدوم',
-  parent: 'ولي أمر',
-  worker: 'عامل / فراش'
-};
 
-const ROW_LABELS_AR = [
-  'الصف الأول',
-  'الصف الثاني',
-  'الصف الثالث',
-  'الصف الرابع',
-  'الصف الخامس',
-  'الصف السادس'
-];
+
+
 
 function getRowLabel(rowIndex) {
   return ROW_LABELS_AR[rowIndex] || `الصف ${rowIndex + 1}`;
@@ -1431,4 +1413,4 @@ export default function InvitationScannerModal({
       </div>
     </div>
   );
-}
+}

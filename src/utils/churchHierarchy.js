@@ -21,6 +21,20 @@ export const ROLE_LABELS = {
   worker: 'عامل / فراش كنيسة'
 };
 
+// أيقونة كل دور (بتتجمّع مع الاسم في شاشة الصلاحيات)
+export const ROLE_ICONS = {
+  admin: '🛡️',
+  priest: '✝',
+  head_servant: '⭐',
+  vice_head_servant: '🌟',
+  servant: '📖',
+  meeting_servant: '🎤',
+  mercy_servant: '🤝',
+  member: '👤',
+  parent: '👨‍👩‍👦',
+  worker: '🛠️'
+};
+
 // القايمة دي كانت مكتوبة في الكود. المراحل دلوقتي بتيجي من الداتا بيز بس (service_groups.stages و church_services.stage_name).
 export const STAGE_OPTIONS = [];
 

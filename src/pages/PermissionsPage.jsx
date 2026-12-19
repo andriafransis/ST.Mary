@@ -1,3 +1,4 @@
+import { ROLE_LABELS as BASE_ROLE_LABELS, ROLE_ICONS } from '../utils/churchHierarchy';
 import { ADMIN_SECTIONS } from '../lib/adminSections';
 import GroupMembersPanel from '../components/admin/GroupMembersPanel';
 import { useState, useEffect, useMemo } from 'react';
@@ -39,18 +40,9 @@ const LOCAL_SCREEN_LABELS = {
   hidden_families: '🕊️ خدمة الأسر المستترة'
 };
 
-const ROLE_LABELS = {
-  admin: '🛡️ سوبر أدمن',
-  priest: '✝ أب كاهن',
-  head_servant: '⭐ أمين الخدمة',
-  vice_head_servant: '🌟 مساعد أمين الخدمة',
-  servant: '📖 خادم مرحلة',
-  meeting_servant: '🎤 خادم اجتماع',
-  mercy_servant: '🤝 خادم إخوة رب',
-  member: '👤 مخدوم (رعية)',
-  parent: '👨‍👩‍👦 ولي أمر',
-  worker: '🛠️ عامل / فراش كنيسة'
-};
+const ROLE_LABELS = Object.fromEntries(
+  Object.entries(BASE_ROLE_LABELS).map(([k, v]) => [k, `${ROLE_ICONS[k] || ''} ${v}`.trim()])
+);
 
 const EMPTY_PERM_ROW = { view: false, create: false, edit: false, delete: false };
 

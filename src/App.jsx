@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from './lib/dateHelpers';
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { useRoleLabels, roleDisplayLabel } from './lib/roleLabels';
 import { supabase } from './lib/supabase';
@@ -285,8 +286,7 @@ function AppInner() {
 
   const [joinRequests, setJoinRequests] = useState([]);
 
-  const todayISO = new Date().toISOString().split('T')[0];
-
+  const todayISO = getTodayISO();
   const fetchData = async () => {
     try {
       // التحميل الأولي: آخر ~14 شهر فقط من الحضور والأنشطة (أخف وأسرع)؛ الأقدم متاح من النسخة الاحتياطية

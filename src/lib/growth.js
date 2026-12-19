@@ -1,3 +1,4 @@
+import { todayISO } from './dateHelpers';
 // أدوات مشتركة للنمو الروحي (قانون روحي / مسابقات / آية اليوم)
 export const splitCsv = (v) => String(v || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
 
@@ -29,10 +30,7 @@ export function audienceMatches(item, member) {
   return true;
 }
 
-export const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+export { todayISO };
 export const isExpired = (item) => Boolean(item?.due_date) && item.due_date < todayISO();
 
 export const SQL_MISSING_HINT = 'جداول النمو الروحي لسه مش متعملة. شغّل ملف spiritual_growth.sql مرة واحدة في Supabase.';

@@ -1,3 +1,5 @@
+import { ROLE_LABELS as BASE_ROLE_LABELS } from '../utils/churchHierarchy';
+import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import {
@@ -8,19 +10,8 @@ import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import { buildUserAddress } from '../lib/addressFormat';
 import { syncUserAssignments } from '../lib/serviceLinks';
 
-const ROLE_LABELS = {
-  admin: 'سوبر أدمن',
-  priest: 'أب كاهن',
-  head_servant: 'أمين الخدمة',
-  vice_head_servant: 'مساعد أمين الخدمة',
-  servant: 'خادم مرحلة',
-  meeting_servant: 'خادم اجتماع',
-  mercy_servant: 'خادم إخوة رب',
-  member: 'مخدوم (رعية)',
-  parent: 'ولي أمر',
-  pension: 'معاشات',
-  worker: 'عامل / فراش كنيسة'
-};
+// نفس أسماء الأدوار الموحّدة + دور المعاشات الخاص بالشيت
+const ROLE_LABELS = { ...BASE_ROLE_LABELS, pension: 'معاشات' };
 
 const STATUS_META = {
   active: {
@@ -128,8 +119,7 @@ export default function MasterCongregationSheet({
     try { localStorage.setItem(TITLE_KEY, v); } catch { /* ignore */ }
   };
 
-  const todayISO = new Date().toISOString().split('T')[0];
-
+  const todayISO = getTodayISO();
   const knownServices = useMemo(() => {
     const set = new Set(BASE_SERVICES);
     serviceGroups.forEach(g => { if (g?.group_name) set.add(String(g.group_name).trim()); });

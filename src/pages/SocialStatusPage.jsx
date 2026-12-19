@@ -1,3 +1,4 @@
+import { calcAge } from '../lib/dateHelpers';
 import { useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { ROLES } from '../lib/permissions';
@@ -8,16 +9,6 @@ const EMPLOYMENT_OPTIONS = ['يعمل', 'لا يعمل', 'طالب', 'متقاع
 
 const roleLabel = (key) => ROLES.find(r => r.key === key)?.label || key || '—';
 
-const calcAge = (dob) => {
-  if (!dob) return '';
-  const d = new Date(dob);
-  if (Number.isNaN(d.getTime())) return '';
-  const now = new Date();
-  let age = now.getFullYear() - d.getFullYear();
-  const m = now.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
-  return age >= 0 ? `${age} سنة` : '';
-};
 
 const maritalOf = (u) => (u.marital_status && String(u.marital_status).trim()) || 'أعزب';
 
@@ -181,7 +172,7 @@ export default function SocialStatusPage({ users = [], currentUser, canEdit = fa
                 )}
               </div>
               <p className="text-gray-500 font-bold">
-                {u.phone ? `📞 ${u.phone}` : ''}{u.dob ? ` • 🎂 ${calcAge(u.dob)}` : ''}{u.job_title ? ` • ${u.job_title}` : ''}
+                {u.phone ? `📞 ${u.phone}` : ''}{u.dob ? ` • 🎂 ${calcAge(u.dob, '')}` : ''}{u.job_title ? ` • ${u.job_title}` : ''}
               </p>
               {u.social_notes && <p className="text-gray-600 whitespace-pre-line">📝 {u.social_notes}</p>}
             </div>

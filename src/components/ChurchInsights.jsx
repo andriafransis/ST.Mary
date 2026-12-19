@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { eventsOn, KIND_STYLE, copticLabel, iso } from '../lib/copticCalendar';
 import { openPrintWindow, escapeHtml } from '../lib/printWindow';
 import GroupMessages from './GroupMessages';
+import { MONTHS_AR } from '../lib/sharedConstants';
 
 const TABS = [
   { id: 'calendar', icon: '📅', label: 'التقويم الكنسي', hint: 'صيام وأعياد ومواسم' },
@@ -16,7 +17,7 @@ const SEL = { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a84
 const Step = ({ n, children }) => (
   <h3 className="text-sm font-black text-[#7a1c24] flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-[#7a1c24] text-white text-xs flex items-center justify-center">{n}</span>{children}</h3>
 );
-const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
 const DAYS_AR = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
 // ───────────── التقويم ─────────────

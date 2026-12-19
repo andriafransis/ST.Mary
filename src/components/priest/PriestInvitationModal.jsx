@@ -1,3 +1,4 @@
+import { todayISO as getTodayISO } from '../../lib/dateHelpers';
 import { useOccasionTypes } from '../../lib/occasionTypes';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -29,7 +30,7 @@ export default function PriestInvitationModal({
   inline = false
 }) {
   const INVITATION_EVENT_TYPES = useOccasionTypes();
-  const todayISO = new Date().toLocaleDateString('en-CA');
+  const todayISO = getTodayISO();
   const [priestsPool, setPriestsPool] = useState(priests);
   const [myInvitations, setMyInvitations] = useState([]);
   const [busy, setBusy] = useState(false);

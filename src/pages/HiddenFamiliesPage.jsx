@@ -7,8 +7,9 @@ import {
   ShieldAlert, UserPlus, Search, Lock, Paperclip, Upload,
   Eye, ExternalLink, Edit3, Trash2, Send, CheckCircle2, X, Layers, Printer, FileSpreadsheet, LayoutGrid, Table2
 } from 'lucide-react';
+import { ATTACHMENT_TYPES } from '../lib/sharedConstants';
 
-const ATTACHMENT_TYPES = ['صورة بطاقة', 'عقد إيجار', 'تحاليل وأشعة', 'إيصال كهرباء ومرافق', 'أخرى'];
+
 
 // الملف السري للحالة: للأب الكاهن فقط
 const NEED_TYPES = [
