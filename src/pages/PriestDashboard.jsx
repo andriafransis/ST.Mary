@@ -2035,7 +2035,7 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
                 <span style={{ background: gradFor(pTheme, c.id) }} className="absolute top-0 right-0 left-0 h-1.5" />
                 <div className="flex justify-between items-start w-full gap-2 pt-1">
                   <span style={iconStyleFor(pTheme)} className="icon-tile w-11 h-11 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-2xs group-hover:scale-105 transition"><SmartIcon icon={c.icon} size={26} /></span>
-                  <span className="px-2.5 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-[11px] font-black max-w-[60%] text-center leading-tight">{c.count}</span>
+                  <span className="hidden sm:inline-block px-2.5 py-1 bg-[#f6efe4] text-[#5c1319] rounded-full text-[11px] font-bold max-w-[60%] text-center leading-tight">{c.count}</span>
                 </div>
                 <div>
                   <h3 className="text-sm md:text-lg font-black text-gray-900">{c.title}</h3>

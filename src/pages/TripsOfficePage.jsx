@@ -1,3 +1,5 @@
+import SmartIcon from '../components/ui/SmartIcon';
+import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
@@ -536,13 +538,13 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
         <button type="button" onClick={() => setActiveCard('hub')} className="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
           <ArrowRight size={15} /> رجوع
         </button>
-        <h2 className="text-sm md:text-lg font-black text-amber-200">{title}</h2>
+        <h2 className="text-sm md:text-lg font-black text-amber-100">{stripEmoji(title)}</h2>
       </div>
       {canAddTrips && (
         <button
           type="button"
           onClick={() => openAddScreen(activeCard === 'add' ? 'منتظمة' : activeCard)}
-          className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-xl text-xs font-black cursor-pointer flex items-center gap-1"
+          className="px-4 py-2 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl text-xs font-black cursor-pointer flex items-center gap-1"
         >
           <Plus size={14} /> إضافة رحلة
         </button>
@@ -553,24 +555,22 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
   if (activeCard === 'hub') {
     return (
       <div className="space-y-4 text-xs md:text-sm" dir="rtl">
-        <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 md:p-6 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3">
+        <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white px-4 py-3.5 md:px-5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h2 className="text-xl font-black text-amber-200 flex items-center gap-2">
-              <Bus size={24} /> رحلات الكنيسة ومكتب الرحلات العام
+            <h2 className="text-lg font-black text-amber-100 flex items-center gap-2">
+              <Bus size={22} /> مكتب الرحلات
             </h2>
-            <p className="text-xs md:text-sm text-white/85 mt-1">
-              رحلات طالعة من مكتب الرحلات العام أو من خدمات الكنيسة — بالأتوبيسات، المقاعد، المشرف، وحالة الدفع
-            </p>
+            <p className="text-xs text-white/80 mt-0.5">رحلات مكتب الرحلات العام وخدمات الكنيسة: الأتوبيسات والمقاعد والمشرفين والدفع</p>
           </div>
-          <div className="flex flex-wrap gap-2 items-center">
-            {!canAddTrips && (
-              <span className="px-3 py-1.5 bg-black/30 border border-amber-300/40 rounded-xl text-xs font-bold text-amber-200 flex items-center gap-1.5">
-                <ShieldAlert size={14} /> وضع الاستعراض (مشاهدة فقط)
-              </span>
-            )}
-            <span className="px-4 py-2 bg-white/15 rounded-2xl text-xs font-black">الرحلات: {trips.length}</span>
-            <span className="px-4 py-2 bg-amber-400 text-[#4a0e13] rounded-2xl text-xs font-black">طلبات الاشتراك: {registrations.length}</span>
-          </div>
+          {canAddTrips ? (
+            <button type="button" onClick={() => openAddScreen('منتظمة')} className="px-4 py-2.5 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl text-sm font-black flex items-center gap-1.5 cursor-pointer">
+              <Plus size={16} /> رحلة جديدة
+            </button>
+          ) : (
+            <span className="px-3 py-1.5 bg-black/25 border border-white/20 rounded-xl text-xs font-bold text-amber-100 flex items-center gap-1.5">
+              <ShieldAlert size={14} /> مشاهدة فقط
+            </span>
+          )}
         </div>
 
         {(() => {
@@ -579,37 +579,20 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
           const daysTo = next ? Math.round((new Date(next.trip_date) - new Date(todayISO)) / 86400000) : null;
           return (
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white border border-emerald-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-emerald-700">{upcoming.length}</div><div className="text-[11px] text-gray-500 font-bold">رحلات قادمة</div></div>
-              <div className="bg-white border border-amber-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-amber-700">{registrations.length}</div><div className="text-[11px] text-gray-500 font-bold">طلبات اشتراك</div></div>
-              <div className="bg-white border border-red-100 rounded-2xl p-3 text-center shadow-2xs"><div className="text-xl font-black text-[#7a1c24]">{daysTo === null ? '—' : daysTo === 0 ? 'النهارده' : `${daysTo} يوم`}</div><div className="text-[11px] text-gray-500 font-bold truncate">{next ? `الجاية: ${next.title}` : 'مفيش رحلة جاية'}</div></div>
+              <div className="bg-white border border-[#e4d9c6] rounded-2xl p-3 text-center"><div className="text-xl md:text-2xl font-black text-[#5c1319]">{upcoming.length}</div><div className="text-[11px] text-gray-500 font-bold">رحلات قادمة</div></div>
+              <div className="bg-white border border-[#e4d9c6] rounded-2xl p-3 text-center"><div className="text-xl md:text-2xl font-black text-[#5c1319]">{registrations.length}</div><div className="text-[11px] text-gray-500 font-bold">طلبات اشتراك</div></div>
+              <div className="bg-white border border-[#e4d9c6] rounded-2xl p-3 text-center"><div className="text-xl md:text-2xl font-black text-[#5c1319]">{daysTo === null ? '—' : daysTo === 0 ? 'النهارده' : `${daysTo} يوم`}</div><div className="text-[11px] text-gray-500 font-bold truncate">{next ? `الجاية: ${next.title}` : 'مفيش رحلة جاية'}</div></div>
             </div>
           );
         })()}
 
-        <div className="flex gap-2 overflow-x-auto">
-          {[['all', 'كل الرحلات'], ['office', '🏢 رحلات مكتب الرحلات'], ['service', '⛪ رحلات الخدمات']].map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTripSource(id)} className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-black border cursor-pointer ${tripSource === id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-700 hover:bg-gray-100'}`}>{label}</button>
+        <div className="inline-flex p-1 bg-white border border-[#e4d9c6] rounded-xl gap-1 max-w-full overflow-x-auto">
+          {[['all', 'كل الرحلات'], ['office', 'مكتب الرحلات'], ['service', 'رحلات الخدمات']].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setTripSource(id)} className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-xs font-black cursor-pointer ${tripSource === id ? 'bg-[#7a1c24] text-white' : 'text-gray-700 hover:bg-[#f6efe4]'}`}>{label}</button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-4">
-          {canAddTrips && (
-            <button
-              type="button"
-              onClick={() => openAddScreen('منتظمة')}
-              className="bg-amber-50 border-2 border-amber-300 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-3 cursor-pointer"
-            >
-              <div className="flex justify-between items-start w-full">
-                <span className="text-2xl md:text-4xl">➕</span>
-                <span className="px-3 py-1 bg-[#7a1c24] text-white rounded-full text-xs font-black">جديد</span>
-              </div>
-              <div>
-                <h3 className="text-sm md:text-lg font-black text-[#7a1c24]">إضافة رحلة جديدة</h3>
-                <p className="hidden md:block text-xs text-gray-700 mt-1">رحلة يوم واحد أو مبيت، مع تحديد المصدر والأتوبيسات والمقاعد والحسابات</p>
-              </div>
-            </button>
-          )}
-
+        <div className="grid grid-cols-2 gap-2.5 md:gap-3">
           {TRIP_CATEGORIES.map(cat => {
             const count = trips.filter(t => (t.trip_category || 'منتظمة') === cat.id && (tripSource === 'all' || (tripSource === 'office') === getTripSourceInfo(t).isGeneral)).length;
             return (
@@ -617,15 +600,15 @@ export default function TripsOfficePage({ currentUser, users = [] }) {
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCard(cat.id)}
-                className="bg-white border-2 border-gray-200 p-4 md:p-6 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-3 cursor-pointer"
+                className="group bg-white border border-gray-200 p-3.5 md:p-4 rounded-2xl text-right shadow-2xs hover:shadow-md hover:border-[#c8962a]/60 transition flex flex-col md:flex-row items-start gap-3 cursor-pointer"
               >
-                <div className="flex justify-between items-start w-full">
-                  <span className="text-2xl md:text-4xl">{cat.icon}</span>
-                  <span className="px-3 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-xs font-black">{count} رحلة</span>
-                </div>
-                <div>
-                  <h3 className="text-sm md:text-lg font-black text-gray-900">{cat.title}</h3>
-                  <p className="hidden md:block text-xs text-gray-600 mt-1">{cat.desc}</p>
+                <span className="icon-tile w-11 h-11 md:w-12 md:h-12 rounded-xl bg-[#f6efe4] text-[#7a1c24] flex items-center justify-center shrink-0"><SmartIcon icon={cat.icon} size={24} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-1">
+                    <h3 className="text-sm md:text-base font-black text-gray-900">{cat.title}</h3>
+                    <span className="self-start px-2.5 py-0.5 bg-[#f6efe4] text-[#5c1319] rounded-full text-[11px] font-bold shrink-0">{count} رحلة</span>
+                  </div>
+                  <p className="hidden md:block text-xs text-gray-500 mt-1">{cat.desc}</p>
                 </div>
               </button>
             );

@@ -624,16 +624,16 @@ export default function AdminDashboard({
 
   const renderTopBack = (title) => (
     <div className="space-y-2 print:hidden">
-      <div className="bg-white p-3.5 rounded-2xl border shadow-2xs flex flex-wrap justify-between items-center gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="bg-white px-2.5 py-2 rounded-2xl border shadow-2xs flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => { setNestedRootId(null); setActiveCard('hub'); }}
-            className="px-3.5 py-2 bg-[#f6efe4] hover:bg-[#efe3d0] text-[#5c1319] rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 bg-[#f6efe4] hover:bg-[#efe3d0] text-[#5c1319] rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <ArrowRight size={14} /> لوحة الإدارة
+            <ArrowRight size={14} /> <span className="hidden sm:inline">لوحة الإدارة</span><span className="sm:hidden">رجوع</span>
           </button>
-          <h2 className="text-sm md:text-base font-black text-[#7a1c24]">{stripEmoji(title)}</h2>
+          <h2 className="text-sm md:text-base font-black text-[#7a1c24] truncate">{stripEmoji(title)}</h2>
           {!isAdmin && !canExtractSheet && (
             <span className="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-[10px] font-black flex items-center gap-1">
               <Lock size={11} /> قراءة فقط
@@ -641,8 +641,8 @@ export default function AdminDashboard({
           )}
         </div>
         {onRefresh && (
-          <button type="button" onClick={handleFullRefresh} className="px-3 py-2 bg-white border hover:bg-gray-50 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
-            <RefreshCw size={13} /> تحديث
+          <button type="button" onClick={handleFullRefresh} title="تحديث البيانات" className="p-2.5 bg-white border hover:bg-gray-50 rounded-xl cursor-pointer shrink-0">
+            <RefreshCw size={15} />
           </button>
         )}
       </div>

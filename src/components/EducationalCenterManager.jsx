@@ -1,3 +1,4 @@
+import SmartIcon from './ui/SmartIcon';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activityLogger';
@@ -642,27 +643,24 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
 
   return (
     <div className="space-y-4 text-sm md:text-base" dir="rtl">
-      <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 md:p-5 rounded-3xl flex flex-wrap justify-between items-center gap-3 print:hidden">
+      <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white px-4 py-3.5 md:px-5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3 print:hidden">
         <div className="flex items-center gap-2">
           <span className="p-2.5 bg-white/15 text-amber-200 rounded-2xl"><GraduationCap size={22} /></span>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base md:text-lg font-black text-amber-200">المركز التعليمي الكنسي</h3>
+              <h3 className="text-lg font-black text-amber-100">المركز التعليمي</h3>
               {currentUser && !canEditEdu && (
                 <span className="px-2 py-0.5 bg-amber-100 text-amber-900 rounded-full text-[10px] font-black flex items-center gap-1">
                   <Lock size={10} /> مشاهدة فقط
                 </span>
               )}
             </div>
-            <p className="text-xs text-white/85">
-              الدروس المتاحة: <strong>{lessons.length}</strong> • المواد: <strong>{subjects.length}</strong>
-              {canViewBookings && <> • الحجوزات: <strong>{bookings.length}</strong></>}
-              {canViewRevenue && <> • إجمالي الإيراد المحصل: <strong className="text-emerald-300">{totalCollectedStudents} ج.م</strong></>}
-            </p>
+            <p className="text-xs text-white/80 mt-0.5">الدروس والحجوزات والحضور والمحاسبة</p>
           </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 w-full">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 print:hidden">
           {[
             canViewSchedule && { id: 'schedule', icon: '📅', label: 'جدول الدروس', sub: `${lessons.length} درس` },
             (canViewSchedule || canViewPrices || canEditEdu) && { id: 'subjects', icon: '📚', label: canViewPrices ? 'المواد والأسعار' : 'المواد', sub: `${subjects.length} مادة` },
@@ -675,16 +673,17 @@ export default function EducationalCenterManager({ currentUser, todayISO }) {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`group relative overflow-hidden p-3 rounded-2xl text-right cursor-pointer transition border-2 flex flex-col gap-2 ${
-                tab === t.id ? 'bg-white text-[#7a1c24] border-white shadow-lg scale-[1.02]' : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+              className={`group p-3 rounded-2xl text-right cursor-pointer transition border flex items-center gap-2.5 ${
+                tab === t.id ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow' : 'bg-white text-gray-900 border-[#e4d9c6] hover:border-[#c8962a]/60 hover:shadow-sm'
               }`}
             >
-              <span style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }} className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow">{t.icon}</span>
-              <span className="text-sm font-black leading-tight">{t.label}</span>
-              <span className="text-[11px] font-bold opacity-75">{t.sub}</span>
+              <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${tab === t.id ? 'bg-white/15 text-white' : 'bg-[#f6efe4] text-[#7a1c24]'}`}><SmartIcon icon={t.icon} size={20} /></span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-black leading-tight">{t.label}</span>
+                <span className={`block text-[11px] font-bold mt-0.5 ${tab === t.id ? 'text-white/75' : 'text-gray-500'}`}>{t.sub}</span>
+              </span>
             </button>
           ))}
-        </div>
       </div>
 
       {bookingSuccessMsg && (

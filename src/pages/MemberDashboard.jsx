@@ -912,71 +912,50 @@ export default function MemberDashboard({
         </div>
       )}
 
-      <div className="app-hero bg-linear-to-l from-[#5c1319] via-[#7a1c24] to-[#91212b] text-white p-4 sm:p-5 rounded-3xl shadow-md flex flex-col lg:flex-row justify-between lg:items-center gap-4">
-        <div className="space-y-2">
-          <h2 className="text-base sm:text-xl font-black text-amber-300">
-            أهلاً بك، {member?.full_name}
-          </h2>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="px-2.5 py-1 bg-white/15 rounded-xl font-bold">
-              {myConfFather
-                ? `✝ أب الاعتراف: ${myConfFather.full_name}`
-                : 'لم يتم تحديد أب الاعتراف بعد'}
-            </span>
-            <span className="px-2.5 py-1 bg-amber-400/20 text-amber-200 rounded-xl font-bold">
-              {myServiceCards.length > 1
-                ? `📚 مشترك في ${myServiceCards.length} خدمات`
-                : myServiceCards.length === 1
-                  ? `🏫 خدمتك: ${myServiceCards[0].title}`
-                  : 'غير مسكن في خدمة بعد'}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            <span className="app-chip">✅ مرات الحضور <b>{presentCount}</b></span>
-            <span className="app-chip">📅 سجل الحضور <b>{myAtt.length}</b></span>
+      <div className="app-hero text-white px-4 py-3.5 sm:px-5 rounded-2xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-black text-amber-100">أهلاً بيك، {member?.full_name}</h2>
+          <p className="text-xs text-white/80 mt-0.5">
+            {myConfFather ? `أب الاعتراف: ${myConfFather.full_name}` : 'لم يتم تحديد أب الاعتراف بعد'}
+            {' • '}
+            {myServiceCards.length > 1
+              ? `مشترك في ${myServiceCards.length} خدمات`
+              : myServiceCards.length === 1
+                ? `خدمتك: ${myServiceCards[0].title}`
+                : 'غير مسكن في خدمة بعد'}
+          </p>
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            <span className="app-chip">نسبة الحضور <b>{myAtt.length > 0 ? `${Math.round((presentCount / myAtt.length) * 100)}%` : 'جديد'}</b></span>
+            <span className="app-chip">حجوزات الاعتراف <b>{activeBookingsCount}</b></span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
-          <div className="col-span-2 sm:col-span-1 flex justify-center">
-            <BellNotificationsPanel
-              role="member"
-              currentUser={member}
-              confessionBookings={myBookings}
-              masses={priestMasses}
-              trips={[...myServiceTrips, ...generalTrips]}
-              registeredTripIds={myTripRegs.map((r) => r.trip_id)}
-              needsConfessionFather={!member?.confession_father_id}
-              todayISO={todayISO}
-              onNavigateCard={(cardId) => setActiveTab(cardId)}
-            />
-          </div>
-          <div className="bg-white/15 border border-white/15 px-3.5 py-2 rounded-2xl text-center">
-            <span className="text-[10px] opacity-85 font-bold block">حجوزات الاعتراف</span>
-            <strong className="text-sm sm:text-base text-white font-black">
-              {activeBookingsCount}
-            </strong>
-          </div>
-          <div className="bg-white/15 border border-white/15 px-4 py-2 rounded-2xl text-center">
-            <span className="text-[10px] opacity-85 font-bold block">نسبة حضورك</span>
-            <strong className="text-base sm:text-lg text-amber-200 font-black">
-              {myAtt.length > 0 ? `${Math.round((presentCount / myAtt.length) * 100)}%` : 'جديد'}
-            </strong>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowMyQrModal(true)}
-            className="px-4 py-2.5 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <QrCode size={15} /> الـ QR Code بتاعي
+            <QrCode size={15} /> الـ QR بتاعي
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('invite')}
-            className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <MailPlus size={15} /> دعوة لأبونا
           </button>
+          <BellNotificationsPanel
+            role="member"
+            currentUser={member}
+            confessionBookings={myBookings}
+            masses={priestMasses}
+            trips={[...myServiceTrips, ...generalTrips]}
+            registeredTripIds={myTripRegs.map((r) => r.trip_id)}
+            needsConfessionFather={!member?.confession_father_id}
+            todayISO={todayISO}
+            onNavigateCard={(cardId) => setActiveTab(cardId)}
+          />
         </div>
       </div>
 

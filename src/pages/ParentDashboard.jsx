@@ -23,8 +23,7 @@ import {
   Award,
   Gift,
   Link2,
-  Bus,
-  QrCode
+  Bus
 } from 'lucide-react';
 
 export const isArabicOnlyName = (value = '') => {
@@ -729,68 +728,37 @@ export default function ParentDashboard({
         </div>
       )}
 
-      <div className="app-hero bg-linear-to-l from-[#5c1319] via-[#7a1c24] to-[#91212b] text-white p-4 sm:p-5 rounded-3xl shadow-md flex flex-col lg:flex-row justify-between lg:items-center gap-3">
+      <div className="app-hero text-white px-4 py-3.5 sm:px-5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base sm:text-xl font-black text-amber-200">
-              أهلاً بحضرتك، {parent?.full_name}
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-amber-100 text-[11px] font-black">
-              {isMother ? '👩 حساب ولي الأمر: الأم' : '👨 حساب ولي الأمر: الأب'}
-            </span>
-          </div>
-          <p className="text-xs text-white/85 mt-1">
-            متابعة الأبناء في الكنيسة: الحضور السنوي، الالتزام، الاعتراف، العروض، وملاحظات الأب الكاهن
+          <h2 className="text-lg font-black text-amber-100">أهلاً بحضرتك، {parent?.full_name}</h2>
+          <p className="text-xs text-white/80 mt-0.5">
+            {isMother ? 'حساب ولي الأمر: الأم' : 'حساب ولي الأمر: الأب'} • متابعة الحضور والالتزام والاعتراف وملاحظات أبونا
           </p>
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
-            <span className="app-chip">👨‍👩‍👧 الأبناء المرتبطين <b>{effectiveChildrenList.length}</b></span>
-          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-          <div className="col-span-2 sm:col-span-1 flex justify-center">
-            <BellNotificationsPanel
-              role="parent"
-              currentUser={parent}
-              readerId={parent?.id}
-              allUsers={allUsers}
-              linkRequests={linkRequests}
-              noteItems={bellNoteItems}
-              onAckNote={handleAcknowledge}
-              birthdayItems={effectiveChildrenList}
-              trips={[...childrenTripsForParent, ...generalTripsForParent]}
-              todayISO={new Date().toLocaleDateString('en-CA')}
-              onNavigateCard={(cardId) => setActiveTab(cardId)}
-            />
-          </div>
-          <div className="bg-white/15 border border-white/15 px-3.5 py-2 rounded-2xl text-center">
-            <span className="text-[10px] opacity-85 font-bold block">الأبناء المربوطون</span>
-            <strong className="text-sm sm:text-base text-amber-200 font-black">
-              {effectiveChildrenList.length}
-            </strong>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab('my_invites')}
-            className="bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-2 rounded-2xl text-center cursor-pointer transition"
-          >
-            <span className="text-[10px] opacity-85 font-bold block flex items-center justify-center gap-1">
-              <QrCode size={11} /> دعواتي QR
-            </span>
-            <strong className="text-sm sm:text-base text-amber-200 font-black">
-              {receivedInvitesCount}
-            </strong>
-          </button>
+        <div className="flex items-center gap-2 shrink-0">
           {linkAlertCount > 0 && (
             <button
               type="button"
               onClick={() => setActiveTab('linking')}
-              className="bg-amber-100 hover:bg-amber-200 text-[#4a0e13] px-3.5 py-2 rounded-2xl text-center font-black cursor-pointer shadow transition"
+              className="px-3.5 py-2 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl text-xs font-black cursor-pointer"
             >
-              <span className="text-[10px] block">طلبات / مقترحات ربط</span>
-              <strong className="text-sm">{linkAlertCount} ↗</strong>
+              طلبات ربط <b>{linkAlertCount}</b>
             </button>
           )}
+          <BellNotificationsPanel
+            role="parent"
+            currentUser={parent}
+            readerId={parent?.id}
+            allUsers={allUsers}
+            linkRequests={linkRequests}
+            noteItems={bellNoteItems}
+            onAckNote={handleAcknowledge}
+            birthdayItems={effectiveChildrenList}
+            trips={[...childrenTripsForParent, ...generalTripsForParent]}
+            todayISO={new Date().toLocaleDateString('en-CA')}
+            onNavigateCard={(cardId) => setActiveTab(cardId)}
+          />
         </div>
       </div>
 

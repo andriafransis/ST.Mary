@@ -4,7 +4,7 @@ import { logActivity } from '../lib/activityLogger';
 import AdminChurchSettingsAndBurial from './AdminChurchSettingsAndBurial';
 import {
   Moon, Ambulance, MapPin, Package, MessageCircle, Printer,
-  Trash2, Edit3, AlertTriangle, Lock, LogIn,
+  Trash2, Edit3, AlertTriangle, Lock,
   Search, Volume2, VolumeX, HeartHandshake,
   DollarSign, BellRing, Users, Plus, X, Calculator,
   Home, UserMinus, UploadCloud, Image, ExternalLink,
@@ -1064,27 +1064,18 @@ export default function JosephArimatheaManager({
       <div className="space-y-4 text-sm md:text-base" dir="rtl">
         {renderBackgroundAudio()}
 
-        <div className="app-hero bg-gradient-to-r from-slate-900 to-[#4a0e13] text-white p-4 md:p-6 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3">
+        <div className="app-hero text-white px-4 py-3.5 md:px-5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h3 className="text-lg md:text-xl font-black text-amber-200">🕊️ خدمة يوسف الرامي — الخدمات المتاحة</h3>
+            <h3 className="text-lg font-black text-amber-100">خدمة يوسف الرامي</h3>
             <p className="text-xs md:text-sm text-white/85 mt-1">تجهيز المنتقلين، ترتيب الصلوات، حجز قاعات العزاء، الصناديق، والانتقال للمدافن</p>
           </div>
           <div className="flex items-center gap-2">
             {renderAudioControlIcon()}
-            {onRequireLogin && (
-              <button
-                type="button"
-                onClick={onRequireLogin}
-                className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-2xl font-black text-xs md:text-sm flex items-center gap-1.5 cursor-pointer shadow"
-              >
-                <LogIn size={16} /> تسجيل الدخول لتقديم بيان وفاة أو حجز قاعة
-              </button>
-            )}
           </div>
         </div>
 
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-2 text-amber-950 text-xs md:text-sm font-bold">
+        <div className="bg-white border border-[#e4d9c6] rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+          <div className="flex items-center gap-2 text-gray-800 text-xs md:text-sm font-bold">
             <Lock size={18} className="text-[#7a1c24] shrink-0" />
             <span>لتقديم بيان وفاة، أو حجز قاعة العزاء، أو تقديم كارت ترحيم للمذبح، يجب تسجيل الدخول بحساب ولي الأمر أو البالغين (15 سنة فأكثر).</span>
           </div>
@@ -1625,17 +1616,18 @@ export default function JosephArimatheaManager({
       )}
 
       {/* الرأس التفاعلي */}
-      <div className="app-hero bg-gradient-to-r from-slate-900 to-[#4a0e13] text-white p-3.5 md:p-5 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3 print:hidden">
+      <div className="app-hero text-white px-4 py-3.5 md:px-5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3 print:hidden">
         <div>
-          <h3 className="text-base md:text-lg font-black text-amber-200 flex items-center gap-2">
-            🕊️ خدمة يوسف الرامي
+          <h3 className="text-lg font-black text-amber-100 flex items-center gap-2">
+            خدمة يوسف الرامي
           </h3>
-          <p className="text-xs text-white/85 mt-1">
-            المسجل حالياً: <strong className="text-amber-300">{currentUser?.full_name}</strong> • الصناديق المتاحة: <strong>{caskets.filter(x => x.status === 'متاح').length}</strong> • أماكن الدفن: <strong>{burialLocations.length}</strong>
-            {isChurchCouncil && <span className="mr-2 px-2 py-0.5 bg-amber-400 text-[#4a0e13] rounded-full text-[10px] font-black">🏛️ عضو لجنة الكنيسة</span>}
-            {isPriest && <span className="mr-2 px-2 py-0.5 bg-purple-300 text-purple-950 rounded-full text-[10px] font-black">✝ أبونا الكاهن</span>}
-            {isStaff && !canEditCases && <span className="mr-2 px-2 py-0.5 bg-amber-400 text-[#4a0e13] rounded-full text-[10px] font-black">👀 وضع مشاهدة خط السير فقط</span>}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <span className="app-chip">صناديق متاحة <b>{caskets.filter(x => x.status === 'متاح').length}</b></span>
+            <span className="app-chip">أماكن الدفن <b>{burialLocations.length}</b></span>
+            {isChurchCouncil && <span className="app-chip">عضو لجنة الكنيسة</span>}
+            {isPriest && <span className="app-chip">أبونا الكاهن</span>}
+            {isStaff && !canEditCases && <span className="app-chip">مشاهدة خط السير فقط</span>}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {renderAudioControlIcon()}
@@ -1713,9 +1705,9 @@ export default function JosephArimatheaManager({
               setShowMemorialForm(true);
               setShowDeathForm(false);
             }}
-            className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-amber-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow cursor-pointer"
+            className="px-3.5 py-2 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-black rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <HeartHandshake size={15} /> تقديم كارت ترحيم
+            <HeartHandshake size={15} /> كارت ترحيم
           </button>
 
           {canReport && (!isStaff || canEditCases) && (
@@ -1729,9 +1721,9 @@ export default function JosephArimatheaManager({
                 setShowDeathForm(!showDeathForm);
                 setShowMemorialForm(false);
               }}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black text-xs flex items-center gap-1.5 cursor-pointer shadow"
+              className="px-4 py-2 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer shadow"
             >
-              <AlertTriangle size={16} /> {showDeathForm ? 'إخفاء النموذج' : 'تقديم بيان حالة وفاة'}
+              <AlertTriangle size={16} /> {showDeathForm ? 'إخفاء النموذج' : 'بيان حالة وفاة'}
             </button>
           )}
         </div>
