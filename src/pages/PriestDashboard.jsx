@@ -1,3 +1,5 @@
+import SmartIcon from '../components/ui/SmartIcon';
+import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
@@ -28,7 +30,7 @@ import {
 import {
   ArrowRight, Lock, Globe, Trash2, Edit3, X, Printer,
   Sun, Moon, MessageCircle, UserPlus, Link2, Bus,
-  Upload, Paperclip, Eye, ExternalLink, Cake, BellRing, AlertTriangle,
+  Upload, Paperclip, Eye, ExternalLink, BellRing, AlertTriangle,
   Award, ClipboardCheck, Gift, ClipboardList, School, CheckCircle2, Plus
 } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
@@ -863,7 +865,7 @@ export default function PriestDashboard({ priest, users = [], onRefresh }) {
                 : 'bg-gray-50 hover:bg-[#f9ecee] hover:text-[#7a1c24] text-gray-700'
             }`}
           >
-            <span>{t.label}</span>
+            <span>{stripEmoji(t.label)}</span>
             {t.badge > 0 && (
               <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[9px]">{t.badge}</span>
             )}
@@ -1925,25 +1927,23 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
           </div>
         )}
 
-        <div style={{ background: gradFor(pTheme, 'hub') }} className="app-hero relative overflow-hidden text-white p-5 md:p-6 rounded-3xl shadow-lg flex flex-wrap justify-between items-center gap-4">
+        <div style={{ background: gradFor(pTheme, 'hub') }} className="app-hero relative overflow-hidden text-white px-5 py-4 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3">
           <div className="absolute -left-8 -top-10 text-[190px] opacity-[0.07] leading-none select-none pointer-events-none">✝</div>
           <div className="relative">
             <p className="text-xs font-black text-amber-300/90 tracking-wide">مكتب الرعاية</p>
             <h2 className="text-xl md:text-2xl font-black text-white mt-0.5">أبونا {priest.full_name}</h2>
-            <p className="text-sm text-white/80 mt-1 font-bold">اختر الكارت للدخول إلى التفاصيل الكاملة</p>
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">👥 أعضاء الكنيسة <b className="text-amber-300">{users.length}</b></span>
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">🙏 معترفون <b className="text-amber-300">{myConfessors.length}</b></span>
-              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">🎂 أعياد الأسبوع <b className="text-amber-300">{weekBirthdays.length}</b></span>
+              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">أعضاء الكنيسة <b className="text-amber-300">{users.length}</b></span>
+              <span className="px-3 py-1.5 rounded-xl bg-white/15 backdrop-blur text-xs font-black">معترفون <b className="text-amber-300">{myConfessors.length}</b></span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 relative">
             {isCreatorAdmin && (
-              <button type="button" onClick={() => setShowThemeMgr(true)} className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer">🎨 تخصيص الألوان</button>
+              <button type="button" onClick={() => setShowThemeMgr(true)} className="px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer">تخصيص الألوان</button>
             )}
             {renderBellPanel()}
-            <button type="button" onClick={() => openWhatsAppComposer({ name: '', phone: '', defaultCategory: 'افتقاد' })} className="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer shadow">
-              <MessageCircle size={17} /> إرسال رسالة واتساب / بحث بالاسم
+            <button type="button" onClick={() => openWhatsAppComposer({ name: '', phone: '', defaultCategory: 'افتقاد' })} className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-xl font-black text-xs md:text-sm flex items-center gap-2 cursor-pointer">
+              <MessageCircle size={17} /> رسالة واتساب
             </button>
           </div>
         </div>
@@ -1961,13 +1961,13 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
             { key: 'req', icon: '📩', value: pendingHiddenReqsCount, label: 'طلبات الأسر المستترة', alert: pendingHiddenReqsCount > 0, onClick: () => { setSelectedNestedParentKey(null); setActiveCard('cases'); } },
             totalJosephAlerts > 0 ? { key: 'jos', icon: '🕊️', value: totalJosephAlerts, label: 'يوسف الرامي بحاجة للمتابعة', alert: true, onClick: () => { setSelectedNestedParentKey(null); setActiveCard('joseph_arimathea'); } } : null
           ]} />
-          <div className="bg-linear-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-4 shadow-sm space-y-3">
+          <div className="bg-white border border-[#e6dccb] rounded-2xl p-4 shadow-2xs space-y-3">
             <div className="flex flex-wrap justify-between items-center gap-2">
               <div className="flex items-center gap-2">
-                <span className="p-2 bg-amber-500 text-white rounded-2xl shadow-xs"><BellRing size={18} /></span>
+                <span className="p-2 bg-[#f3ece1] text-[#7a1c24] rounded-xl"><BellRing size={18} /></span>
                 <div>
                   <h3 className="text-sm md:text-base font-black text-amber-950 flex items-center gap-1.5">
-                    <Cake size={16} className="text-[#7a1c24]" /> تنبيه أعياد الميلاد (الأسبوع الحالي & شهر {currentMonthName})
+                    أعياد الميلاد: هذا الأسبوع وشهر {currentMonthName}
                   </h3>
                   <p className="text-xs text-amber-900">
                     هذا الأسبوع: <strong>{weekBirthdays.length}</strong> • خلال شهر {currentMonthName}: <strong>{monthBirthdays.length}</strong>
@@ -2034,7 +2034,7 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
               >
                 <span style={{ background: gradFor(pTheme, c.id) }} className="absolute top-0 right-0 left-0 h-1.5" />
                 <div className="flex justify-between items-start w-full gap-2 pt-1">
-                  <span style={iconStyleFor(pTheme)} className="w-11 h-11 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-md group-hover:scale-110 transition">{c.icon}</span>
+                  <span style={iconStyleFor(pTheme)} className="icon-tile w-11 h-11 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-2xs group-hover:scale-105 transition"><SmartIcon icon={c.icon} size={26} /></span>
                   <span className="px-2.5 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-[11px] font-black max-w-[60%] text-center leading-tight">{c.count}</span>
                 </div>
                 <div>
@@ -3031,7 +3031,7 @@ tbody tr:nth-child(even) td{background:#f7f2f2}`;
                       }}
                       className={`bg-white border-2 border-[#e6dccb] hover:border-[#7a1c24] p-4 md:p-6 rounded-3xl text-right shadow-sm space-y-2 transition cursor-pointer`}
                     >
-                      <span className="w-14 h-14 rounded-2xl bg-[#f9f4ee] border border-[#eadfcb] flex items-center justify-center text-3xl">{cc.icon}</span>
+                      <span className="icon-tile w-14 h-14 rounded-2xl bg-[#f6efe4] text-[#7a1c24] border border-[#eadfcb] flex items-center justify-center text-3xl"><SmartIcon icon={cc.icon} size={28} /></span>
                       <h3 className="text-lg font-black text-gray-900">{cc.title}</h3>
                       <p className="text-sm text-gray-600">{cc.desc}</p>
                     </button>

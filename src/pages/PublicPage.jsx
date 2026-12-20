@@ -1381,7 +1381,7 @@ export default function PublicPage({
             </div>
           </div>
         )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-6 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-evenly w-full">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-16 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-evenly w-full">
           {theme.show_mary !== false && (
             <div className="relative pp-float mb-4 md:mb-9">
               <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />

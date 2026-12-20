@@ -340,3 +340,89 @@ table thead th { text-align: center !important; font-weight: 900 !important; fon
 
 /* كل الكروت البيضاء الكبيرة: إطار دافي واحد بدل رمادي بارد */
 .screen-root :is(.rounded-2xl, .rounded-3xl).bg-white { border-color: var(--card-border); }
+
+/* ═════════ تحديث v4: شكل أهدأ وأقل زحمة ═════════ */
+/* أيقونات الكروت بلون موحد هادي بدل ألوان الإيموجي الصارخة */
+.icon-tile > span { filter: grayscale(.55) sepia(.35) saturate(.9); }
+.group:hover .icon-tile > span { filter: none; }
+/* الهيدر الأحمر أصغر وأهدى */
+.app-hero { border-radius: 20px; }
+.app-hero::before { opacity: .55; }
+/* التابات: نص فقط، مسافات أقل */
+.app-tabs > button { font-weight: 800; }
+
+/* ═════════ تحديث v5: وضوح الخط والألوان (على الشاشة فقط، الطباعة زي ما هي) ═════════ */
+@media screen {
+  :root {
+    --ink: #1c2026;        /* النص الأساسي */
+    --ink-2: #39404a;      /* نص ثانوي */
+    --ink-3: #555d69;      /* نص باهت */
+    --gold-soft: #d9a441;  /* ذهبي أهدى من الأصفر الفاقع */
+  }
+  html, body { font-size: 15px; line-height: 1.6; color: var(--ink); font-feature-settings: "kern"; }
+  body { text-rendering: optimizeLegibility; }
+
+  /* أحجام الخط: مفيش خط أصغر من 12px */
+  .text-\[8px\], .text-\[9px\], .text-\[10px\] { font-size: 12px !important; line-height: 1.5; }
+  .text-\[10\.5px\], .text-\[11px\] { font-size: 12.5px !important; line-height: 1.55; }
+  .text-\[11\.5px\], .text-\[12px\], .text-\[12\.5px\] { font-size: 13.5px !important; line-height: 1.6; }
+  .text-xs { font-size: 13.5px; line-height: 1.6; }
+  .text-\[13px\] { font-size: 14px !important; }
+  .text-sm { font-size: 15px; line-height: 1.65; }
+  .text-base { font-size: 16.5px; line-height: 1.65; }
+  .screen-root .text-xs { font-size: 13.5px; }
+
+  /* الأوزان: الخط التقيل جدًا بيبقى مزغلل في الأحجام الصغيرة */
+  .font-black { font-weight: 800; }
+  .font-extrabold { font-weight: 700; }
+  .font-bold { font-weight: 600; }
+  :is(h1, h2, h3, strong, b).font-black { font-weight: 800; }
+  .text-\[10px\].font-black, .text-\[11px\].font-black, .text-xs.font-black { font-weight: 700; }
+
+  /* تباين أعلى للنصوص الرمادية */
+  .text-gray-900 { color: var(--ink); }
+  .text-gray-800 { color: #23282f; }
+  .text-gray-700 { color: #2f353d; }
+  .text-gray-600 { color: var(--ink-2); }
+  .text-gray-500, .screen-root .text-gray-500 { color: #4a525d; }
+  .text-gray-400, .screen-root .text-gray-400 { color: var(--ink-3); }
+  ::placeholder { color: #7b828c !important; opacity: 1; }
+
+  /* الأصفر الفاقع → ذهبي هادي */
+  .bg-amber-400 { background-color: var(--gold-soft); }
+  .hover\:bg-amber-300:hover { background-color: #e4b65e; }
+  .bg-amber-500 { background-color: #c8962a; }
+
+  /* حقول الإدخال أوضح وأكبر */
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, textarea {
+    font-size: 15px; color: var(--ink);
+  }
+  .screen-root :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=color]) { border-color: #d6ccbb; }
+
+  /* الكروت: حواف وظل أنعم ومسافات أريح */
+  .screen-root :is(.rounded-2xl, .rounded-3xl).bg-white {
+    border-color: #e4d9c6;
+    box-shadow: 0 1px 2px rgba(60, 30, 20, .05), 0 10px 24px -16px rgba(60, 30, 20, .28);
+  }
+
+  /* الهيدر والبانرات الحمرا: لون موحد عميق بدل التدرجات الكتير */
+  .app-hero:not([style*="background"]) { background: linear-gradient(135deg, #5a1319 0%, #7a1c24 100%); }
+  .app-hero::before { opacity: .35; }
+  .app-chip { font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,.12); }
+  .app-chip b { font-size: 14px; }
+
+  /* التابات: أكبر وأوضح */
+  .app-tabs > button { font-size: 13.5px !important; font-weight: 700; min-height: 42px; padding-inline: 14px; }
+  .app-tabs > button[class*="text-white"] { font-weight: 800; }
+
+  /* الجداول */
+  .screen-root table { font-size: 14px; }
+  .screen-root thead th { font-weight: 800; color: #5a1319; }
+  .screen-root td, .screen-root th { line-height: 1.55; }
+}
+@media screen and (max-width: 640px) {
+  html, body { font-size: 15.5px; }
+  .text-xs, .screen-root .text-xs { font-size: 14px; }
+  .text-sm { font-size: 15.5px; }
+  .app-tabs > button { font-size: 14px !important; }
+}

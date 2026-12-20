@@ -1745,7 +1745,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('setup'); setAdminSubTab('setup'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'setup' ? 'bg-[#7a1c24] text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            ⚙️ أماكن الدفن، الصناديق، والألحان
+            أماكن الدفن، الصناديق، والألحان
           </button>
         )}
         <button
@@ -1753,14 +1753,14 @@ export default function JosephArimatheaManager({
           onClick={() => { setActiveMainTab('cases'); setAdminSubTab('cases'); }}
           className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'cases' ? 'bg-[#7a1c24] text-white shadow' : 'bg-gray-100 text-gray-700'}`}
         >
-          📋 حالات الوفاة والمرسلة ({cases.length})
+          حالات الوفاة والمرسلة ({cases.length})
         </button>
         <button
           type="button"
           onClick={() => { setActiveMainTab('memorials'); setAdminSubTab('cases'); }}
           className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'memorials' ? 'bg-[#7a1c24] text-white shadow' : 'bg-gray-100 text-gray-700'}`}
         >
-          🕯️ كروت الترحيم والمراجعة ({memorialRequests.length})
+          كروت الترحيم والمراجعة ({memorialRequests.length})
           {memorialRequests.filter(x => x.status === 'معلق').length > 0 && (
             <span className="mr-1 px-2 py-0.5 bg-red-500 text-white rounded-full text-[10px]">
               {memorialRequests.filter(x => x.status === 'معلق').length} معلق
@@ -1774,7 +1774,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('priest_sheet'); setAdminSubTab('cases'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'priest_sheet' ? 'bg-amber-600 text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            📜 كشف الترحيم بالمذبح (لأبونا)
+            كشف الترحيم بالمذبح (لأبونا)
           </button>
         )}
 
@@ -1784,7 +1784,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('halls_settings'); setAdminSubTab('cases'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'halls_settings' ? 'bg-emerald-800 text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            🏛️ إدارة وتسعير القاعات ({churchHalls.length})
+            إدارة وتسعير القاعات ({churchHalls.length})
           </button>
         )}
 
@@ -1794,7 +1794,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('instapay_settings'); setAdminSubTab('cases'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'instapay_settings' ? 'bg-amber-700 text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            📱 حساب InstaPay المعتمد
+            حساب InstaPay المعتمد
           </button>
         )}
 
@@ -1804,7 +1804,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('workers_stats'); setAdminSubTab('cases'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'workers_stats' ? 'bg-indigo-900 text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            📊 مصاريف وخرجات الفراشين (العشور)
+            مصاريف وخرجات الفراشين (العشور)
           </button>
         )}
 
@@ -1814,7 +1814,7 @@ export default function JosephArimatheaManager({
             onClick={() => { setActiveMainTab('staff_manage'); setAdminSubTab('cases'); }}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${activeMainTab === 'staff_manage' ? 'bg-blue-900 text-white shadow' : 'bg-gray-100 text-gray-700'}`}
           >
-            🚐 تعيين وإلغاء صلاحيات الطاقم
+            تعيين وإلغاء صلاحيات الطاقم
           </button>
         )}
       </div>

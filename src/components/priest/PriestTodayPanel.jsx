@@ -1,3 +1,4 @@
+import SmartIcon from '../ui/SmartIcon';
 // لوحة "النهاردة" – أرقام سريعة بضغطة توصل للتفاصيل. عرض فقط، بدون أي كتابة على الداتابيز.
 export default function PriestTodayPanel({ items = [] }) {
   const visible = items.filter(Boolean);
@@ -12,7 +13,7 @@ export default function PriestTodayPanel({ items = [] }) {
           className={`relative text-right rounded-2xl border bg-white p-3 md:p-4 shadow-2xs hover:shadow-md hover:border-[#7a1c24] transition cursor-pointer flex flex-col gap-1 ${it.alert ? 'border-red-300 bg-red-50/40' : 'border-gray-200'}`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xl md:text-2xl">{it.icon}</span>
+            <span className="icon-tile w-10 h-10 rounded-xl bg-[#f6efe4] text-[#7a1c24] flex items-center justify-center text-xl"><SmartIcon icon={it.icon} size={21} /></span>
             <span className={`text-2xl md:text-3xl font-black leading-none ${it.alert ? 'text-red-700' : 'text-[#7a1c24]'}`}>{it.value}</span>
           </div>
           <strong className="text-[11px] md:text-xs font-black text-gray-800 leading-snug">{it.label}</strong>

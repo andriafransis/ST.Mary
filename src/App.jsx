@@ -42,6 +42,7 @@ const CertificatesRegistry = lazy(() => import('./pages/CertificatesRegistry'));
 import { ensurePushSubscription, removePushSubscription } from './lib/pushSubscribe';
 import { LogOut, Bell, BellRing, GraduationCap, HeartHandshake, Menu, X, Check, ChevronDown, LayoutGrid, LayoutDashboard } from 'lucide-react';
 import { MOBILE_NAV_META } from './lib/mobileNav';
+import { stripEmoji } from './lib/text';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useCardStyle } from './lib/cardStyle';
 import { submitJoinRequest, findPendingRequest, usernameInPendingRequests, phoneAlreadyRegistered, PHONE_TAKEN_MSG } from './lib/joinRequests';
@@ -1539,6 +1540,8 @@ function AppInner() {
 
   const navScreens = APP_SCREEN_ORDER.filter(s => {
     if (s === 'edu_center' || s === 'joseph_arimathea') return false;
+    // الصلاحيات موجودة ككارت جوه لوحة الإدارة، فمش بنكررها في القائمة لمن عنده لوحة الإدارة
+    if (s === 'permissions' && allowed.has('admin_panel')) return false;
     if (s === 'public_editor') return canEditPublic;
     if (s === 'trips_office') return canAccessTripsOffice;
     if (s === 'hidden_families') return canAccessHiddenFamilies;
@@ -1608,9 +1611,69 @@ function AppInner() {
                   )}
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/85 truncate" data-tagline={_churchTagline}>
-                  {currentUser.permissions?.custom_role_label || (roleLabelsCfg.builtins?.[currentUser.role]?.label ? roleDisplayLabel(roleLabelsCfg, currentUser.role, currentUser.permissions) : (ROLE_TEXT[currentUser.role] || currentUser.role))} • {churchName}
+                  {currentUser.permissions?.custom_role_label || (roleLabelsCfg.builtins?.[currentUser.role]?.label ? roleDisplayLabel(roleLabelsCfg, currentUser.role, currentUser.permissions) : stripEmoji(ROLE_TEXT[currentUser.role] || currentUser.role))} • {churchName}
                 </p>
               </div>
+            </div>
+
+            <div ref={navRowRef} className="hidden lg:flex items-center gap-1.5 shrink-0">
+              {navOpenGroup && <button type="button" aria-label="إغلاق" onClick={() => setNavOpenGroup('')} className="fixed inset-0 z-40 cursor-default" />}
+              {navGroupsView.map((g) => {
+                const extraItems = g.extras
+                  ? [
+                      { id: 'edu_center', label: canManageEduCenter ? '🎓 إدارة المركز التعليمي' : '🎓 المركز التعليمي' },
+                      { id: 'joseph_arimathea', label: '🕊️ يوسف الرامي' }
+                    ]
+                  : [];
+                const items = [
+                  ...g.screens.map((scr) => ({ id: scr, label: APP_SCREEN_LABELS[scr] || scr, extra: false })),
+                  ...extraItems.map((x) => ({ ...x, extra: true }))
+                ];
+                const isItemActive = (it) => (it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id));
+                const activeItem = items.find(isItemActive);
+                const open = navOpenGroup === g.id;
+                const badge = (it) => (it.id === 'approvals' && pendingCount > 0 ? pendingCount : it.id === 'parent_panel' && myPendingChildRequests.length > 0 ? myPendingChildRequests.length : 0);
+                const groupBadge = items.reduce((n, it) => n + badge(it), 0);
+                return (
+                  <div key={g.id} className="relative z-50">
+                    <button
+                      type="button"
+                      onClick={() => setNavOpenGroup(open ? '' : g.id)}
+                      aria-expanded={open}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition ${
+                        activeItem ? 'bg-amber-400 text-[#4a0e13] shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white'
+                      }`}
+                    >
+                      <span>{g.label}</span>
+                      {activeItem && <span className="hidden sm:inline font-bold opacity-80">• {stripEmoji(activeItem.label)}</span>}
+                      {groupBadge > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{groupBadge}</span>}
+                      <ChevronDown size={14} className={`transition ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && (
+                      <div className="absolute right-0 top-full mt-1.5 min-w-60 max-w-[88vw] bg-[#4a0e13] border border-white/15 rounded-2xl shadow-2xl p-1.5 space-y-0.5">
+                        {items.map((it) => {
+                          const on = isItemActive(it);
+                          const n = badge(it);
+                          return (
+                            <button
+                              key={(it.extra ? 'x-' : 's-') + it.id}
+                              type="button"
+                              data-nav-active={on ? '1' : undefined}
+                              onClick={() => { setNavOpenGroup(''); if (it.extra) selectExtra(it.id); else selectScreen(it.id); }}
+                              className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition ${
+                                on ? 'bg-amber-400 text-[#4a0e13] font-black' : 'text-white/95 hover:bg-white/10'
+                              }`}
+                            >
+                              <span>{stripEmoji(it.label)}</span>
+                              {n > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{n}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0 relative">
@@ -1778,68 +1841,6 @@ function AppInner() {
                   )}
                 </div>
               )}
-            </div>
-          </div>
-
-          <div className="hidden lg:block bg-[#5a1218]/75 border-t border-white/10 relative">
-            <div ref={navRowRef} className="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center gap-2">
-              {navOpenGroup && <button type="button" aria-label="إغلاق" onClick={() => setNavOpenGroup('')} className="fixed inset-0 z-40 cursor-default" />}
-              {navGroupsView.map((g) => {
-                const extraItems = g.extras
-                  ? [
-                      { id: 'edu_center', label: canManageEduCenter ? '🎓 إدارة المركز التعليمي' : '🎓 المركز التعليمي' },
-                      { id: 'joseph_arimathea', label: '🕊️ يوسف الرامي' }
-                    ]
-                  : [];
-                const items = [
-                  ...g.screens.map((scr) => ({ id: scr, label: APP_SCREEN_LABELS[scr] || scr, extra: false })),
-                  ...extraItems.map((x) => ({ ...x, extra: true }))
-                ];
-                const isItemActive = (it) => (it.extra ? extraScreen === it.id : (!extraScreen && currentScr === it.id));
-                const activeItem = items.find(isItemActive);
-                const open = navOpenGroup === g.id;
-                const badge = (it) => (it.id === 'approvals' && pendingCount > 0 ? pendingCount : it.id === 'parent_panel' && myPendingChildRequests.length > 0 ? myPendingChildRequests.length : 0);
-                const groupBadge = items.reduce((n, it) => n + badge(it), 0);
-                return (
-                  <div key={g.id} className="relative z-50">
-                    <button
-                      type="button"
-                      onClick={() => setNavOpenGroup(open ? '' : g.id)}
-                      aria-expanded={open}
-                      className={`px-4 py-2 rounded-2xl text-xs font-black flex items-center gap-2 cursor-pointer transition ${
-                        activeItem ? 'bg-amber-400 text-[#4a0e13] shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      <span>{g.label}</span>
-                      {activeItem && <span className="hidden sm:inline font-bold opacity-80">• {activeItem.label}</span>}
-                      {groupBadge > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{groupBadge}</span>}
-                      <ChevronDown size={14} className={`transition ${open ? 'rotate-180' : ''}`} />
-                    </button>
-                    {open && (
-                      <div className="absolute right-0 top-full mt-1.5 min-w-60 max-w-[88vw] bg-[#4a0e13] border border-white/15 rounded-2xl shadow-2xl p-1.5 space-y-0.5">
-                        {items.map((it) => {
-                          const on = isItemActive(it);
-                          const n = badge(it);
-                          return (
-                            <button
-                              key={(it.extra ? 'x-' : 's-') + it.id}
-                              type="button"
-                              data-nav-active={on ? '1' : undefined}
-                              onClick={() => { setNavOpenGroup(''); if (it.extra) selectExtra(it.id); else selectScreen(it.id); }}
-                              className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition ${
-                                on ? 'bg-amber-400 text-[#4a0e13] font-black' : 'text-white/95 hover:bg-white/10'
-                              }`}
-                            >
-                              <span>{it.label}</span>
-                              {n > 0 && <span className="px-1.5 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">{n}</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
             </div>
           </div>
 

@@ -1,3 +1,4 @@
+import { stripEmoji } from '../../lib/text';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { TASK_KINDS, kindMeta, splitCsv, isMissingTable, SQL_MISSING_HINT } from '../../lib/growth';
@@ -128,7 +129,7 @@ export default function GrowthServantPanel({ servant, stageOptions = [], default
     <div className="space-y-3 text-xs font-bold">
       <div className="app-tabs bg-white p-1.5 rounded-2xl border flex items-center gap-1.5 overflow-x-auto">
         {subTabs.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setSub(k)} className={`px-3.5 py-2 rounded-xl cursor-pointer ${sub === k ? 'bg-[#7a1c24] text-white' : 'bg-gray-50 text-gray-700'}`}>{l}</button>
+          <button key={k} type="button" onClick={() => setSub(k)} className={`px-3.5 py-2 rounded-xl cursor-pointer ${sub === k ? 'bg-[#7a1c24] text-white' : 'bg-gray-50 text-gray-700'}`}>{stripEmoji(l)}</button>
         ))}
       </div>
       {msg && <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl">{msg}</div>}

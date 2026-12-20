@@ -966,14 +966,14 @@ export default function MemberDashboard({
           <button
             type="button"
             onClick={() => setShowMyQrModal(true)}
-            className="px-4 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-2xl font-black flex items-center justify-center gap-1.5 cursor-pointer shadow"
+            className="px-4 py-2.5 bg-white text-[#5c1319] hover:bg-amber-50 rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <QrCode size={15} /> الـ QR Code بتاعي
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('invite')}
-            className="col-span-2 sm:col-span-1 px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#4a0e13] rounded-2xl font-black flex items-center justify-center gap-1.5 cursor-pointer shadow"
+            className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white rounded-xl font-black flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <MailPlus size={15} /> دعوة لأبونا
           </button>
@@ -983,9 +983,9 @@ export default function MemberDashboard({
       {!member?.confession_father_id && (
         <form
           onSubmit={handleChooseConfessionFather}
-          className="bg-amber-50 border-2 border-amber-300 p-4 rounded-3xl space-y-2.5 shadow-sm"
+          className="bg-white border border-[#c8962a]/50 p-4 rounded-2xl space-y-2.5 shadow-2xs"
         >
-          <strong className="text-sm text-amber-950 flex items-center gap-1.5">
+          <strong className="text-sm text-[#5c1319] flex items-center gap-1.5">
             <UserCheck size={17} className="text-[#7a1c24]" /> تحديد أب الاعتراف لأول مرة:
           </strong>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">

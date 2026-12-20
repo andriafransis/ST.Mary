@@ -1,3 +1,4 @@
+import SmartIcon from '../components/ui/SmartIcon';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
@@ -1040,7 +1041,7 @@ export default function DeaconSchedule({ deacons = [], currentUser, canEdit = fa
               className={`bg-white border-2 border-[#e6dccb] p-3.5 md:p-5 rounded-3xl text-right shadow-sm hover:shadow-md hover:border-[#7a1c24] transition flex flex-col justify-between gap-3 cursor-pointer`}
             >
               <div className="flex justify-between items-start w-full">
-                <span className="w-14 h-14 rounded-2xl bg-[#f9f4ee] border border-[#eadfcb] flex items-center justify-center text-3xl">{c.icon}</span>
+                <span className="icon-tile w-14 h-14 rounded-2xl bg-[#f6efe4] text-[#7a1c24] border border-[#eadfcb] flex items-center justify-center text-3xl"><SmartIcon icon={c.icon} size={28} /></span>
                 <span className="px-3 py-1 bg-[#f9ecee] text-[#7a1c24] rounded-full text-xs font-black">{c.count}</span>
               </div>
               <div>

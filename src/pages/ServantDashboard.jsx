@@ -1,3 +1,4 @@
+import SmartIcon from '../components/ui/SmartIcon';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { resolveParents } from '../utils/familyParents';
 import FollowUpBoard from '../components/FollowUpBoard';
@@ -1625,7 +1626,7 @@ export default function ServantDashboard({
 
   return (
     <div className="space-y-3 text-xs" dir="rtl">
-      <TodayBanner compact />
+      <TodayBanner compact light />
       {liveInviteToast && (
         <div className="bg-emerald-50 border-2 border-emerald-400 p-3 rounded-2xl flex items-center justify-between gap-2 text-emerald-950 font-black">
           <span>{liveInviteToast}</span>
@@ -1659,7 +1660,7 @@ export default function ServantDashboard({
 
       <BirthdayBanner birthdays={scopeBirthdays} />
 
-      <div className="app-hero bg-linear-to-l from-[#5c1319] via-[#7a1c24] to-[#91212b] text-white p-4 sm:p-5 rounded-3xl shadow-md flex flex-col lg:flex-row justify-between lg:items-center gap-3">
+      <div className="app-hero bg-linear-to-l from-[#5c1319] via-[#7a1c24] to-[#91212b] text-white px-4 py-3 sm:px-5 sm:py-4 rounded-2xl shadow flex flex-col lg:flex-row justify-between lg:items-center gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base sm:text-xl font-black text-amber-200">لوحة الخادم — {servant?.full_name}</h2>
@@ -1668,12 +1669,9 @@ export default function ServantDashboard({
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('all'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">👥 المخدومين <b>{scopeMembers.length}</b> ◂</button>
-            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('followup'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">📞 يحتاجون افتقاد <b>{Array.isArray(followUpMembers) ? followUpMembers.length : 0}</b> ◂</button>
+            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('all'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">المخدومين <b>{scopeMembers.length}</b> ◂</button>
+            <button type="button" onClick={() => { setPeopleQuery(''); setPeopleSheet('followup'); }} className="app-chip cursor-pointer hover:brightness-110 active:scale-95 transition">يحتاجون افتقاد <b>{Array.isArray(followUpMembers) ? followUpMembers.length : 0}</b> ◂</button>
           </div>
-          <p className="text-xs text-white/85 mt-1">
-            متابعة الحضور، الانصراف المبكر، الملاحظات، والافتقاد • المخدومين: <strong>{scopeMembers.length}</strong>
-          </p>
         </div>
 
         {peopleSheet && (
@@ -1997,10 +1995,10 @@ export default function ServantDashboard({
           })}
         </div>
 
-        <div className="bg-[#fffdfa] rounded-3xl border border-[#e8c9cd] overflow-hidden">
-          <div className="px-4 py-2 text-white text-sm font-black flex items-center gap-2" style={{ background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' }}>
-            <span>📂</span> {selectedScope}
-            <span className="text-[11px] text-white/80 font-bold mr-auto">اختر السنة / الفصل ثم افتح القسم المطلوب من الكروت بالأسفل</span>
+        <div className="bg-[#fffdfa] rounded-2xl border border-[#e4d9c6] overflow-hidden">
+          <div className="px-4 py-2.5 text-[#5c1319] bg-[#f6efe4] border-b border-[#e4d9c6] text-sm font-black flex items-center gap-2">
+            {selectedScope}
+            <span className="text-[11px] text-[#6b5b4b] font-bold mr-auto">اختر السنة / الفصل ثم افتح القسم المطلوب من الكروت بالأسفل</span>
           </div>
           <div className="p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2099,7 +2097,7 @@ export default function ServantDashboard({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 font-black">
           {tabsList.map(tab => {
             const m = String(tab.label).match(/^([^\u0600-\u06FFa-zA-Z0-9\s(]+)\s+(.*)$/);
-            const ico = m ? m[1] : '📌';
+            const ico = m ? m[1] : '🔳';
             const txt = m ? m[2] : tab.label;
             const on = activeTab === tab.id;
             return (
@@ -2110,7 +2108,7 @@ export default function ServantDashboard({
                 className={`p-3 rounded-2xl border-2 text-right cursor-pointer transition flex items-center gap-2.5 ${on ? 'text-white border-[#7a1c24] shadow-lg' : 'bg-white border-gray-200 hover:bg-[#f9ecee]'}`}
                 style={on ? { background: 'var(--ui-sel-bg, linear-gradient(to left,#7a1c24,#a8404b))' } : undefined}
               >
-                <span className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow shrink-0" style={{ background: 'var(--ui-icon-bg, linear-gradient(135deg,#f0cf7a,#c8962e))', color: 'var(--ui-icon-fg, #4a0e13)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}>{ico}</span>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow shrink-0" style={{ background: 'var(--ui-icon-bg, #f6efe4)', color: 'var(--ui-icon-fg, #7a1c24)', borderRadius: 'var(--ui-icon-radius, 0.75rem)', border: 'var(--ui-icon-border, none)', boxShadow: 'var(--ui-icon-shadow, none)' }}><SmartIcon icon={ico} size={20} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs leading-tight">{txt}</span>
                   {tab.badge !== undefined && <span className={`text-[11px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{tab.badge}</span>}

@@ -1,5 +1,7 @@
+import SmartIcon from '../components/ui/SmartIcon';
+import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
-import { sectionAccess, cardVisibleFor, hasSectionsConfig } from '../lib/adminSections';
+import { sectionAccess, cardVisibleFor } from '../lib/adminSections';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import MasterCongregationSheet, { canExtractMasterSheet } from '../components/MasterCongregationSheet';
@@ -21,7 +23,7 @@ import {
   detectGuardianType,
   splitList
 } from '../utils/churchHierarchy';
-import { RefreshCw, ArrowRight, Lock, X } from 'lucide-react';
+import { RefreshCw, ArrowRight, Lock, X, Search } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
 const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
 const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
@@ -40,7 +42,6 @@ const AdminEventsSection = lazyView(() => import('../components/admin/AdminEvent
 const AdminServicesSection = lazyView(() => import('../components/admin/AdminServicesSection'));
 const PriestInvitationsTab = lazyView(() => import('../components/priest/PriestInvitationsTab'));
 
-const SETUP_SUB_CARDS = ['users', 'roles_permissions', 'settings', 'logs', 'nested_cards'];
 
 export default function AdminDashboard({
   users = [], events = [], services = [], serviceGroups = [], caseCategories = [], customCards = [],
@@ -63,6 +64,7 @@ export default function AdminDashboard({
   const [servicesSubTab, setServicesSubTab] = useState('browse');
   const [nestedRootId, setNestedRootId] = useState(null);
   const [activeCustomInfoCard, setActiveCustomInfoCard] = useState(null);
+  const [hubSearch, setHubSearch] = useState('');
   const [adminCardsConfig, setAdminCardsConfig] = useState({ rowId: null, overrides: {}, customScreenCards: [], cardMeta: {} });
   const [activeNestedRows, setActiveNestedRows] = useState([]);
 
@@ -434,33 +436,32 @@ export default function AdminDashboard({
     setShowModal(false);
   };
 
-  const isSetupChildCard = SETUP_SUB_CARDS.includes(activeCard);
 
   const rawSetupCards = useMemo(() => [
-    { id: 'users', icon: '👥', title: 'حسابات الكنيسة', desc: 'إدارة الكهنة، الخدام، الشمامسة، المخدومين، وأولياء الأمور ونقلهم فردي وجماعي', count: `${users.length} فرد`, color: 'border-red-200 bg-white' },
-    { id: 'roles_permissions', icon: '🔐', title: 'الصلاحيات والأدوار', desc: 'إنشاء قوالب صلاحيات وتحديد مين يشوف ومين يعدل لكل شاشة ولكل فرد', count: `${roleTemplatesCount} قالب • موحّد`, color: 'border-emerald-300 bg-emerald-50/30' },
-    { id: 'occasion_types', icon: '🕯️', title: 'أنواع المناسبات والصلوات', desc: 'أضف وعدّل وامسح أنواع صلوات ومناسبات الكاهن (قنديل، طشت، معمودية، ثالث...) اللي بتظهر في الدعوات وجدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
-    { id: 'nested_cards', icon: '🧩', title: 'إضافة وتعديل كروت', desc: 'كروت جوا كروت + صلاحية مكان الظهور (في شاشة كذا أم جوا كارت كذا) + صلاحية الأدوار', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
-    ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط واللوجات والواتساب', desc: 'مين دخل ومين مدخلش، الأجهزة، مدة الجلسة، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
-    { id: 'insights', icon: '📊', title: 'التقويم والمكتبة والتقارير والتكريم', desc: 'التقويم الكنسي • مكتبة الكتب والعظات • نمو الحضور والغياب • الأوائل وشهادات التكريم', count: '4 أقسام', color: 'border-amber-300 bg-amber-50/40' },
-    ...(isAdmin ? [{ id: 'backup', icon: '💾', title: 'النسخ الاحتياطي والتصدير', desc: 'تنزيل نسخة كاملة من كل الجداول، أو تصدير أي جدول كملف Excel/CSV', count: 'للأدمن فقط', color: 'border-emerald-300 bg-emerald-50/30' }] : []),
-    ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'تتحكم في لون الكروت والأيقونة والإطار حوالينها وشكلها (دايرة / مربع) — بيتطبق على كل التطبيق', count: 'تصميم موحّد' }] : []),
-    ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص ربط الداتابيز', desc: 'يجرّب القراءة من كل جداول التطبيق ويوريك الشغال والناقص' }] : [])
+    { id: 'users', icon: '👥', title: 'الحسابات', desc: 'إضافة وتعديل الكهنة والخدام والمخدومين وأولياء الأمور، والنقل بين الخدمات', count: `${users.length} فرد`, color: 'border-red-200 bg-white' },
+    { id: 'roles_permissions', icon: '🔐', title: 'الصلاحيات والأدوار', desc: 'مين يشوف ومين يعدّل في كل شاشة، بقوالب جاهزة أو لكل فرد', count: `${roleTemplatesCount} قالب • موحّد`, color: 'border-emerald-300 bg-emerald-50/30' },
+    { id: 'occasion_types', icon: '🕯️', title: 'أنواع الصلوات والمناسبات', desc: 'القنديل والطشت والمعمودية وغيرها مما يظهر في جدول الكاهن', count: 'قائمة قابلة للتعديل', color: 'border-purple-300 bg-purple-50/30' },
+    { id: 'nested_cards', icon: '🧩', title: 'تخصيص الكروت', desc: 'إضافة كروت جديدة وتحديد مكان ظهورها ومين يشوفها', count: `${activeNestedRows.length} كارت مضاف`, color: 'border-rose-300 bg-rose-50/30' },
+    ...(isAdmin ? [{ id: 'logs', icon: '📊', title: 'سجل النشاط', desc: 'الدخول والأجهزة ومدة الجلسات، وصلاحيات الواتساب للكهنة', count: 'للأدمن فقط', color: 'border-indigo-300 bg-indigo-50/40' }] : []),
+    { id: 'insights', icon: '📊', title: 'التقارير والتكريم', desc: 'نمو الحضور والغياب، الأوائل والشهادات، والتقويم والمكتبة', count: '4 أقسام', color: 'border-amber-300 bg-amber-50/40' },
+    ...(isAdmin ? [{ id: 'backup', icon: '💾', title: 'النسخ الاحتياطي', desc: 'تنزيل نسخة كاملة من البيانات أو تصدير أي جدول Excel/CSV', count: 'للأدمن فقط', color: 'border-emerald-300 bg-emerald-50/30' }] : []),
+    ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'ألوان وأشكال الكروت والأيقونات في البرنامج كله', count: 'تصميم موحّد' }] : []),
+    ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص الاتصال بالبيانات', desc: 'التأكد إن كل جداول البرنامج شغالة' }] : [])
   ], [users.length, roleTemplatesCount, activeNestedRows.length, isAdmin]);
 
   const rawAdminCards = useMemo(() => [
     { id: 'setup_hub', icon: '🛠️', title: 'الإعدادات SETUP', desc: 'حسابات الكنيسة، الصلاحيات، التصميم، الإعدادات، إضافة وتعديل كروت، وسجل النشاط', count: `${rawSetupCards.length} كروت`, color: 'border-rose-300 bg-rose-50/40' },
-    ...(canExtractSheet ? [{ id: 'master_sheet', icon: '📋', title: 'شيت التسلسل والافتقاد والترحيم', desc: 'سحب الشيت الرسمي بالترقيم التسلسلي للخدام والمخدومين والرعايا + حالة الافتقاد وذكرى الترحيم + تصدير وطباعة (أدمن / أب كاهن / أمين خدمة)', count: `${users.length} مسجل`, color: 'border-teal-300 bg-teal-50/30' }] : []),
-    { id: 'family_tree', icon: '🌳', title: 'شجرة العائلات', desc: 'تجميع الأفراد في عائلات حسب الاسم الرباعي مع عرض الفروع وأرقام التليفونات', count: `${users.length} فرد`, color: 'border-green-200 bg-white' },
-    { id: 'social_status', icon: '🧾', title: 'الحالة الاجتماعية والوظيفية', desc: 'إحصائيات وفلترة الأفراد حسب الحالة الاجتماعية والعمل وعدد المعالين مع التعديل', count: 'بحث وتعديل', color: 'border-teal-200 bg-white' },
-    { id: 'event_invitations', icon: '🎟️', title: 'دعوات المناسبات (QR) والكراسي', desc: 'إرسال دعوات بالـ QR وتحديد كرسي كل مدعو، ومسح الدعوات وتسجيل الحضور', count: 'دعوات + كراسي', color: 'border-rose-200 bg-white' },
-    { id: 'events', icon: '⛪', title: 'مواعيد القداسات والاجتماعات', desc: 'إضافة وتعديل مواعيد القداسات، العشيات، والاجتماعات العامة', count: `${events.length} موعد`, color: 'border-amber-200 bg-white' },
-    { id: 'services', icon: '🏫', title: 'الخدمات والاجتماعات والفصول', desc: 'تصفح متدرج بالكروت: الخدمة ← السنة الدراسية ← الفصول، مع الإضافة والتعديل والنقل من جوه الكروت', count: `${dbServiceGroups.length} خدمة • ${services.length} فصل`, color: 'border-blue-200 bg-white' },
-    { id: 'edu_center', icon: '🎓', title: 'المركز التعليمي', desc: 'جدول الدروس، المراحل، المواد، الأسعار، حضور الطلاب والمدرسين، وشيت المحاسبة', count: 'إدارة الدروس', color: 'border-indigo-200 bg-white' },
-    { id: 'joseph_arimathea', icon: '🕊️', title: 'خدمة يوسف الرامي', desc: 'حالات الوفاة بالليل، الطقوس التلقائية، الصناديق، خط سير السائق، ومتابعة المرافقين', count: 'خدمة المنتقلين', color: 'border-slate-300 bg-white' },
+    ...(canExtractSheet ? [{ id: 'master_sheet', icon: '📋', title: 'شيت التسلسل الرسمي', desc: 'الترقيم التسلسلي للخدام والمخدومين مع الافتقاد والترحيم، للتصدير والطباعة', count: `${users.length} مسجل`, color: 'border-teal-300 bg-teal-50/30' }] : []),
+    { id: 'family_tree', icon: '🌳', title: 'شجرة العائلات', desc: 'الأفراد مجمّعين في عائلات حسب الاسم الرباعي، بالفروع والتليفونات', count: `${users.length} فرد`, color: 'border-green-200 bg-white' },
+    { id: 'social_status', icon: '🧾', title: 'الحالة الاجتماعية والوظيفية', desc: 'إحصائيات وفلترة حسب الحالة الاجتماعية والعمل والمعالين', count: 'بحث وتعديل', color: 'border-teal-200 bg-white' },
+    { id: 'event_invitations', icon: '🎟️', title: 'دعوات المناسبات (QR)', desc: 'إرسال الدعوات وتحديد الكراسي وتسجيل الحضور بالمسح', count: 'دعوات + كراسي', color: 'border-rose-200 bg-white' },
+    { id: 'events', icon: '⛪', title: 'مواعيد القداسات والاجتماعات', desc: 'القداسات والعشيات والاجتماعات العامة', count: `${events.length} موعد`, color: 'border-amber-200 bg-white' },
+    { id: 'services', icon: '🏫', title: 'الخدمات والفصول', desc: 'الخدمات ← السنوات الدراسية ← الفصول، مع الإضافة والنقل', count: `${dbServiceGroups.length} خدمة • ${services.length} فصل`, color: 'border-blue-200 bg-white' },
+    { id: 'edu_center', icon: '🎓', title: 'المركز التعليمي', desc: 'الدروس والمراحل والمواد والأسعار، وحضور الطلاب والمدرسين والمحاسبة', count: 'إدارة الدروس', color: 'border-indigo-200 bg-white' },
+    { id: 'joseph_arimathea', icon: '🕊️', title: 'خدمة يوسف الرامي', desc: 'حالات الوفاة والطقوس، والصناديق وأماكن الدفن والألحان، وخط سير السائق', count: 'خدمة المنتقلين', color: 'border-slate-300 bg-white' },
     { id: 'burial_and_caskets', icon: '⚰️', title: 'أماكن الدفن والصناديق وألحان يوسف الرامي', desc: 'جدول أماكن الدفن بالترقيم المتسلسل ورسوم الانتقال + مخزون الصناديق + ألحان يوسف الرامي وسلايدر الصوت', count: 'جداول وألحان', color: 'border-cyan-200 bg-white' },
-    { id: 'categories', icon: '📂', title: 'كروت بحث الحالة', desc: 'تعديل وإضافة تصنيفات الأسر في مكتب الكاهن', count: `${caseCategories.length} تصنيف`, color: 'border-emerald-200 bg-white' },
-    { id: 'custom_cards', icon: '📌', title: 'كروت إضافية للكاهن', desc: 'إنشاء كروت مخصصة تظهر داخل شاشة الأب الكاهن', count: `${customCards.length} كارت`, color: 'border-purple-200 bg-white' }
+    { id: 'categories', icon: '📂', title: 'تصنيفات بحث الحالة', desc: 'تصنيفات الأسر المستخدمة في مكتب الكاهن', count: `${caseCategories.length} تصنيف`, color: 'border-emerald-200 bg-white' },
+    { id: 'custom_cards', icon: '📌', title: 'كروت إضافية للكاهن', desc: 'كروت مخصصة تظهر في شاشة الأب الكاهن', count: `${customCards.length} كارت`, color: 'border-purple-200 bg-white' }
   ], [rawSetupCards.length, canExtractSheet, users.length, events.length, dbServiceGroups.length, services.length, caseCategories.length, customCards.length]);
 
   const isRoleAllowedForCard = (allowedRoles) => {
@@ -575,7 +576,7 @@ export default function AdminDashboard({
       if (activeCard === 'hub') return;
       e.preventDefault();
       setNestedRootId(null);
-      setActiveCard(activeCard === 'setup_hub' ? 'hub' : (isSetupChildCard ? 'setup_hub' : 'hub'));
+      setActiveCard('hub');
     };
     window.addEventListener('app-back', onBack);
     return () => window.removeEventListener('app-back', onBack);
@@ -609,58 +610,17 @@ export default function AdminDashboard({
     setActiveCard(card.id);
   };
 
-  const allQuickNavTabs = [
-    { id: 'hub', label: '🏠 الإدارة' },
-    { id: 'setup_hub', label: '🛠️ SETUP' },
-    { id: 'users', label: '👥 الحسابات' },
-    { id: 'services', label: '🏫 الخدمات' },
-    { id: 'events', label: '⛪ القداسات' },
-    { id: 'nested_cards', label: '🧩 الكروت' },
-    { id: 'roles_permissions', label: '🔐 الصلاحيات' }
-  ];
-  const quickNavTabs = allQuickNavTabs.filter(t => {
-    if (isAdmin || !hasSectionsConfig(effectiveUser)) return true;
-    const map = { setup_hub: ['users', 'cards'], users: ['users'], services: ['services'], events: ['events'], nested_cards: ['cards'] };
-    if (t.id === 'hub') return true;
-    if (t.id === 'roles_permissions') return false;
-    return (map[t.id] || []).some(k => sectionAccess(effectiveUser, k).view);
-  });
-
-  const renderQuickNavBar = () => (
-    <div className="bg-white px-3 py-2 rounded-2xl border shadow-2xs print:hidden"><div className="app-tabs flex flex-wrap items-center gap-1.5">
-      {quickNavTabs.map(tab => {
-        const isCurrent = activeCard === tab.id || (tab.id === 'setup_hub' && isSetupChildCard && !['users', 'nested_cards', 'roles_permissions', 'settings'].includes(activeCard));
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              if (tab.id === 'users') { setUserSubTab(null); setSearchQ(''); }
-              if (tab.id === 'roles_permissions') setPermTargetUserId(null);
-              if (tab.id === 'nested_cards') setNestedRootId(null);
-              setActiveCard(tab.id);
-            }}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-black shrink-0 transition cursor-pointer ${
-              activeCard === tab.id ? 'bg-[#7a1c24] text-white shadow-2xs' : isCurrent ? 'bg-amber-100 text-amber-950' : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
-            }`}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-      {openTabs.filter(t => !quickNavTabs.some(q => q.id === t.id)).map(t => (
-        <span key={t.id} className={`inline-flex items-center rounded-xl text-[11px] font-black shrink-0 overflow-hidden border ${activeCard === t.id ? 'bg-[#7a1c24] text-white border-[#7a1c24] shadow-2xs' : 'bg-amber-50 text-amber-950 border-amber-200'}`}>
-          <button type="button" onClick={() => setActiveCard(t.id)} className="px-3 py-1.5 cursor-pointer">{t.icon} {t.title}</button>
-          <button type="button" aria-label="إغلاق التابة" onClick={() => closeTab(t.id)} className={`px-2 py-1.5 cursor-pointer ${activeCard === t.id ? 'hover:bg-white/20' : 'hover:bg-amber-100'}`}>✕</button>
+  const renderQuickNavBar = () => (openTabs.length > 1 ? (
+    <div className="print:hidden"><div className="app-tabs bg-white p-1.5 rounded-2xl border flex items-center gap-1.5 overflow-x-auto">
+      <span className="px-2 text-[11px] font-bold text-gray-500 shrink-0">مفتوح مؤخرًا:</span>
+      {openTabs.map(t => (
+        <span key={t.id} className={`inline-flex items-center rounded-xl text-[11px] font-black shrink-0 overflow-hidden border ${activeCard === t.id ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-800 border-[#e4d9c6]'}`}>
+          <button type="button" onClick={() => setActiveCard(t.id)} className="px-3 py-1.5 cursor-pointer">{stripEmoji(t.title)}</button>
+          <button type="button" aria-label="إغلاق" onClick={() => closeTab(t.id)} className={`px-2 py-1.5 cursor-pointer ${activeCard === t.id ? 'hover:bg-white/20' : 'hover:bg-gray-100'}`}>✕</button>
         </span>
       ))}
-      {onRefresh && (
-        <button type="button" onClick={handleFullRefresh} className="mr-auto px-3 py-1.5 bg-white border hover:bg-gray-50 rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
-          <RefreshCw size={12} /> تحديث
-        </button>
-      )}
     </div></div>
-  );
+  ) : null);
 
   const renderTopBack = (title) => (
     <div className="space-y-2 print:hidden">
@@ -668,17 +628,12 @@ export default function AdminDashboard({
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={() => { setNestedRootId(null); setActiveCard(isSetupChildCard ? 'setup_hub' : 'hub'); }}
-            className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            onClick={() => { setNestedRootId(null); setActiveCard('hub'); }}
+            className="px-3.5 py-2 bg-[#f6efe4] hover:bg-[#efe3d0] text-[#5c1319] rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowRight size={14} /> {isSetupChildCard ? 'رجوع لكروت الإعدادات SETUP' : 'رجوع لكروت الإدارة'}
+            <ArrowRight size={14} /> لوحة الإدارة
           </button>
-          {isSetupChildCard && (
-            <button type="button" onClick={() => { setNestedRootId(null); setActiveCard('hub'); }} className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 rounded-xl text-xs font-black cursor-pointer">
-              🏠 الرئيسية للإدارة
-            </button>
-          )}
-          <h2 className="text-sm md:text-base font-black text-[#7a1c24]">{title}</h2>
+          <h2 className="text-sm md:text-base font-black text-[#7a1c24]">{stripEmoji(title)}</h2>
           {!isAdmin && !canExtractSheet && (
             <span className="px-2.5 py-1 bg-red-100 text-red-800 rounded-full text-[10px] font-black flex items-center gap-1">
               <Lock size={11} /> قراءة فقط
@@ -707,95 +662,83 @@ export default function AdminDashboard({
   );
 
   if (activeCard === 'hub' || activeCard === 'setup_hub') {
-    const isSetup = activeCard === 'setup_hub';
-    const cardsList = isSetup ? visibleSetupCards : visibleAdminCards;
+    // شاشة واحدة لكل كروت الإدارة (من غير طبقة SETUP منفصلة)، ومن غير كروت مكررة
+    const HIDDEN_ON_HUB = new Set(['setup_hub', 'burial_and_caskets']); // الدفن والصناديق موجودين جوه يوسف الرامي
+    const seen = new Set();
+    const allCards = [...visibleAdminCards, ...visibleSetupCards].filter(c => {
+      if (HIDDEN_ON_HUB.has(c.id) || seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+    const q = hubSearch.trim();
+    const cardsList = q ? allCards.filter(c => `${c.title} ${c.desc || ''}`.includes(q)) : allCards;
+    const HUB_GROUPS = [
+      { title: 'الأفراد والحسابات', ids: ['users', 'roles_permissions', 'master_sheet', 'family_tree', 'social_status'] },
+      { title: 'الخدمات والمواعيد', ids: ['services', 'events', 'occasion_types', 'event_invitations'] },
+      { title: 'الخدمات المتخصصة', ids: ['edu_center', 'joseph_arimathea'] },
+      { title: 'مكتب الكاهن', ids: ['categories', 'custom_cards'] },
+      { title: 'التقارير والمتابعة', ids: ['insights', 'logs'] },
+      { title: 'النظام والتصميم', ids: ['nested_cards', 'card_style', 'backup', 'db_health'] }
+    ];
+    const placed = new Set(HUB_GROUPS.flatMap(g => g.ids));
+    const groups = HUB_GROUPS
+      .map(g => ({ ...g, cards: g.ids.map(id => cardsList.find(c => c.id === id)).filter(Boolean) }))
+      .filter(g => g.cards.length > 0);
+    const extra = cardsList.filter(c => !placed.has(c.id));
+    if (extra.length > 0) groups.push({ title: 'كروت مضافة', cards: extra });
     return (
-      <div className="space-y-3">
-        {renderQuickNavBar()}
-        {isSetup ? (
-          <div className="bg-white p-3.5 rounded-2xl border shadow-2xs flex flex-wrap justify-between items-center gap-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <button type="button" onClick={() => setActiveCard('hub')} className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
-                <ArrowRight size={14} /> رجوع لكروت الإدارة
-              </button>
-              <h2 className="text-base font-black text-[#7a1c24]">🛠️ الإعدادات SETUP</h2>
+      <div className="space-y-4">
+        <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white px-4 py-3.5 rounded-2xl shadow flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 className="text-lg font-black text-amber-100">لوحة الإدارة</h2>
+            <p className="text-xs text-white/80 mt-0.5">{churchName}</p>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-72">
+              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70" />
+              <input
+                value={hubSearch}
+                onChange={e => setHubSearch(e.target.value)}
+                placeholder="ابحث عن أي قسم..."
+                className="w-full pr-9 pl-3 py-2 rounded-xl bg-white/12 border border-white/25 text-white placeholder:text-white/60 text-sm outline-none focus:bg-white/20"
+              />
             </div>
             {onRefresh && (
-              <button type="button" onClick={handleFullRefresh} className="px-3 py-2 bg-white border hover:bg-gray-50 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
-                <RefreshCw size={13} /> تحديث
+              <button type="button" onClick={handleFullRefresh} title="تحديث البيانات" className="p-2.5 bg-white/12 hover:bg-white/25 border border-white/25 rounded-xl cursor-pointer">
+                <RefreshCw size={16} />
               </button>
             )}
           </div>
-        ) : (
-          <div className="app-hero bg-linear-to-r from-[#5c1319] to-[#7a1c24] text-white p-4 rounded-3xl shadow flex flex-wrap justify-between items-center gap-3">
-            <div>
-              <h2 className="text-lg font-black text-amber-200">🛡️ لوحة الإدارة — {churchName}</h2>
-              <p className="text-xs text-white/85 mt-0.5">اختر الكارت المطلوب للإدارة والتحكم الكامل</p>
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                <span className="app-chip">👥 المستخدمين <b>{users.length}</b></span>
-                <span className="app-chip">📅 الفعاليات <b>{events.length}</b></span>
-                <span className="app-chip">🏫 الخدمات <b>{services.length}</b></span>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {isAdmin && (
-                <button type="button" onClick={() => { setNestedRootId(null); setActiveCard('nested_cards'); }} className="px-3.5 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer">
-                  🧩 إدارة وتعديل الكروت
-                </button>
-              )}
-              {onRefresh && (
-                <button type="button" onClick={handleFullRefresh} className="px-3.5 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                  <RefreshCw size={14} /> تحديث البيانات
-                </button>
-              )}
-            </div>
-          </div>
+        </div>
+
+        {groups.length === 0 && (
+          <p className="text-center text-sm text-gray-500 py-8">مفيش قسم بالاسم ده</p>
         )}
 
         <div className="space-y-5">
-          {(() => {
-            const HUB_GROUPS = isSetup
-              ? [
-                  { title: '👥 الأفراد والصلاحيات', accent: 'border-r-red-500', ids: ['users', 'roles_permissions'] },
-                  { title: '⚙️ الهوية والكروت', accent: 'border-r-pink-500', ids: ['settings', 'nested_cards', 'card_style'] },
-                  { title: '📊 المتابعة', accent: 'border-r-indigo-500', ids: ['logs', 'db_health', 'backup', 'insights'] }
-                ]
-              : [
-                  { title: '🛠️ الإدارة والتقارير', accent: 'border-r-rose-500', ids: ['setup_hub', 'master_sheet', 'family_tree', 'social_status'] },
-                  { title: '⛪ المناسبات والخدمات', accent: 'border-r-amber-500', ids: ['event_invitations', 'events', 'services'] },
-                  { title: '🎓 التعليم ويوسف الرامي', accent: 'border-r-indigo-500', ids: ['edu_center', 'joseph_arimathea', 'burial_and_caskets'] },
-                  { title: '✝ مكتب الكاهن', accent: 'border-r-emerald-500', ids: ['categories', 'custom_cards'] }
-                ];
-            const placed = new Set(HUB_GROUPS.flatMap(g => g.ids));
-            const groups = HUB_GROUPS
-              .map(g => ({ ...g, cards: g.ids.map(id => cardsList.find(c => c.id === id)).filter(Boolean) }))
-              .filter(g => g.cards.length > 0);
-            const extra = cardsList.filter(c => !placed.has(c.id));
-            if (extra.length > 0) groups.push({ title: '🧩 كروت مضافة', accent: 'border-r-purple-500', cards: extra });
-            return groups.map(g => (
-              <section key={g.title} className="space-y-2">
-                <h3 className="text-[12px] font-black text-gray-600 flex items-center gap-2">
-                  {g.title}
-                  <span className="flex-1 h-px bg-gray-200" aria-hidden />
-                </h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5">
-                  {g.cards.map(c => (
-                    <button key={c.id} type="button" onClick={() => handleLaunchAdminOrSetupCard(c)} className={`group bg-white border border-gray-200 border-r-4 ${g.accent} p-3 sm:p-3.5 rounded-2xl text-right shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition flex flex-col sm:flex-row items-start gap-2 sm:gap-3 cursor-pointer`}>
-                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#f9f4ee] flex items-center justify-center text-xl sm:text-2xl shrink-0 group-hover:scale-110 transition">{c.icon}</span>
-                      <span className="min-w-0 flex-1 w-full">
-                        <span className="flex flex-col-reverse sm:flex-row items-start sm:justify-between gap-1 sm:gap-2">
-                          <strong className="block text-[13px] sm:text-sm font-black text-gray-900 leading-snug">{c.title}</strong>
-                          <span className="px-2 py-0.5 bg-[#f9ecee] text-[#7a1c24] rounded-full text-[10px] font-black shrink-0 whitespace-nowrap">{c.count}</span>
-                        </span>
-                        <span className="hidden sm:block text-[11px] text-gray-500 mt-1 leading-5 line-clamp-2">{c.desc}</span>
-                        {c.innerCount > 0 && <span className="inline-block mt-1.5 px-2 py-0.5 bg-indigo-100 text-indigo-900 rounded-full text-[10px] font-black">🧩 {c.innerCount} جواه</span>}
+          {groups.map(g => (
+            <section key={g.title} className="space-y-2">
+              <h3 className="text-[13px] font-black text-[#5c1319] flex items-center gap-2">
+                {g.title}
+                <span className="flex-1 h-px bg-[#e4d9c6]" aria-hidden />
+              </h3>
+              <div className={`grid grid-cols-2 gap-2 sm:gap-2.5 ${g.cards.length === 4 || g.cards.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
+                {g.cards.map(c => (
+                  <button key={c.id} type="button" onClick={() => handleLaunchAdminOrSetupCard(c)} className="group bg-white border border-gray-200 p-3.5 rounded-2xl text-right shadow-2xs hover:shadow-md hover:border-[#c8962a]/60 transition flex flex-col sm:flex-row items-start gap-2 sm:gap-3 cursor-pointer">
+                    <span className="icon-tile w-11 h-11 rounded-xl bg-[#f6efe4] text-[#7a1c24] flex items-center justify-center text-2xl shrink-0"><SmartIcon icon={c.icon} size={22} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-col sm:flex-row items-start sm:justify-between gap-1 sm:gap-2">
+                        <strong className="block text-sm font-black text-gray-900 leading-snug">{c.title}</strong>
+                        {c.count && <span className="px-2 py-0.5 bg-[#f6efe4] text-[#5c1319] rounded-full text-[11px] font-bold shrink-0 whitespace-nowrap">{c.count}</span>}
                       </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ));
-          })()}
+                      {c.desc && <span className="hidden sm:block text-xs text-gray-500 mt-1 leading-5 line-clamp-2">{c.desc}</span>}
+                      {c.innerCount > 0 && <span className="inline-block mt-1.5 px-2 py-0.5 bg-[#f3ece1] text-[#5c1319] rounded-full text-[11px] font-bold">{c.innerCount} جواه</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
 
         {activeCustomInfoCard && (

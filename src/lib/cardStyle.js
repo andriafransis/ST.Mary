@@ -29,7 +29,7 @@ export const SHAPES = {
   square: { label: 'مربع حاد', radius: '0.25rem' },
   soft: { label: 'مدوّر أكتر', radius: '1.1rem' }
 };
-export const DEFAULTS = { sel: 'burgundy', icon: 'gold', customBg: '#c8962e', customFg: '#4a0e13', shape: 'rounded', borderColor: '#ffffff', borderWidth: 0, shadow: true };
+export const DEFAULTS = { sel: 'burgundy', icon: 'cream', customBg: '#c8962e', customFg: '#4a0e13', shape: 'rounded', borderColor: '#ffffff', borderWidth: 0, shadow: true };
 
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
 export const sanitizeCardStyle = (raw = {}) => ({

@@ -1,3 +1,4 @@
+import { stripEmoji } from '../lib/text';
 import { useState, useMemo, useEffect } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
 import { supabase } from '../lib/supabase';
@@ -821,7 +822,7 @@ export default function ParentDashboard({
                 : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
             }`}
           >
-            <span>{tab.label}</span>
+            <span>{stripEmoji(tab.label)}</span>
             {tab.badge > 0 && (
               <span className="px-1.5 py-0.5 bg-amber-400 text-[#4a0e13] rounded-full text-[10px] font-black">
                 {tab.badge}

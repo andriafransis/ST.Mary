@@ -21,7 +21,7 @@ export const ICON_STYLES = {
   white: { label: 'أبيض', bg: '#ffffff', color: '#7a1c24' },
   olive: { label: 'أخضر زيتي', bg: 'linear-gradient(135deg,#9aa84a,#5d6c26)', color: '#ffffff' }
 };
-const EMPTY = { all: 'burgundy', cards: {}, icon: 'gold' };
+const EMPTY = { all: 'burgundy', cards: {}, icon: 'cream' };
 
 let cache = null;
 const listeners = new Set();
@@ -31,7 +31,7 @@ export const sanitizeTheme = (raw) => {
   const all = PALETTE[raw?.all] ? raw.all : 'burgundy';
   const cards = {};
   Object.entries(raw?.cards || {}).forEach(([k, v]) => { if (PALETTE[v]) cards[String(k).slice(0, 40)] = v; });
-  const icon = ICON_STYLES[raw?.icon] ? raw.icon : 'gold';
+  const icon = ICON_STYLES[raw?.icon] ? raw.icon : 'cream';
   return { all, cards, icon };
 };
 
@@ -74,6 +74,6 @@ export const gradFor = (cfg, cardId) => {
 };
 export const solidFor = (cfg, cardId) => (PALETTE[cfg?.cards?.[cardId]] || PALETTE[cfg?.all] || PALETTE.burgundy).a;
 export const iconStyleFor = (cfg) => {
-  const s = ICON_STYLES[cfg?.icon] || ICON_STYLES.gold;
+  const s = ICON_STYLES[cfg?.icon] || ICON_STYLES.cream;
   return { background: s.bg, color: s.color };
 };
