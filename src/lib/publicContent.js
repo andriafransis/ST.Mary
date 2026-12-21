@@ -284,7 +284,7 @@ export const SECTION_DEFS = [
 
 // ───────────── المظهر ─────────────
 export const DEFAULT_THEME = {
-  headerBg: 'from-[#5c1319] via-[#7a1c24] to-[#32060a]',
+  headerBg: 'from-[#3a0d14] via-[#2b0a0f] to-[#1f070b]',
   pageBg: '#f6f4ef',
   show_ticker: true,
   ticker_speed: 5,          // 1 (بطيء) → 10 (سريع)

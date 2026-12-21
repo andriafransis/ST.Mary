@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import UserFormModal from '../components/admin/UserFormModal';
+import SmartIcon from '../components/ui/SmartIcon';
 import TodayBanner from '../components/TodayBanner';
 import { useServiceCards } from '../lib/serviceCards';
 import { useDeviceLayout, useIsDesktop, bgStyle, cardStyleFor, isPreviewMode } from '../lib/deviceLayout';
@@ -278,6 +279,27 @@ function VideoModal({ item, onClose }) {
 }
 
 /* ───────────────────────── الصفحة ───────────────────────── */
+
+// صليب قبطي (خطوط دهبي) — بدل الإيموجي
+function CopticCross({ size = 20, filled = false }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke={filled ? 'none' : '#d6b26a'} strokeWidth="2.2">
+      {!filled && <circle cx="20" cy="20" r="18.5" strokeWidth="1.4" />}
+      <path d="M17 6h6v7l5-2.5V17h6v6h-6v6.5L23 27v7h-6v-7l-5 2.5V23H6v-6h6v-6.5l5 2.5z" />
+    </svg>
+  );
+}
+
+// فاصل زخرفي دهبي
+function Ornament({ className = '' }) {
+  return (
+    <div className={`flex items-center gap-2 ${className}`} aria-hidden="true">
+      <span className="flex-1 h-px bg-linear-to-l from-[#d6b26a] to-transparent" />
+      <svg width="54" height="14" viewBox="0 0 54 14" fill="none" stroke="#d6b26a" strokeWidth="1.2"><path d="M0 7h14M40 7h14" /><path d="M27 1l6 6-6 6-6-6z" /><path d="M27 4v6M24 7h6" /><circle cx="17" cy="7" r="1.6" fill="#d6b26a" /><circle cx="37" cy="7" r="1.6" fill="#d6b26a" /></svg>
+      <span className="flex-1 h-px bg-linear-to-r from-[#d6b26a] to-transparent" />
+    </div>
+  );
+}
 
 export default function PublicPage({
   isLoggedIn = false,
@@ -1300,16 +1322,18 @@ export default function PublicPage({
           .pp-reveal { opacity: 1; transform: none; transition: none; }
           .pp-marquee, .pp-float { animation: none; }
         }
+        .pp-serif { font-family: 'Amiri', 'Noto Naskh Arabic', serif; }
+        .pp-root main section > h2, .pp-root main section h2.text-xl, .pp-root main section h2.text-2xl { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-weight: 700; }
       `}</style>
 
       {/* ───── الشريط العلوي الثابت ───── */}
       <div className={`${theme.sticky_header !== false ? 'sticky top-0' : ''} z-40 pp-hdr bg-linear-to-l ${theme.headerBg} text-white shadow-lg border-b border-amber-300/30`}>
         <div className="max-w-6xl mx-auto px-3 md:px-5 min-h-14 py-1.5 grid grid-cols-[5.25rem_1fr_5.25rem] items-center gap-2 md:flex md:justify-between md:gap-3 md:py-0 md:h-14">
           <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="contents md:flex md:items-center md:gap-2.5 md:min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-white/10 border border-amber-300/50 flex items-center justify-center overflow-hidden shrink-0 justify-self-start col-start-1 row-start-1">
-              {logoConfig?.url ? <img src={logoConfig.url} alt="" className="w-full h-full object-cover" /> : <span className="text-lg font-black text-amber-300">✝</span>}
+            <span className="w-9 h-9 rounded-full border border-[#d6b26a]/70 flex items-center justify-center overflow-hidden shrink-0 justify-self-start col-start-1 row-start-1">
+              {logoConfig?.url ? <img src={logoConfig.url} alt="" className="w-full h-full object-cover" /> : <CopticCross size={22} />}
             </span>
-            <span className="col-start-2 row-start-1 text-center md:text-right font-black text-[13px] leading-tight md:leading-normal md:text-base line-clamp-2 md:truncate text-amber-100">{churchTitle}</span>
+            <span className="pp-serif col-start-2 row-start-1 text-center md:text-right font-bold text-[15px] leading-tight md:leading-normal md:text-lg line-clamp-2 md:truncate text-[#f4ead8]">{churchTitle}</span>
           </a>
           <div className="col-start-3 row-start-1 justify-self-end flex items-center gap-1.5 md:gap-2 shrink-0">
             {isLoggedIn ? (
@@ -1368,23 +1392,12 @@ export default function PublicPage({
         <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: CROSS_PATTERN, backgroundSize: '72px' }} />
         <div aria-hidden className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-amber-300/10 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 right-10 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
-        {theme.show_ticker !== false && tickerItems.length > 0 && (
-          <div className="relative bg-black/40 border-b border-white/10 py-2 overflow-hidden text-xs md:text-sm font-bold text-amber-200" aria-label="شريط الأخبار">
-            <div className="pp-marquee" style={{ animationDuration: `${tickerDuration}s` }}>
-              {[0, 1].map(copy => (
-                <div key={copy} className="flex items-center shrink-0 justify-around" style={{ minWidth: '100vw' }} aria-hidden={copy === 1}>
-                  {tickerFilled.map((t, i) => (
-                    <span key={`${copy}-${i}`} className="px-6 whitespace-nowrap">{t}<span className="mr-6 text-amber-400/60">◆</span></span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-16 md:pb-32 flex flex-col items-center max-md:flex-1 max-md:justify-evenly w-full">
+        <div className="relative max-w-3xl mx-auto px-4 md:px-5 pt-4 md:pt-12 pb-8 md:pb-14 flex flex-col items-center max-md:flex-1 max-md:justify-evenly w-full">
           {theme.show_mary !== false && (
-            <div className="relative pp-float mb-4 md:mb-9">
-              <div aria-hidden className={`absolute -inset-3 ${maryShape.ring} border border-amber-300/40`} />
+            <div className="relative pp-float mb-4 md:mb-9 mt-8">
+              <span aria-hidden className="absolute -top-11 left-1/2 -translate-x-1/2 text-[#d6b26a]"><CopticCross size={24} filled /></span>
+              <div aria-hidden className={`absolute -inset-4 ${maryShape.ring} border border-[#d6b26a]/35`} />
+              <div aria-hidden className={`absolute -inset-2 ${maryShape.ring} border-[1.5px] border-[#d6b26a]/85`} />
               <div className={`relative ${maryShape.id === 'circle' ? 'max-md:w-[min(31dvh,15rem)] max-md:h-[min(31dvh,15rem)] md:w-72 md:h-72' : 'max-md:w-[min(25dvh,12rem)] max-md:h-[min(32dvh,15.5rem)] md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
                 {activeMaryUrl ? (
                   <img src={activeMaryUrl} alt="السيدة العذراء مريم" className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
@@ -1398,17 +1411,18 @@ export default function PublicPage({
               </div>
             </div>
           )}
-          <div className="w-full max-w-md mb-3 md:mb-6"><div className="rounded-3xl border border-amber-300/40 overflow-hidden"><TodayBanner compact /></div></div>
+          <div className="w-full max-w-md mb-3 md:mb-6"><TodayBanner compact heritage /></div>
           <div className="space-y-2.5 md:space-y-5 text-center w-full">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-amber-300/30 text-amber-200 text-xs font-black">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d6b26a]/50 text-[#e8cf95] text-xs font-bold">
               <Sparkles size={13} /> {churchTagline}
             </div>
             {loading && !items.length ? (
               <div className="space-y-3"><div className="pp-skel h-10 w-3/4 rounded-xl opacity-30" /><div className="pp-skel h-5 w-1/2 rounded-lg opacity-30" /></div>
             ) : (
               <>
-                <h1 className="text-2xl md:text-5xl font-black leading-[1.25] text-white drop-shadow">{churchTitle}</h1>
-                <p className="text-xs md:text-lg text-white/85 leading-6 md:leading-8 max-w-2xl mx-auto">{churchSubtitle}</p>
+                <h1 className="pp-serif text-[28px] md:text-5xl font-bold leading-[1.35] text-[#f8efdc]">{churchTitle}</h1>
+                <p className="text-[13.5px] md:text-lg text-[#cdb998] leading-7 md:leading-8 max-w-2xl mx-auto">{churchSubtitle}</p>
+                <Ornament className="pt-2 max-w-md mx-auto" />
               </>
             )}
 
@@ -1431,17 +1445,6 @@ export default function PublicPage({
               </div>
             )}
 
-            {nextMass && (
-              <div className="inline-flex items-center gap-3 rounded-2xl bg-black/25 border border-white/15 backdrop-blur px-4 py-3 max-w-full">
-                <span className="w-10 h-10 rounded-xl bg-amber-400 text-[#4a0e13] flex items-center justify-center shrink-0"><Clock size={20} /></span>
-                <div className="min-w-0 text-right">
-                  <span className="block text-[11px] text-amber-200 font-black">الصلاة القادمة • {countdown}</span>
-                  <strong className="block text-sm md:text-base truncate">{nextMass.title}</strong>
-                  <span className="block text-[11px] text-white/70 truncate">{formatDateFull(nextMass.date)}{nextMass.time ? ` • ${nextMass.time}` : ''}</span>
-                </div>
-              </div>
-            )}
-
             {heroMedia && (heroEmbed || heroDirect) && (
               <div className="w-full max-w-md mx-auto rounded-3xl bg-black/30 border border-white/20 p-2.5 shadow-2xl space-y-2 text-right">
                 <div className="flex items-center justify-between px-1">
@@ -1457,41 +1460,11 @@ export default function PublicPage({
               </div>
             )}
 
-            {socialLinks.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {socialLinks.map(sl => (
-                  isSafeHttpUrl(sl.url) && (
-                    <a key={sl.id} href={sl.url} target="_blank" rel="noreferrer" className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-xs font-black inline-flex items-center gap-1.5 transition">
-                      {sl.kind === 'facebook_page' ? '📘' : '▶️'} {sl.title} <ExternalLink size={11} />
-                    </a>
-                  )
-                ))}
-              </div>
-            )}
           </div>
 
         </div>
 
       </header>
-
-      {/* ───── شريط الأرقام ───── */}
-      {sectionVisible('summary') && stats.length > 0 && (
-        <div className="relative z-10 max-w-6xl mx-auto w-full px-4 md:px-5 -mt-12 md:-mt-14">
-          <div className={`grid gap-3 md:gap-4 ${stats.length >= 4 ? 'grid-cols-2 md:grid-cols-4' : stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {stats.map((st, i) => (
-              <Reveal key={st.key} delay={i * 70}>
-                <button type="button" onClick={() => goTo(st.anchor)} className="w-full text-right p-4 md:p-5 rounded-3xl bg-white border border-gray-200 shadow-lg hover:shadow-xl hover:-translate-y-1 hover:border-[#7a1c24]/40 transition cursor-pointer flex items-center gap-3">
-                  <span className="w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-[#f9ecee] text-[#7a1c24] flex items-center justify-center shrink-0">{st.icon}</span>
-                  <span className="min-w-0">
-                    <strong className="block text-2xl md:text-3xl font-black text-[#5c1319] leading-none"><CountUp value={st.value} /></strong>
-                    <span className="block text-[11px] md:text-xs text-gray-500 font-bold mt-1 truncate">{st.label}</span>
-                  </span>
-                </button>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* ───── المحتوى ───── */}
       <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : 'mt-6'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
@@ -1540,12 +1513,12 @@ export default function PublicPage({
           services.sort((a, b) => orderPos(a.key) - orderPos(b.key));
           if (theme.show_services === false || services.length === 0) return null;
           return (
-            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[2rem] p-4 md:p-6 border border-amber-300/30 shadow-xl bg-linear-to-b from-[#6e1a22] to-[#45101a]">
+            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-[6px] p-4 md:p-6 bg-[#2b0a0f] shadow-[inset_0_0_0_6px_#2b0a0f,inset_0_0_0_7px_rgba(214,178,106,.5)]">
               <Reveal>
-                <div className="flex items-center justify-center gap-3 mb-4 text-amber-300">
-                  <span className="text-xl font-black" aria-hidden>✝</span>
-                  <h2 className="text-xl md:text-2xl font-black text-white">الخدمات الإلكترونية</h2>
-                  <span className="text-xl font-black" aria-hidden>✝</span>
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-[#d6b26a]"><CopticCross size={18} /></span>
+                  <h2 className="pp-serif text-[23px] md:text-2xl font-bold text-[#f8efdc]">الخدمات الإلكترونية</h2>
+                  <span className="flex-1 h-px bg-[#d6b26a]/30" aria-hidden />
                 </div>
                 {(() => {
                   const top = services.filter(sv => ['register', 'login', 'app'].includes(sv.key));
@@ -1555,8 +1528,8 @@ export default function PublicPage({
                       {top.length > 0 && (
                         <div className={`grid gap-2 md:gap-3 ${top.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                           {top.map(sv => (
-                            <button key={sv.key} type="button" onClick={pick(sv)} className="group px-3 py-3 rounded-2xl text-[#4a0e13] bg-amber-400 hover:bg-amber-300 shadow-md active:scale-[.98] transition cursor-pointer flex items-center justify-center gap-2 font-black text-sm">
-                              <span className="text-xl" aria-hidden>{sv.icon}</span>{sv.title}
+                            <button key={sv.key} type="button" onClick={pick(sv)} className="group h-[46px] px-3 rounded-xl text-[#2b0a0f] bg-[#d6b26a] hover:bg-[#e2c27f] active:scale-[.98] transition cursor-pointer flex items-center justify-center gap-2 font-bold text-sm">
+                              <SmartIcon icon={sv.icon} size={17} />{sv.title}
                             </button>
                           ))}
                         </div>
@@ -1566,9 +1539,9 @@ export default function PublicPage({
                           const fresh = newCountFor(sv.key);
                           const base = pick(sv);
                           return (
-                          <button key={sv.key} type="button" onClick={(e) => { if (BADGE_KEYS.includes(sv.key)) markSeen(sv.key); base?.(e); }} style={cardStyleFor(dev, sv.key) || undefined} className={`relative group px-1.5 py-3 rounded-2xl text-white border ${sv.dark ? 'bg-linear-to-br from-[#0e1a45] to-black border-slate-500/50 shadow-lg' : sv.gold ? 'bg-amber-300/15 border-amber-300/60' : 'bg-white/8 border-white/15'} ${openSection === sv.key ? 'ring-4 ring-amber-300 bg-white/20 scale-[1.03]' : ''} hover:bg-white/15 hover:-translate-y-0.5 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center min-h-[4.75rem]`}>
-                            <span className="text-2xl leading-none" aria-hidden>{sv.icon}</span>
-                            <strong className={`block text-[10.5px] sm:text-xs font-black leading-tight ${sv.gold ? 'text-amber-100' : ''}`}>{sv.title}</strong>
+                          <button key={sv.key} type="button" onClick={(e) => { if (BADGE_KEYS.includes(sv.key)) markSeen(sv.key); base?.(e); }} style={cardStyleFor(dev, sv.key) || undefined} className={`relative group px-1.5 py-3 rounded-xl text-[#f4ead8] border ${sv.gold ? 'border-[#d6b26a]/70 bg-[#d6b26a]/10' : 'border-[#d6b26a]/25 bg-white/[.03]'} ${openSection === sv.key ? 'ring-2 ring-[#d6b26a] bg-white/10' : ''} hover:border-[#d6b26a]/70 hover:bg-white/[.06] active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-2 text-center min-h-[5rem]`}>
+                            <span className="text-[#d6b26a] text-2xl leading-none"><SmartIcon icon={sv.icon} size={22} strokeWidth={1.6} /></span>
+                            <strong className="block text-[11.5px] sm:text-xs font-semibold leading-tight">{sv.title}</strong>
                             {fresh > 0 && (
                               <span aria-label={`${fresh} جديد`} className="absolute -top-1.5 -left-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center shadow-md ring-2 ring-white animate-pulse">{fresh > 9 ? '9+' : fresh}</span>
                             )}
