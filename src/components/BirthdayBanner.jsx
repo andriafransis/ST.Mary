@@ -11,7 +11,7 @@ export default function BirthdayBanner({ birthdays = [], onOpenWhatsApp }) {
           <Gift size={18} />
         </div>
         <div>
-          <h3 className="font-extrabold text-sm">🎉 أعياد ميلاد خلال هذا الأسبوع ({birthdays.length})</h3>
+          <h3 className="font-extrabold text-sm">أعياد ميلاد خلال الأسبوعين الجايين ({birthdays.length})</h3>
           <p className="text-[11px] text-amber-800">تواصل معهم وقدم لهم التهنئة القلبية!</p>
         </div>
       </div>
@@ -26,7 +26,7 @@ export default function BirthdayBanner({ birthdays = [], onOpenWhatsApp }) {
               <div>
                 <strong className="text-gray-900 block">{displayName}</strong>
                 <span className="text-[11px] text-gray-500">
-                  {b.daysLeft === 0 ? '🎂 عيد ميلاده النهارده!' : `⏰ بعد ${b.daysLeft} أيام`} {b.label ? `• ${b.label}` : b.dob ? `• ${b.dob}` : ''}
+                  {(b.daysLeft ?? b.daysRemaining) === 0 ? 'عيد ميلاده النهارده!' : (b.daysLeft ?? b.daysRemaining) === 1 ? 'بكرة' : `بعد ${b.daysLeft ?? b.daysRemaining} يوم`} {b.label ? `• ${b.label}` : b.dob ? `• ${b.dob}` : ''}
                 </span>
               </div>
               <div className="flex gap-1.5">

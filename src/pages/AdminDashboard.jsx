@@ -28,7 +28,7 @@ import { RefreshCw, ArrowRight, Lock, X, Search } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
 const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
 const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
-const FamilyTree = lazyView(() => import('./FamilyTree'));
+const FamiliesPage = lazyView(() => import('./FamiliesPage'));
 const SocialStatusPage = lazyView(() => import('./SocialStatusPage'));
 const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
 const AdminBackup = lazyView(() => import('../components/admin/AdminBackup'));
@@ -60,7 +60,7 @@ export default function AdminDashboard({
   const canExtractSheet = canExtractMasterSheet(effectiveUser);
   const todayISO = getTodayISO();
   const [activeCard, setActiveCard] = useState(() => {
-    try { const v = sessionStorage.getItem('church_admin_card'); return v && v !== 'nested_cards' ? v : 'hub'; } catch { return 'hub'; }
+    try { const v = sessionStorage.getItem('church_admin_card'); return v && v !== 'nested_cards' && v !== 'family_tree' && v !== 'setup_hub' ? v : 'hub'; } catch { return 'hub'; }
   });
   useEffect(() => { trackView('admin_panel', activeCard); }, [activeCard]);
   const [servicesSubTab, setServicesSubTab] = useState('browse');
@@ -454,7 +454,7 @@ export default function AdminDashboard({
   const rawAdminCards = useMemo(() => [
     { id: 'setup_hub', icon: '🛠️', title: 'الإعدادات SETUP', desc: 'حسابات الكنيسة، الصلاحيات، التصميم، الإعدادات، إضافة وتعديل كروت، وسجل النشاط', count: `${rawSetupCards.length} كروت`, color: 'border-rose-300 bg-rose-50/40' },
     ...(canExtractSheet ? [{ id: 'master_sheet', icon: '📋', title: 'شيت التسلسل الرسمي', desc: 'الترقيم التسلسلي للخدام والمخدومين مع الافتقاد والترحيم، للتصدير والطباعة', count: `${users.length} مسجل`, color: 'border-teal-300 bg-teal-50/30' }] : []),
-    { id: 'family_tree', icon: '🌳', title: 'شجرة العائلات', desc: 'الأفراد مجمّعين في عائلات حسب الاسم الرباعي، بالفروع والتليفونات', count: `${users.length} فرد`, color: 'border-green-200 bg-white' },
+    { id: 'families', icon: '👨‍👩‍👧‍👦', title: 'الأسر', desc: 'كل أب وأم وأولادهم حسب الربط الحقيقي، وأسرة أهل كل واحد، وربط الناقص' },
     { id: 'social_status', icon: '🧾', title: 'الحالة الاجتماعية والوظيفية', desc: 'إحصائيات وفلترة حسب الحالة الاجتماعية والعمل والمعالين', count: 'بحث وتعديل', color: 'border-teal-200 bg-white' },
     { id: 'event_invitations', icon: '🎟️', title: 'دعوات المناسبات (QR)', desc: 'إرسال الدعوات وتحديد الكراسي وتسجيل الحضور بالمسح', count: 'دعوات + كراسي', color: 'border-rose-200 bg-white' },
     { id: 'events', icon: '⛪', title: 'مواعيد القداسات والاجتماعات', desc: 'القداسات والعشيات والاجتماعات العامة', count: `${events.length} موعد`, color: 'border-amber-200 bg-white' },
@@ -675,7 +675,7 @@ export default function AdminDashboard({
     const q = hubSearch.trim();
     const cardsList = q ? allCards.filter(c => `${c.title} ${c.desc || ''}`.includes(q)) : allCards;
     const HUB_GROUPS = [
-      { title: 'الأفراد والحسابات', ids: ['users', 'roles_permissions', 'master_sheet', 'family_tree', 'social_status'] },
+      { title: 'الأفراد والحسابات', ids: ['users', 'roles_permissions', 'master_sheet', 'families', 'social_status'] },
       { title: 'الخدمات والمواعيد', ids: ['services', 'events', 'occasion_types', 'event_invitations'] },
       { title: 'الخدمات المتخصصة', ids: ['edu_center', 'joseph_arimathea'] },
       { title: 'مكتب الكاهن', ids: ['categories', 'custom_cards'] },
@@ -982,10 +982,11 @@ export default function AdminDashboard({
           </div>
         )}
 
-        {activeCard === 'family_tree' && (
+
+        {activeCard === 'families' && (
           <div className="space-y-3">
-            {renderTopBack('🌳 شجرة العائلات')}
-            <FamilyTree users={users} />
+            {renderTopBack('الأسر')}
+            <FamiliesPage users={users} canEdit={isAdmin || effectiveUser?.role === 'priest'} onRefresh={onRefresh} />
           </div>
         )}
 
