@@ -9,11 +9,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false, // التسجيل والتحديث التلقائي في src/lib/pwaUpdate.js
       includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32x32.png'],
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        clientsClaim: true,
         importScripts: ['push-sw.js'],
         navigateFallback: '/ST.Mary/index.html',
         // الخط والأيقونات تفضل شغالة حتى لو النت ضعيف أو مقطوع

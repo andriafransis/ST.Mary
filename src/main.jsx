@@ -4,9 +4,11 @@ import './index.css'
 import App from './App.jsx'
 import { isPreviewMode, PreviewRoot } from './lib/previewBridge.jsx'
 import { applyFontScale } from './lib/fontScale'
+import { setupAutoUpdate } from './lib/pwaUpdate'
 
 // منع التكبير بالإصبعين / الضغط المزدوج (التكبير الوحيد من زر «حجم الخط»)
 applyFontScale();
+if (!isPreviewMode()) setupAutoUpdate();
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
