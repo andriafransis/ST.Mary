@@ -49,7 +49,7 @@ export default function ChurchGlobalFooter({ churchName = 'كنيسة السيد
   }, []);
 
   return (
-    <footer className="w-full bg-[#2a0609] text-white/80 border-t-2 border-amber-400/40 py-4 px-4 pb-24 lg:pb-4 text-xs select-none print:hidden" dir="rtl">
+    <footer className="w-full bg-linear-to-l from-[#5c1319] via-[#6e1a22] to-[#5c1319] text-white/85 border-t-2 border-[#d6b26a]/60 py-4 px-4 pb-24 lg:pb-4 text-xs select-none print:hidden" dir="rtl">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
         
         {/* بيانات الملكية الفكرية */}
@@ -73,7 +73,7 @@ export default function ChurchGlobalFooter({ churchName = 'كنيسة السيد
         <div className="flex items-center gap-2 bg-white/5 border border-amber-400/30 px-3.5 py-1.5 rounded-2xl shadow-inner">
           <Eye size={15} className="text-amber-300 animate-pulse" />
           <span className="text-[11px] text-gray-300">أنت الزائر رقم:</span>
-          <strong className="text-xs font-black text-amber-300 font-mono tracking-wider bg-black/40 px-2 py-0.5 rounded-lg border border-amber-400/20">
+          <strong className="text-xs font-black text-amber-300 font-mono tracking-wider bg-black/25 px-2 py-0.5 rounded-lg border border-amber-400/20">
             {visitorNumber ? visitorNumber.toLocaleString('ar-EG') : '...'}
           </strong>
         </div>

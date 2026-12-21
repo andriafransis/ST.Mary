@@ -441,3 +441,12 @@ table thead th { text-align: center !important; font-weight: 900 !important; fon
   /* المودالز تاخد عرض الشاشة كله تقريبًا */
   .fixed.inset-0 > div.max-w-md, .fixed.inset-0 > div.max-w-lg, .fixed.inset-0 > div.max-w-xl, .fixed.inset-0 > div.max-w-2xl { max-height: 92vh; overflow-y: auto; }
 }
+
+/* ═════════ تحديث v18: هوية واحدة لكل الشاشات ═════════
+   هيدر نبيتي + خط دهبي رفيع تحته، جسم كريمي، عناوين بخط Amiri */
+@media screen {
+  .app-hero { border-bottom: 2px solid rgba(214,178,106,.6); }
+  .app-hero h2, .app-hero h3 { font-family: 'Amiri', 'Noto Naskh Arabic', serif !important; font-weight: 700 !important; letter-spacing: 0; }
+  .screen-root section > h3.font-black, .screen-root h3.text-\[13px\] { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-weight: 700; font-size: 16px; }
+  header.sticky.top-0 { border-bottom: 2px solid rgba(214,178,106,.55); }
+}
