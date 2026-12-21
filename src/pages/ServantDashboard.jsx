@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import SmartIcon from '../components/ui/SmartIcon';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { resolveParents } from '../utils/familyParents';
@@ -704,6 +705,7 @@ export default function ServantDashboard({
 
   const [selectedGenderFilter, setSelectedGenderFilter] = useState(defaultGenderScope);
   const [activeTab, setActiveTab] = useState('search');
+  useEffect(() => { trackView('servant_panel', activeTab); }, [activeTab]);
   const [selectedCaseTagFilter, setSelectedCaseTagFilter] = useState('الكل');
 
   const [cardDensity, setCardDensity] = useState('compact');

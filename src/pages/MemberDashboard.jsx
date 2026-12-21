@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
 import { useState, useEffect, useMemo } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
@@ -210,6 +211,7 @@ export default function MemberDashboard({
   onMemberUpdated
 }) {
   const [activeTab, setActiveTab] = useState('services'); // 'services' | 'confessions' | 'masses' | 'trips' | 'my_invites' | 'invite'
+  useEffect(() => { trackView('member_panel', activeTab); }, [activeTab]);
   const [tripSubTab, setTripSubTab] = useState('my_service'); // 'my_service' | 'general'
   const [selectedPriestId, setSelectedPriestId] = useState(member?.confession_father_id || '');
   const [savingFather, setSavingFather] = useState(false);

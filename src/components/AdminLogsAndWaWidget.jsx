@@ -1,8 +1,10 @@
 
 import { useState, useEffect } from 'react';
+import PersonActivityPanel from './admin/PersonActivityPanel';
+import { formatSeconds } from '../lib/pageTracker';
 import { supabase } from '../lib/supabase';
 import { formatDuration } from '../lib/activityLogger';
-import { Shield, MessageCircle, Trash2, Lock, Unlock, UserCheck, UserX } from 'lucide-react';
+import { Shield, MessageCircle, Trash2, Lock, Unlock, UserCheck, UserX, ChevronLeft, RefreshCw } from 'lucide-react';
 
 export default function AdminLogsAndWaWidget({ currentUser, priests = [], allUsers = [], onRefreshUsers }) {
   const [tab, setTab] = useState('who_logged'); // 'who_logged' | 'sessions' | 'actions' | 'wa_perms'
@@ -11,6 +13,11 @@ export default function AdminLogsAndWaWidget({ currentUser, priests = [], allUse
   const [globalTpls, setGlobalTpls] = useState([]);
   const [search, setSearch] = useState('');
   const [tplForm, setTplForm] = useState({ category: 'افتقاد', title: '', message_body: '' });
+  const [person, setPerson] = useState(null);
+  const [recentSessions, setRecentSessions] = useState([]);
+  const [recentViews, setRecentViews] = useState([]);
+  const [retention, setRetention] = useState(6);
+  const [retentionMsg, setRetentionMsg] = useState('');
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -24,6 +31,40 @@ export default function AdminLogsAndWaWidget({ currentUser, priests = [], allUse
     if (ss.data) setSessions(ss.data);
     if (al.data) setActions(al.data);
     if (wt.data) setGlobalTpls(wt.data);
+    const since = new Date(Date.now() - 30 * 86400000).toISOString();
+    const [rs, rv, st] = await Promise.all([
+      supabase.from('user_sessions').select('user_id, opened_at, duration_seconds, device_type').gte('opened_at', since).limit(5000),
+      supabase.from('page_views').select('user_id, duration_seconds').gte('opened_at', since).limit(10000),
+      supabase.from('church_settings').select('log_retention_months').limit(1).maybeSingle()
+    ]);
+    if (rs.data) setRecentSessions(rs.data);
+    if (rv.data) setRecentViews(rv.data);
+    const months = [3, 6].includes(Number(st.data?.log_retention_months)) ? Number(st.data.log_retention_months) : 6;
+    setRetention(months);
+    purgeOldLogs(months, false);
+  };
+
+  // مسح سجلات المتابعة الأقدم من المدة المختارة (مرة في اليوم بالكتير)
+  const purgeOldLogs = async (months, force) => {
+    try {
+      const key = 'church_logs_purged_at';
+      const last = Number(localStorage.getItem(key) || 0);
+      if (!force && Date.now() - last < 86400000) return;
+      const { error } = await supabase.rpc('purge_old_logs', { months });
+      if (!error) localStorage.setItem(key, String(Date.now()));
+    } catch { /* ignore */ }
+  };
+
+  const changeRetention = async (months) => {
+    setRetention(months);
+    const { error } = await supabase.from('church_settings').upsert([{ id: 1, log_retention_months: months }]);
+    if (error) {
+      setRetentionMsg('مش قادر أحفظ المدة: شغّل ملف activity_tracking.sql في Supabase الأول.');
+      return;
+    }
+    await purgeOldLogs(months, true);
+    setRetentionMsg(`تمام: سجلات المتابعة هتتمسح تلقائي بعد ${months === 3 ? '3 شهور' : '6 شهور'}. بيانات الكنيسة نفسها مش بتتمسح.`);
+    setTimeout(() => setRetentionMsg(''), 6000);
   };
 
   useEffect(() => {
@@ -75,25 +116,41 @@ export default function AdminLogsAndWaWidget({ currentUser, priests = [], allUse
       const uSessions = sessions.filter(s => s.user_id === u.id);
       const lastSession = uSessions[0] || null;
       const enteredToday = uSessions.some(s => (s.opened_at || '').startsWith(todayStr));
-      return { user: u, uSessions, lastSession, enteredToday };
-    });
+      const monthSessions = recentSessions.filter(s => s.user_id === u.id);
+      const monthSeconds = Math.max(
+        monthSessions.reduce((t, s) => t + (s.duration_seconds || 0), 0),
+        recentViews.filter(v => String(v.user_id) === String(u.id)).reduce((t, v) => t + (v.duration_seconds || 0), 0)
+      );
+      return { user: u, uSessions, lastSession, enteredToday, monthCount: monthSessions.length, monthSeconds };
+    })
+    .sort((a, b) => b.monthSeconds - a.monthSeconds || b.monthCount - a.monthCount);
 
   return (
-    <div className="bg-white p-5 rounded-3xl border space-y-4 text-xs md:text-sm" dir="rtl">
-      <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+    <div className="bg-white p-3.5 md:p-5 rounded-2xl border border-[#e4d9c6] space-y-4 text-xs md:text-sm" dir="rtl">
+      <div className="flex flex-wrap justify-between items-center gap-2 border-b border-[#e4d9c6] pb-3">
         <strong className="text-base font-black text-[#7a1c24] flex items-center gap-2">
-          <Shield size={18} /> ملف السجلات الكامل ومراقبة الدخول وصلاحيات الواتساب (خاص بالأدمن فقط)
+          <Shield size={18} /> سجل النشاط
         </strong>
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => setTab('who_logged')} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${tab === 'who_logged' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>👥 مين دخل ومين مدخلش</button>
-          <button type="button" onClick={() => setTab('sessions')} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${tab === 'sessions' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>⏱️ الجلسات والأجهزة ({sessions.length})</button>
-          <button type="button" onClick={() => setTab('actions')} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${tab === 'actions' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>⚡ الإجراءات ({actions.length})</button>
-          <button type="button" onClick={() => setTab('wa_perms')} className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${tab === 'wa_perms' ? 'bg-[#7a1c24] text-white' : 'bg-gray-100'}`}>💬 صلاحيات وقوالب الواتساب</button>
-          <button type="button" onClick={loadData} className="px-3 py-1.5 bg-slate-800 text-white rounded-xl font-bold cursor-pointer">تحديث</button>
+        <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+          <div className="flex flex-1 min-w-0 p-1 bg-[#faf6ef] border border-[#e4d9c6] rounded-xl gap-1 overflow-x-auto">
+            {[['who_logged', 'متابعة الأفراد'], ['sessions', 'مرات الدخول'], ['actions', 'كل العمليات'], ['wa_perms', 'صلاحيات الواتساب']].map(([id, label]) => (
+              <button key={id} type="button" onClick={() => { setTab(id); setPerson(null); }} className={`px-3 py-1.5 rounded-lg text-xs font-black whitespace-nowrap cursor-pointer ${tab === id ? 'bg-[#7a1c24] text-white' : 'text-gray-700 hover:bg-white'}`}>{label}</button>
+            ))}
+          </div>
+          <button type="button" onClick={loadData} title="تحديث" className="p-2 bg-white border border-[#e4d9c6] rounded-xl cursor-pointer shrink-0"><RefreshCw size={15} /></button>
         </div>
       </div>
 
-      {tab !== 'wa_perms' && (
+      <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-[#faf6ef] border border-[#e4d9c6] text-xs">
+        <span className="font-bold text-gray-700">امسح سجلات المتابعة تلقائي بعد:</span>
+        {[3, 6].map(m => (
+          <button key={m} type="button" onClick={() => changeRetention(m)} className={`px-3 py-1.5 rounded-lg font-black cursor-pointer border ${retention === m ? 'bg-[#7a1c24] text-white border-[#7a1c24]' : 'bg-white text-gray-800 border-[#e4d9c6]'}`}>{m === 3 ? '3 شهور' : '6 شهور'}</button>
+        ))}
+        <span className="text-gray-500">(الدخول والصفحات والعمليات بس، بيانات الكنيسة مش بتتمسح)</span>
+        {retentionMsg && <span className="w-full font-bold text-[#5c1319]">{retentionMsg}</span>}
+      </div>
+
+      {tab !== 'wa_perms' && !person && (
         <input
           placeholder="ابحث بالاسم أو نوع الجهاز أو الإجراء..."
           className="w-full p-2.5 border rounded-xl text-xs"
@@ -102,40 +159,63 @@ export default function AdminLogsAndWaWidget({ currentUser, priests = [], allUse
         />
       )}
 
-      {tab === 'who_logged' && (
-        <div className="overflow-x-auto max-h-96 overflow-y-auto">
-          <table className="w-full text-right border-collapse text-xs">
-            <thead>
-              <tr className="bg-gray-100 border-b">
-                <th className="p-2">الاسم</th>
-                <th className="p-2">الصلاحية</th>
-                <th className="p-2">الحالة اليوم</th>
-                <th className="p-2">آخر دخول وجهاز</th>
-                <th className="p-2">عدد الجلسات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {userLoginStats.map(({ user, uSessions, lastSession, enteredToday }) => (
-                <tr key={user.id} className="border-b">
-                  <td className="p-2 font-bold">{user.full_name}</td>
-                  <td className="p-2 text-gray-600">{user.role}</td>
-                  <td className="p-2">
-                    {enteredToday ? (
-                      <span className="px-2 py-0.5 bg-green-100 text-green-900 rounded font-bold inline-flex items-center gap-1"><UserCheck size={12} /> دخل اليوم</span>
-                    ) : lastSession ? (
-                      <span className="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold">لم يدخل اليوم</span>
-                    ) : (
-                      <span className="px-2 py-0.5 bg-red-100 text-red-900 rounded font-bold inline-flex items-center gap-1"><UserX size={12} /> لم يفتح الموقع مطلقاً</span>
-                    )}
-                  </td>
-                  <td className="p-2">
-                    {lastSession ? `${formatDateTime(lastSession.opened_at)} (${lastSession.device_type})` : '—'}
-                  </td>
-                  <td className="p-2 font-black">{uSessions.length}</td>
+      {tab === 'who_logged' && person && (
+        <PersonActivityPanel person={person} onBack={() => setPerson(null)} />
+      )}
+
+      {tab === 'who_logged' && !person && (
+        <div className="space-y-2">
+          <p className="text-xs text-gray-500">دوس على أي اسم تشوف دخل كام مرة، وقعد قد إيه في كل صفحة، وعمل إيه بالظبط.</p>
+          <div className="sm:hidden space-y-1.5">
+            {userLoginStats.map(({ user, lastSession, enteredToday, monthCount, monthSeconds }) => (
+              <button key={user.id} type="button" onClick={() => setPerson(user)} className="w-full text-right bg-white border border-[#e4d9c6] rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${enteredToday ? 'bg-green-600' : lastSession ? 'bg-gray-300' : 'bg-red-400'}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-black text-gray-900 truncate">{user.full_name}</span>
+                  <span className="block text-[11px] text-gray-500 truncate">
+                    {lastSession ? `آخر دخول: ${formatDateTime(lastSession.opened_at)}` : 'عمره ما دخل'}
+                  </span>
+                </span>
+                <span className="text-left shrink-0">
+                  <span className="block font-black text-[#5c1319]">{formatSeconds(monthSeconds)}</span>
+                  <span className="block text-[11px] text-gray-500">{monthCount} مرة / 30 يوم</span>
+                </span>
+                <ChevronLeft size={16} className="text-[#7a1c24] shrink-0" />
+              </button>
+            ))}
+          </div>
+          <div className="hidden sm:block overflow-x-auto max-h-[32rem] overflow-y-auto rounded-2xl border border-[#e4d9c6]">
+            <table className="w-full text-right border-collapse text-xs">
+              <thead className="sticky top-0 bg-[#f6efe4]">
+                <tr>
+                  <th className="p-2.5">الاسم</th>
+                  <th className="p-2.5">النهارده</th>
+                  <th className="p-2.5">آخر دخول</th>
+                  <th className="p-2.5">آخر 30 يوم</th>
+                  <th className="p-2.5"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {userLoginStats.map(({ user, lastSession, enteredToday, monthCount, monthSeconds }) => (
+                  <tr key={user.id} onClick={() => setPerson(user)} className="border-t border-gray-100 hover:bg-[#faf6ef] cursor-pointer">
+                    <td className="p-2.5 font-bold text-gray-900">{user.full_name}<span className="block text-[11px] font-normal text-gray-500">{user.role}</span></td>
+                    <td className="p-2.5">
+                      {enteredToday ? (
+                        <span className="px-2 py-0.5 bg-green-100 text-green-900 rounded-full font-bold inline-flex items-center gap-1 whitespace-nowrap"><UserCheck size={12} /> دخل</span>
+                      ) : lastSession ? (
+                        <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full font-bold whitespace-nowrap">لأ</span>
+                      ) : (
+                        <span className="px-2 py-0.5 bg-red-50 text-red-800 rounded-full font-bold inline-flex items-center gap-1 whitespace-nowrap"><UserX size={12} /> عمره ما دخل</span>
+                      )}
+                    </td>
+                    <td className="p-2.5 whitespace-nowrap">{lastSession ? `${formatDateTime(lastSession.opened_at)} • ${lastSession.device_type || ''}` : '—'}</td>
+                    <td className="p-2.5 whitespace-nowrap"><b>{monthCount}</b> مرة • <b className="text-[#5c1319]">{formatSeconds(monthSeconds)}</b></td>
+                    <td className="p-2.5 text-[#7a1c24]"><ChevronLeft size={16} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

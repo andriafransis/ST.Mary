@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import SmartIcon from '../components/ui/SmartIcon';
 import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
@@ -28,6 +29,7 @@ const TRIP_CATEGORIES = [
 export default function TripsOfficePage({ currentUser, users = [] }) {
   const todayISO = getTodayISO();
   const [activeCard, setActiveCard] = useState('hub');
+  useEffect(() => { trackView('trips_office', activeCard); }, [activeCard]);
   const [trips, setTrips] = useState([]);
   const [registrations, setRegistrations] = useState([]);
 

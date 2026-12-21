@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import SmartIcon from '../components/ui/SmartIcon';
 import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
@@ -80,6 +81,7 @@ const parseDynamicEntry = (row) => {
 export default function PriestDashboard({ priest, users = [], onRefresh }) {
   const scrollBoxRef = useRef(null);
   const [activeCard, setActiveCard] = useState('hub');
+  useEffect(() => { trackView('priest_panel', activeCard); }, [activeCard]);
   const pTheme = usePriestTheme();
   const [showThemeMgr, setShowThemeMgr] = useState(false);
   const isCreatorAdmin = priest?.role === 'admin';

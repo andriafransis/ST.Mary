@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import { stripEmoji } from '../lib/text';
 import { useState, useMemo, useEffect } from 'react';
 import MyServiceLinks from '../components/MyServiceLinks';
@@ -339,6 +340,7 @@ export default function ParentDashboard({
   const dismissedStorageKey = `parent_dismissed_children_${parentId}`;
 
   const [activeTab, setActiveTab] = useState('children');
+  useEffect(() => { trackView('parent_panel', activeTab); }, [activeTab]);
   const [phoneQuery, setPhoneQuery] = useState('');
   const [validationError, setValidationError] = useState('');
   const [busyChildId, setBusyChildId] = useState(null);

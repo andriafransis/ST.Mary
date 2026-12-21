@@ -1,3 +1,4 @@
+import { trackView } from '../lib/pageTracker';
 import SmartIcon from '../components/ui/SmartIcon';
 import { stripEmoji } from '../lib/text';
 import { todayISO as getTodayISO } from '../lib/dateHelpers';
@@ -61,6 +62,7 @@ export default function AdminDashboard({
   const [activeCard, setActiveCard] = useState(() => {
     try { const v = sessionStorage.getItem('church_admin_card'); return v && v !== 'nested_cards' ? v : 'hub'; } catch { return 'hub'; }
   });
+  useEffect(() => { trackView('admin_panel', activeCard); }, [activeCard]);
   const [servicesSubTab, setServicesSubTab] = useState('browse');
   const [nestedRootId, setNestedRootId] = useState(null);
   const [activeCustomInfoCard, setActiveCustomInfoCard] = useState(null);

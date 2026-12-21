@@ -1,7 +1,10 @@
 import { todayISO as getTodayISO } from './lib/dateHelpers';
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { useRoleLabels, roleDisplayLabel } from './lib/roleLabels';
-import { supabase } from './lib/supabase';
+import { supabase, setAuditUser } from './lib/supabase';
+import { setTrackerUser, trackView, stopTracking } from './lib/pageTracker';
+
+const SELF_TRACKED_SCREENS = new Set(['admin_panel', 'priest_panel', 'servant_panel', 'member_panel', 'parent_panel', 'trips_office']);
 import { syncUserAssignments } from './lib/serviceLinks';
 import { startUserSession, endUserSession } from './lib/activityLogger';
 import { resolveScreens, getScreenAccess, SCREEN_LABELS, SCREEN_ORDER } from './lib/permissions';
@@ -424,9 +427,18 @@ function AppInner() {
 
   useEffect(() => {
     if (!currentUser?.id) return;
+    setAuditUser(currentUser);
+    setTrackerUser(currentUser);
     const stopSession = startUserSession(currentUser);
-    return () => stopSession();
+    return () => { stopSession(); stopTracking(); setAuditUser(null); };
   }, [currentUser?.id]);
+
+  // متابعة الشاشات اللي مالهاش كروت جوه (الشاشات اللي فيها كروت بتسجل نفسها بالكارت)
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const scr = extraScreen || activeScreen;
+    if (scr && !SELF_TRACKED_SCREENS.has(scr)) trackView(scr);
+  }, [currentUser?.id, activeScreen, extraScreen]);
 
   useEffect(() => {
     if (!currentUser) {
