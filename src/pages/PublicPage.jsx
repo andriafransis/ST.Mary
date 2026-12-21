@@ -456,7 +456,27 @@ export default function PublicPage({
   );
 
   /* ───── تجهيز البيانات ───── */
-  const { theme } = useMemo(() => readTheme(items), [items]);
+  // آخر ثيم محفوظ على الجهاز: علشان الصفحة تفتح على طول بألوانها الصح من غير ما تومض بالألوان الافتراضية
+  const THEME_CACHE_KEY = 'church_public_theme_cache';
+  const themeGradient = (hb) => {
+    const cs = String(hb || '').match(/#[0-9a-fA-F]{6}/g) || [];
+    const [a = '#5c1319', b = '#7a1c24', c = '#32060a'] = cs.length >= 3 ? cs : cs.length === 2 ? [cs[0], cs[1], cs[1]] : cs.length === 1 ? [cs[0], cs[0], cs[0]] : [];
+    return `linear-gradient(160deg, ${b} 0%, ${a} 55%, ${c} 100%)`;
+  };
+  const { theme } = useMemo(() => {
+    const loaded = items.find(i => i.kind === 'theme_config');
+    if (loaded || items.length > 0) return readTheme(items);
+    let cached = null;
+    try { cached = localStorage.getItem(THEME_CACHE_KEY); } catch { cached = null; }
+    return readTheme(cached ? [{ kind: 'theme_config', body: cached }] : []);
+  }, [items]);
+  useEffect(() => {
+    const row = items.find(i => i.kind === 'theme_config');
+    try {
+      if (row?.body) localStorage.setItem(THEME_CACHE_KEY, row.body);
+      else if (items.length > 0) localStorage.removeItem(THEME_CACHE_KEY);
+    } catch { /* ignore */ }
+  }, [items]);
   const sections = useMemo(() => readSections(items), [items]);
   const subSections = useMemo(() => readSubSections(items), [items]);
   const massesMeta = subSections[0];
@@ -1470,7 +1490,7 @@ export default function PublicPage({
       <main className={`max-w-6xl mx-auto w-full px-4 md:px-5 pt-3 pb-8 md:py-14 ${openSection ? 'mt-0' : 'mt-6'} md:mt-0 relative z-10 space-y-8 md:space-y-16 flex-1`}>
         <style>{openSection
           ? `@media (max-width: 767px){ header#top, #sec-services{display:none} main section[id^="sec-"]:not(#${openSection}){display:none} main > section:not([id]){display:none} }`
-          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} }`}</style>
+          : `@media (max-width: 767px){ main > *:not(#sec-services){display:none} ${devBg ? '' : `.pp-root{background-image:${themeGradient(theme.headerBg)} !important;background-attachment:scroll} .pp-hdr{background-image:none !important;border-bottom:0 !important} .pp-hdr > div[aria-hidden]{display:none !important} .pp-services{background-image:none !important;border:0 !important;box-shadow:none !important;padding-left:0 !important;padding-right:0 !important}`} }`}</style>
         {loadError && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-bold">تعذر تحميل بيانات الصفحة: {loadError}</span>
@@ -1513,12 +1533,12 @@ export default function PublicPage({
           services.sort((a, b) => orderPos(a.key) - orderPos(b.key));
           if (theme.show_services === false || services.length === 0) return null;
           return (
-            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="scroll-mt-32 rounded-2xl p-4 md:p-6 bg-[#fffdf8] border border-[#e4d9c6] shadow-[0_14px_30px_-22px_rgba(74,17,24,.45)]">
+            <section id="sec-services" aria-label="الخدمات الإلكترونية" className="pp-services scroll-mt-32 rounded-2xl p-4 md:p-6 border border-[#d6b26a]/40 shadow-lg" style={{ backgroundImage: themeGradient(theme.headerBg) }}>
               <Reveal>
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="text-[#8f6b26]"><CopticCross size={18} color="#8f6b26" /></span>
-                  <h2 className="pp-serif text-[23px] md:text-2xl font-bold text-[#5c1319]">الخدمات الإلكترونية</h2>
-                  <span className="flex-1 h-px bg-[#dccdb4]" aria-hidden />
+                  <span className="text-[#d6b26a]"><CopticCross size={18} /></span>
+                  <h2 className="pp-serif text-[23px] md:text-2xl font-bold text-[#f8efdc]">الخدمات الإلكترونية</h2>
+                  <span className="flex-1 h-px bg-[#d6b26a]/35" aria-hidden />
                 </div>
                 {(() => {
                   const top = services.filter(sv => ['register', 'login', 'app'].includes(sv.key));
@@ -1539,8 +1559,8 @@ export default function PublicPage({
                           const fresh = newCountFor(sv.key);
                           const base = pick(sv);
                           return (
-                          <button key={sv.key} type="button" onClick={(e) => { if (BADGE_KEYS.includes(sv.key)) markSeen(sv.key); base?.(e); }} style={cardStyleFor(dev, sv.key) || undefined} className={`relative group px-1.5 py-3 rounded-xl text-[#1d1a17] border ${sv.gold ? 'border-[#c8962a]/60 bg-[#fbf3e2]' : 'border-[#e4d9c6] bg-white'} ${openSection === sv.key ? 'ring-2 ring-[#c8962a]' : ''} hover:border-[#c8962a]/70 hover:shadow-md active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-2 text-center min-h-[5rem]`}>
-                            <span className="w-10 h-10 rounded-full bg-[#f6efe4] text-[#7a1c24] flex items-center justify-center"><SmartIcon icon={sv.icon} size={20} strokeWidth={1.7} /></span>
+                          <button key={sv.key} type="button" onClick={(e) => { if (BADGE_KEYS.includes(sv.key)) markSeen(sv.key); base?.(e); }} style={cardStyleFor(dev, sv.key) || undefined} className={`relative group px-1.5 py-3 rounded-xl text-[#f4ead8] border ${sv.gold ? 'border-[#d6b26a]/75 bg-[#d6b26a]/15' : 'border-[#d6b26a]/30 bg-black/15'} ${openSection === sv.key ? 'ring-2 ring-[#d6b26a]' : ''} hover:border-[#d6b26a]/80 hover:bg-black/25 active:scale-[.97] transition cursor-pointer flex flex-col items-center justify-center gap-2 text-center min-h-[5rem]`}>
+                            <span className="w-10 h-10 rounded-full bg-[#d6b26a]/15 text-[#e8cf95] flex items-center justify-center"><SmartIcon icon={sv.icon} size={20} strokeWidth={1.7} /></span>
                             <strong className="block text-[11.5px] sm:text-xs font-semibold leading-tight">{sv.title}</strong>
                             {fresh > 0 && (
                               <span aria-label={`${fresh} جديد`} className="absolute -top-1.5 -left-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center shadow-md ring-2 ring-white animate-pulse">{fresh > 9 ? '9+' : fresh}</span>
