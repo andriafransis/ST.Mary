@@ -2,13 +2,26 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath, URL } from 'node:url';
 
-export default defineConfig({
-  base: '/ST.Mary/',
+// نسخة الديمو: npm run build:demo → dist/demo (بيانات وهمية جوه المتصفح، من غير Supabase)
+export default defineConfig(({ mode }) => {
+  const demo = mode === 'demo';
+  return {
+  base: demo ? '/ST.Mary/demo/' : '/ST.Mary/',
+  ...(demo ? {
+    build: { outDir: 'dist/demo', emptyOutDir: false },
+    resolve: {
+      alias: {
+        '@supabase/supabase-js': fileURLToPath(new URL('./src/demo/fakeSupabase.js', import.meta.url)),
+        'virtual:pwa-register': fileURLToPath(new URL('./src/demo/pwaStub.js', import.meta.url))
+      }
+    }
+  } : {}),
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    !demo && VitePWA({
       registerType: 'prompt',
       injectRegister: false, // التسجيل والتحديث التلقائي في src/lib/pwaUpdate.js
       includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32x32.png'],
@@ -18,6 +31,7 @@ export default defineConfig({
         clientsClaim: true,
         importScripts: ['push-sw.js'],
         navigateFallback: '/ST.Mary/index.html',
+        navigateFallbackDenylist: [/\/ST\.Mary\/demo\//], // الديمو ليه صفحته الخاصة
         // الخط والأيقونات تفضل شغالة حتى لو النت ضعيف أو مقطوع
         runtimeCaching: [
           {
@@ -64,5 +78,6 @@ export default defineConfig({
         ]
       }
     })
-  ]
+  ].filter(Boolean)
+  };
 });

@@ -35,6 +35,9 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
+      - name: Build demo (fake data, no database)
+        run: npm run build:demo
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

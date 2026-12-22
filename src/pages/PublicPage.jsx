@@ -1420,11 +1420,11 @@ export default function PublicPage({
               <div aria-hidden className={`absolute -inset-2 ${maryShape.ring} border-[1.5px] border-[#d6b26a]/85`} />
               <div className={`relative ${maryShape.id === 'circle' ? 'max-md:w-[min(31dvh,15rem)] max-md:h-[min(31dvh,15rem)] md:w-72 md:h-72' : 'max-md:w-[min(25dvh,12rem)] max-md:h-[min(32dvh,15.5rem)] md:w-64 md:h-80'} ${maryShape.cls} overflow-hidden border-2 border-amber-300/80 shadow-2xl bg-[#2b0910] flex items-center justify-center`}>
                 {activeMaryUrl ? (
-                  <img src={activeMaryUrl} alt="السيدة العذراء مريم" className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
+                  <img src={activeMaryUrl} alt={(theme.saint_name || '').trim() || 'السيدة العذراء مريم'} className="absolute inset-0 block" style={{ width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: 'center top' }} />
                 ) : (
                   <div className="text-center text-amber-100 p-4">
                     <div className="w-20 h-20 mx-auto rounded-full border-2 border-amber-300/80 bg-amber-200/15 flex items-center justify-center text-5xl mb-2">🕊️</div>
-                    <span className="text-amber-300 font-black text-sm">السيدة العذراء مريم</span>
+                    <span className="text-amber-300 font-black text-sm">{(theme.saint_name || '').trim() || 'السيدة العذراء مريم'}</span>
                   </div>
                 )}
                 {(theme.mary_caption ?? '').trim() && <span className="absolute bottom-0 inset-x-0 bg-black/55 py-1 text-center text-[11px] font-black text-amber-200">{theme.mary_caption}</span>}
