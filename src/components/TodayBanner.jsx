@@ -20,7 +20,8 @@ export default function TodayBanner({ compact = false, light = false, heritage =
         <div className="min-w-0">
           <div className="text-sm font-black leading-relaxed">
             <span>{greg} م — {copticLabel(now)} قبطي</span>
-            <span className="opacity-90 font-bold"> • {top ? `${KIND_STYLE[top.kind].icon} ${top.name}` : evs.length ? evs.map((e) => e.name).join(' • ') : 'لا مناسبة خاصة اليوم'}</span>
+            {/* على الموبايل في الصفحة العامة: المناسبة (زي صوم الميلاد) في سطر تحت التاريخ */}
+            <span className={`opacity-90 font-bold ${heritage ? 'max-md:block' : ''}`}><span className={heritage ? 'max-md:hidden' : ''}> • </span>{top ? `${KIND_STYLE[top.kind].icon} ${top.name}` : evs.length ? evs.map((e) => e.name).join(' • ') : 'لا مناسبة خاصة اليوم'}</span>
           </div>
         </div>
         {upcoming.length > 0 && (

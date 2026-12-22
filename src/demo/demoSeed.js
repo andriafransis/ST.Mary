@@ -118,23 +118,38 @@ export function buildDemoSeed() {
   return db;
 }
 
-/* يطبّق اسم الكنيسة والشفيع من demoConfig.js.
-   بيتعاد تلقائي عند كل الزوار لما الاسم يتغير في الملف ويتعمل push. */
-export function applyDemoIdentity(db) {
-  const key = DEMO_CHURCH_NAME + '|' + DEMO_SAINT_NAME;
+/* يطبّق اسم الكنيسة والنصوص على بيانات الديمو.
+   المصدر: كارت "إعدادات الديمو" في البرنامج الحقيقي (remote)، ولو مش متاح: demoConfig.js.
+   بيتعاد تلقائي عند كل الزوار لما أي قيمة تتغير. */
+export function applyDemoIdentity(db, remote = null) {
+  const pick = (k, fallback) => {
+    const v = remote && typeof remote[k] === 'string' ? remote[k].trim() : '';
+    return v || fallback;
+  };
+  const cfg = {
+    church: pick('church_name', DEMO_CHURCH_NAME),
+    saint: pick('saint_name', DEMO_SAINT_NAME),
+    tagline: pick('tagline', ''),
+    history: pick('history', ''),
+    priest: pick('priest_name', '')
+  };
+  const key = JSON.stringify(cfg);
   if (db._identity === key) return false;
-  const CHURCH = DEMO_CHURCH_NAME;
-  if (Array.isArray(db.church_settings) && db.church_settings[0]) db.church_settings[0].church_name = CHURCH;
+  if (Array.isArray(db.church_settings) && db.church_settings[0]) db.church_settings[0].church_name = cfg.church;
   db.church_public_content = (db.church_public_content || []).map(r => {
-    if (r.kind === 'logo') return { ...r, title: CHURCH };
-    if (r.kind === 'history') return { ...r, title: 'تاريخ ' + CHURCH };
+    if (r.kind === 'logo') return { ...r, title: cfg.church, ...(cfg.tagline ? { time_text: cfg.tagline } : {}) };
+    if (r.kind === 'history') return { ...r, title: 'تاريخ ' + cfg.church, ...(cfg.history ? { body: cfg.history } : {}) };
     if (r.kind === 'theme_config') {
       let body = {};
       try { body = JSON.parse(r.body || '{}'); } catch { /* ignore */ }
-      return { ...r, body: JSON.stringify({ ...body, saint_name: DEMO_SAINT_NAME, mary_caption: '' }) };
+      return { ...r, body: JSON.stringify({ ...body, saint_name: cfg.saint, mary_caption: '' }) };
     }
     return r;
   });
+  if (cfg.priest) {
+    const pr = (db.church_users || []).find(u => u.id === 'u2');
+    if (pr) pr.full_name = cfg.priest;
+  }
   db._identity = key;
   return true;
 }

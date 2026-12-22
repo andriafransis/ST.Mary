@@ -16,11 +16,46 @@ function load() {
     if (raw) DB = JSON.parse(raw);
   } catch { DB = null; }
   if (!DB || typeof DB !== 'object') DB = buildDemoSeed();
-  if (applyDemoIdentity(DB)) {
+  if (applyDemoIdentity(DB, readRemoteCache())) {
     try { localStorage.removeItem('church_public_theme_cache'); } catch { /* ignore */ }
     save();
   }
   return DB;
+}
+
+const REMOTE_KEY = 'church_demo_remote_identity';
+function readRemoteCache() {
+  try { return JSON.parse(localStorage.getItem(REMOTE_KEY) || 'null'); } catch { return null; }
+}
+
+/* بيقرا إعدادات الديمو (اسم الكنيسة والنصوص) من جدول demo_config بس — قراءة فقط.
+   ده الاتصال الوحيد بالشبكة في الديمو كله، ومفيش في الجدول ده أي بيانات أشخاص.
+   لو القيم اتغيرت عن آخر مرة، الصفحة بتتعمل لها تحديث مرة واحدة عشان تبان. */
+export async function syncDemoIdentity() {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch(`${url}/rest/v1/demo_config?id=eq.1&select=church_name,saint_name,tagline,history,priest_name`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: ctrl.signal
+    });
+    clearTimeout(t);
+    if (!res.ok) return;
+    const rows = await res.json();
+    const remote = Array.isArray(rows) ? rows[0] : null;
+    if (!remote) return;
+    const before = localStorage.getItem(REMOTE_KEY);
+    const now = JSON.stringify(remote);
+    if (before === now) return;
+    localStorage.setItem(REMOTE_KEY, now);
+    if (applyDemoIdentity(load(), remote)) {
+      try { localStorage.removeItem('church_public_theme_cache'); } catch { /* ignore */ }
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch { /* ignore */ }
+      window.location.reload();
+    }
+  } catch { /* مفيش نت أو الجدول مش موجود: نكمل بالقيم الحالية */ }
 }
 
 let saveTimer = null;

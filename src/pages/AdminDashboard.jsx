@@ -28,6 +28,7 @@ import { RefreshCw, ArrowRight, Lock, X, Search } from 'lucide-react';
 import { lazyView } from '../lib/lazyView';
 const AdminLogsAndWaWidget = lazyView(() => import('../components/AdminLogsAndWaWidget'));
 const AdminDbHealth = lazyView(() => import('../components/admin/AdminDbHealth'));
+const DemoSettingsPanel = lazyView(() => import('../components/admin/DemoSettingsPanel'));
 const FamiliesPage = lazyView(() => import('./FamiliesPage'));
 const SocialStatusPage = lazyView(() => import('./SocialStatusPage'));
 const ChurchInsights = lazyView(() => import('../components/ChurchInsights'));
@@ -448,7 +449,9 @@ export default function AdminDashboard({
     { id: 'insights', icon: '📊', title: 'التقارير والتكريم', desc: 'نمو الحضور والغياب، الأوائل والشهادات، والتقويم والمكتبة', count: '4 أقسام', color: 'border-amber-300 bg-amber-50/40' },
     ...(isAdmin ? [{ id: 'backup', icon: '💾', title: 'النسخ الاحتياطي', desc: 'تنزيل نسخة كاملة من البيانات أو تصدير أي جدول Excel/CSV', count: 'للأدمن فقط', color: 'border-emerald-300 bg-emerald-50/30' }] : []),
     ...(isAdmin ? [{ id: 'card_style', icon: '🎨', title: 'شكل الكروت والأيقونات', desc: 'ألوان وأشكال الكروت والأيقونات في البرنامج كله', count: 'تصميم موحّد' }] : []),
-    ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص الاتصال بالبيانات', desc: 'التأكد إن كل جداول البرنامج شغالة' }] : [])
+    ...(isAdmin ? [{ id: 'db_health', icon: '🩺', title: 'فحص الاتصال بالبيانات', desc: 'التأكد إن كل جداول البرنامج شغالة' }] : []),
+    // إعدادات النسخة التجريبية: في البرنامج الحقيقي بس (مش بتظهر جوه الديمو نفسه)
+    ...(isAdmin && import.meta.env.MODE !== 'demo' ? [{ id: 'demo_settings', icon: '📱', title: 'إعدادات الديمو', desc: 'اسم الكنيسة والنصوص اللي بتظهر في النسخة التجريبية', count: 'للأدمن فقط' }] : [])
   ], [users.length, roleTemplatesCount, activeNestedRows.length, isAdmin]);
 
   const rawAdminCards = useMemo(() => [
@@ -680,7 +683,7 @@ export default function AdminDashboard({
       { title: 'الخدمات المتخصصة', ids: ['edu_center', 'joseph_arimathea'] },
       { title: 'مكتب الكاهن', ids: ['categories', 'custom_cards'] },
       { title: 'التقارير والمتابعة', ids: ['insights', 'logs'] },
-      { title: 'النظام والتصميم', ids: ['nested_cards', 'card_style', 'backup', 'db_health'] }
+      { title: 'النظام والتصميم', ids: ['nested_cards', 'card_style', 'backup', 'db_health', 'demo_settings'] }
     ];
     const placed = new Set(HUB_GROUPS.flatMap(g => g.ids));
     const groups = HUB_GROUPS
@@ -994,6 +997,13 @@ export default function AdminDashboard({
           <div className="space-y-3">
             {renderTopBack('🧾 الحالة الاجتماعية والوظيفية')}
             <SocialStatusPage users={users} currentUser={effectiveUser} canEdit={isAdmin || effectiveUser?.role === 'priest'} onRefresh={onRefresh} />
+          </div>
+        )}
+
+        {activeCard === 'demo_settings' && isAdmin && (
+          <div className="space-y-3">
+            {renderTopBack('📱 إعدادات الديمو')}
+            <DemoSettingsPanel />
           </div>
         )}
 

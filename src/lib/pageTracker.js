@@ -20,6 +20,7 @@ const CARD_LABELS = {
     "backup": "النسخ الاحتياطي",
     "card_style": "شكل الكروت والأيقونات",
     "db_health": "فحص الاتصال بالبيانات",
+    "demo_settings": "إعدادات الديمو",
     "setup_hub": "الإعدادات SETUP",
     "master_sheet": "شيت التسلسل الرسمي",
     "social_status": "الحالة الاجتماعية والوظيفية",

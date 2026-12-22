@@ -23,4 +23,6 @@ if (import.meta.env.MODE === 'demo') {
 
   document.title = 'نسخة تجريبية — منظومة الكنيسة';
   import('./DemoBanner.jsx').then(m => m.mountDemoBanner());
+  // اسم الكنيسة والنصوص من كارت "إعدادات الديمو" في البرنامج الحقيقي
+  import('./fakeSupabase.js').then(m => m.syncDemoIdentity());
 }

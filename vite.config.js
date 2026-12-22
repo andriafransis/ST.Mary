@@ -3,6 +3,29 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
+import { DEMO_CHURCH_NAME } from './src/demo/demoConfig.js';
+
+// نسخة الديمو: اسم وصورة خاصين بيها في معاينة الرابط (واتساب/فيسبوك) وأيقونة المتصفح
+const DEMO_URL = 'https://andriafransis.github.io/ST.Mary/demo/';
+function demoHtml() {
+  const desc = 'نسخة تجريبية من منظومة الكنيسة — خدمات الكنيسة ومواعيد القداسات والاعترافات';
+  const img = DEMO_URL + 'demo-icon-512.png?v=1';
+  return {
+    name: 'demo-html',
+    transformIndexHtml(html) {
+      return html
+        .replace(/<title>[^<]*<\/title>/, `<title>${DEMO_CHURCH_NAME}</title>`)
+        .replace(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${DEMO_CHURCH_NAME}"`)
+        .replace(/(<meta (?:property|name)="(?:og:description|twitter:description|description)" content=")[^"]*"/g, `$1${desc}"`)
+        .replace(/(<meta (?:property|name)="(?:og:image|twitter:image)" content=")[^"]*"/g, `$1${img}"`)
+        .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${DEMO_URL}"`)
+        .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*"/, '$1ديمو مارمينا"')
+        .replace(/href="\/ST\.Mary\/favicon-32x32\.png[^"]*"/, 'href="/ST.Mary/demo/demo-favicon-32.png"')
+        .replace(/(<div id="boot-splash"><div class="cross">✝<\/div><div>)[^<]*(<\/div>)/, `$1${DEMO_CHURCH_NAME}$2`)
+        .replace(/href="\/ST\.Mary\/apple-touch-icon\.png[^"]*"/, 'href="/ST.Mary/demo/demo-apple-touch-icon.png"');
+    }
+  };
+}
 
 // نسخة الديمو: npm run build:demo → dist/demo (بيانات وهمية جوه المتصفح، من غير Supabase)
 export default defineConfig(({ mode }) => {
@@ -21,6 +44,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     tailwindcss(),
+    demo && demoHtml(),
     !demo && VitePWA({
       registerType: 'prompt',
       injectRegister: false, // التسجيل والتحديث التلقائي في src/lib/pwaUpdate.js
